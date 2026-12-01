@@ -382,7 +382,7 @@ let view='home', role='solo', monCode='';
 let ST={s:{},err:{}},stRef=null;
 let pt={...BASE};
 let dev={energy:200,sync:false,charging:false,charged:false,pace:false,paceRate:70,paceMa:0,shockSeq:0,last:null,nibpSeq:0,v:0};
-let nibp=null, nibpSeen=0, nibpSeenDev=0, measuring=false, silenceUntil=0, sound=false;
+let nibp=null, nibpSeen=0, nibpSeenDev=0, measuring=false, silenceUntil=0, sound=(()=>{try{const v=localStorage.getItem('rmdSnd');if(v!==null)return v==='1';const d=localStorage.getItem('kikidojo:sound');return d===null||JSON.parse(d)!==false}catch(e){return true}})();
 
 /* ---------- audio ---------- */
 let AC=null;
@@ -421,7 +421,8 @@ function almHarp(f,when,len,vol){if(!sound)return;const a=ac();if(!a)return;cons
   const pv=Math.max(.0001,vol*p[1]);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(pv,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur*(i?Math.max(.35,1-i*.22):1));
   o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05)})}
 function thump(){if(!sound)return;const a=ac();if(!a)return;const n=a.sampleRate*.35,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(n*.18));const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type='lowpass';f.frequency.value=600;g.gain.value=.6;s.buffer=b;s.connect(f).connect(g).connect(a.destination);s.start()}
-$('#sndBtn').addEventListener('click',()=>{sound=!sound;$('#sndBtn').textContent=sound?'音 ON':'音 OFF';$('#sndBtn').classList.toggle('on',sound);if(sound){ac();tone(880,.08)}});
+$('#sndBtn').textContent=sound?'音 ON':'音 OFF';$('#sndBtn').classList.toggle('on',sound);
+$('#sndBtn').addEventListener('click',()=>{sound=!sound;try{localStorage.setItem('rmdSnd',sound?'1':'0')}catch(e){}$('#sndBtn').textContent=sound?'音 ON':'音 OFF';$('#sndBtn').classList.toggle('on',sound);if(sound){ac();tone(880,.08)}});
 
 /* ---------- signal generation ---------- */
 let simT=0, ev=[], pl=[], vb=[], G={nA:0,nV:0,nP:0,k:0}, curR='', shockT=-99;
