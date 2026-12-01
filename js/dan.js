@@ -424,7 +424,7 @@ const open=i=>i===0||(rec(DANS[i-1].sc?DANS[i-1].sc.id:DANS[i-1].id)||{}).pass;
 const idOf=d=>d.sc?d.sc.id:d.id;
 function rankCards(){
   return DANS.map((d,i)=>{const r=rec(idOf(d)),op=open(i),pass=r&&r.pass;
-    const st=pass?`<span class="pill ok">合格 ${r.score}点</span>`:r?`<span class="pill warn">最高 ${r.score}点</span>`:op?'<span class="pill">受験できます</span>':'<span class="pill">前の段に合格すると受験できます</span>';
+    const st=pass?`<span class="pill ok">合格 ${r.score}点</span>`:r?`<span class="pill warn">最高 ${r.score}点</span>`:op?'<span class="pill">受験できます</span>':'<span class="pill">前の段の合格が必要</span>';
     const inner=pass?`<div class="dn-rank">${d.rank}</div><div><h3>${esc(d.sub)}</h3><p>${esc(d.dev)}</p><div class="foot">${st}</div></div>`
       :`<div class="dn-rank">${d.rank}</div><div><h3 class="dn-hid">？？？</h3><div class="foot">${st}</div></div>`;
     return op?`<a class="dcard dn ${pass?'passed':''}" href="#dan-${idOf(d)}">${inner}</a>`:`<div class="dcard dn off">${inner}</div>`}).join('');
