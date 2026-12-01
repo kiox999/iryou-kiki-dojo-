@@ -1127,8 +1127,8 @@ function calcView(body){
       <div class="card"><h3>投与量 → 流量</h3><label class="form" style="display:block"><span class="note">投与量</span><input class="c-g" type="number" inputmode="decimal" step="any" min="0" style="width:100%;margin-top:4px;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></label><p style="margin:12px 0 0"><span class="big o-r">--</span> <span>mL/h</span></p></div>
       <div class="card"><h3>流量 → 投与量</h3><label class="form" style="display:block"><span class="note">流量（mL/h）</span><input class="c-r" type="number" inputmode="decimal" step="any" min="0" value="6" style="width:100%;margin-top:4px;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></label><p style="margin:12px 0 0"><span class="big o-g">--</span> <span class="o-gu">γ</span></p></div>
       <div class="card"><h3>濃度と目安</h3><p class="o-c" style="margin:0"></p><p class="o-one" style="margin:6px 0 0"></p></div></div>
-    <div class="card o-use" style="margin-top:14px"></div>
-    <div class="card" style="margin-top:14px"><h3>早見表</h3><div class="scroll"><table><thead><tr><th>投与量</th><th style="text-align:end">流量 mL/h</th></tr></thead><tbody class="o-t"></tbody></table></div></div>
+    <div class="calc-pair"><div class="card o-use"></div>
+    <div class="card c-tab"><h3>早見表</h3><div class="scroll"><table><thead><tr><th>投与量</th><th style="text-align:end">流量 mL/h</th></tr></thead><tbody class="o-t"></tbody></table></div></div></div>
     <p class="note">計算の確認用です。実際の投与は施設の希釈・指示・ダブルチェックに従ってください。</p></div>`);
   body.appendChild(n);const q=s=>$(s,n);
   const load=()=>{const c=CALC.find(x=>x.id===q('.c-p').value);q('.c-mg').value=c.mg;q('.c-ml').value=c.ml;q('.c-u').value=c.u;q('.c-g').value=c.g;calc()};
