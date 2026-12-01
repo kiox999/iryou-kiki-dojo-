@@ -298,6 +298,22 @@ select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px
 .knob.on .kcap{box-shadow:0 0 0 2px #4f9bff,inset 0 1px 1px rgba(255,255,255,.3)}
 .khint{font-size:12px;color:#4a5560;text-align:center;line-height:1.4}
 @media(max-width:1180px){.shell{grid-template-columns:minmax(0,1fr) 130px}.knob{width:112px;height:112px}.kcap{inset:30px}}
+
+/* 左の列が狭いとき：ダイヤルを本体の下に移して、本体に幅をゆずる */
+.devcol{container:vcol/inline-size}
+@container vcol (max-width:660px){.shell{grid-template-columns:minmax(0,1fr)}.knobcol{flex-direction:row;justify-content:center;gap:14px;padding:2px 0}.knob{width:96px;height:96px}.kcap{inset:26px}.khint{max-width:14em;text-align:left}}
+/* 本体の幅が狭いとき（タブレットなど）：計測値のタイルは上下限を横並びにして、値に幅をゆずる */
+.dev{container:vdev/inline-size}
+@container vdev (max-width:700px){
+ .mt{grid-template-columns:minmax(0,1fr);grid-template-rows:auto auto minmax(0,1fr);padding:3px 5px;gap:2px}
+ .mt .nm{font-size:11.5px;gap:0 4px;flex-wrap:wrap}.mt .nm>span:first-child{white-space:nowrap}.mt .nm i{font-size:9.5px;white-space:nowrap;margin-left:auto}
+ .mt .lm{flex-direction:row;gap:3px;font-size:10px}.mt .lm span{flex:1;min-width:0;line-height:1.3}
+ .mt .vv{font-size:clamp(20px,5.6cqi,30px);white-space:nowrap}
+ .st .stl{white-space:nowrap;letter-spacing:-.04em}.st .stl small{display:none}
+ .dal{font-size:11px;padding:0 4px}.dal .none{white-space:normal;line-height:1.15}
+ .dclk{font-size:clamp(17px,3.6cqi,24px);padding:0 4px}
+}
+@container vdev (max-width:560px){.st .stl{font-size:10px}.st .stv{font-size:24px}}
 @media(max-width:720px){
  .shell{grid-template-columns:minmax(0,1fr);border-radius:22px;padding:8px}
  .bezel{padding:6px;border-radius:14px}

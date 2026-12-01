@@ -992,7 +992,7 @@ function bindMega(){
 }
 function runScen(sc){
   if(sc.variants)sc=resolveVariant(sc);
-  MC={sc,guide:$('#guideChk').checked,ever:new Set(),cur:null,hadArrest:sc.pt&&sc.pt.pulse===false,found:new Set(),finds:[],causeTried:new Set(),causeOK:new Set(),inRosc:false,roscDone:false,score:100,t0:Date.now(),off:0,cyc:null,epiT:null,arT:0,cT:0,pause:0,pauses:[],first:true,log:[],cnt:{},shocks:0,syncs:0,done:new Set(),over:false,paceKey:''};
+  MC={sc,iv:!!sc.iv,guide:$('#guideChk').checked,ever:new Set(),cur:null,hadArrest:sc.pt&&sc.pt.pulse===false,found:new Set(),finds:[],causeTried:new Set(),causeOK:new Set(),inRosc:false,roscDone:false,score:100,t0:Date.now(),off:0,cyc:null,epiT:null,arT:0,cT:0,pause:0,pauses:[],first:true,log:[],cnt:{},shocks:0,syncs:0,done:new Set(),over:false,paceKey:''};
   dev.pace=false;dev.paceMa=0;dev.paceRate=70;dev.sync=false;dev.energy=sc.age==='adult'?200:ENERGY.reduce((a,b)=>Math.abs(b-sc.wt*2)<Math.abs(a-sc.wt*2)?b:a);disarm(true);dev.v++;
   pt={...BASE,age:sc.age,wt:sc.wt,off:true};nibp=null;resetGen();MC.brief=true;
   $('#mBrief').hidden=false;$('#bTitle').textContent=sc.custom?sc.t:sc.sub;$('#bStory').textContent=sc.story;$('#bAge').textContent=AGEN[sc.age];$('#bWt').textContent=sc.wt+' kg';
@@ -1037,7 +1037,7 @@ function renderLast(sel,arr){const el=$(sel);if(el)el.innerHTML=arr.map(l=>'<div
 function updScore(){$('#mScore').textContent=MC.guide?'ガイド':Math.max(0,MC.score)}
 function miss(t,p){if(!MC.guide)MC.score-=p||5;fb('x','✗ '+t);updScore()}
 function label(a,pl){if(a==='shock')return 'ショック '+pl.e+'J'+(pl.sync?'（同期）':'')+(MC.sc.age!=='adult'?' ≈'+fmtN(pl.e/MC.sc.wt)+' J/kg':'');if(a==='pace')return 'ペーシング '+pl.rate+'ppm '+pl.ma+'mA';if(DNAME[a])return DNAME[a]+(pl&&pl.v!=null?' '+fmtN(pl.v)+' '+doseOf(a,pt,MC.cnt[a]||0).u:'');return ACT[a]||a}
-function askDose(d){
+function askDose(d){if(MC&&!MC.over&&!MC.brief&&!MC.iv){fb('i','静脈路（IV/IO）がまだないため、'+DNAME[d]+'は投与できません。先に確保してください。');return}
   if(!MC||MC.over)return;const ds=doseOf(d,pt,MC.cnt[d]||0);
   let opts=[ds.v,ds.v*10,ds.v/10];if(d==='ca'||d==='fluid')opts=[ds.v,ds.v*5,ds.v/5];
   opts=opts.sort(()=>Math.random()-.5);
@@ -1073,6 +1073,9 @@ function act(a,pl){
   if(a==='shock'&&pt.cpr){setPt({cpr:false},false);fb('i','ショックの直前に圧迫を中断しました（安全確認）。')}
   const lb=label(a,pl);
   const drug=!!DNAME[a];
+  // 静脈路（IV/IO）：なければ薬剤・輸液・輸血は投与できない（減点なし）
+  if(a==='iv'){if(MC.iv){fb('i','静脈路は確保済みです。');return}MC.iv=true;if(!(n.ok&&n.ok.iv)){MC.ever.add('iv');MC.done.add('iv');fb('g','✓ '+lb);return}}
+  if((drug||a==='drip'||a==='blood'||a==='lysis')&&!MC.iv){fb('i','静脈路（IV/IO）がまだないため、'+lb+'は投与できません。先に確保してください。');return}
   const vent=()=>{if(a==='qcpr'&&pt.poor){setPt({poor:false},false);fb('i','圧迫の深さとテンポを修正し、交代しました。EtCO2が上昇します。')}
   if(a==='airway')setPt({airway:true,capno:true},false);else if(a==='bvm'&&!pt.capno)setPt({capno:true},false)};
   const countUp=()=>{vent();MC.ever.add(a);if(drug)MC.cnt[a]=(MC.cnt[a]||0)+1;if(a==='epi')MC.epiT=simNow();if(a==='shock'){if(pl.sync)MC.syncs++;else MC.shocks++}};

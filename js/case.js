@@ -10,7 +10,7 @@ const Ox=D.oxygen,Dr=D.drain,Pm=D.pump;
 
 const VENT_PT={name:'重症肺炎（ARDS）',sex:'M',age:68,h:168,w:62,C:28,R:12,sh:.55,rec:.5,co2:1.2,hco3:22,vdx:30,spont:0,pmus:5,bp:112,hr:110};
 const VENT_V={mode:'VCV',fio2:1,peep:5,vt:600,pinsp:15,rr:14,ti:1,ps:10,phigh:40};
-const ICU_VF={id:'dojo_icu_vf',t:'ICU：人工呼吸中の VF',age:'adult',wt:62,sub:'ICUで人工呼吸中の68歳男性（重症肺炎・敗血症性ショック）',
+const ICU_VF={id:'dojo_icu_vf',iv:true,t:'ICU：人工呼吸中の VF',age:'adult',wt:62,sub:'ICUで人工呼吸中の68歳男性（重症肺炎・敗血症性ショック）',
  story:'重症肺炎で挿管・人工呼吸中、ノルアドレナリン投与中の68歳男性。突然モニターが VF になった。反応なし、頸動脈を触れない。パッドは装着済み。',
  pt:{rhythm:'vff',pulse:false,cpr:false,capno:true,etco2:8,spo2on:true,airway:true},
  points:['ICU でも手順は同じ：すぐに圧迫、早期除細動','挿管中は人工呼吸器から用手換気（BVM）に切り替え、換気は10回/分、圧迫は中断しない','アドレナリン 1 mg は2回目のショック後から3〜5分ごと','3回目のショック後はアミオダロン 300 mg','ROSC 後は SpO₂ 92〜98%、MAP 65 以上を目標に'],
@@ -25,7 +25,7 @@ const ICU_VF={id:'dojo_icu_vf',t:'ICU：人工呼吸中の VF',age:'adult',wt:62
   s7:{pt:{spo2on:true,spo2:91,sys:84,dia:50,rr:14},bp:1,say:'頸動脈を触知。ROSCです。',hint:'ROSC後ケアへ。人工呼吸器に再接続し、ノルアドレナリンを調整します。',ok:{post:['end']},fine:['bvm','iv','pulse'],bad:{epi:'ROSC後にボーラスのアドレナリンは使いません。',cpr:'脈拍があります。',shock:'ROSCしています。'}}
  }};
 /* ICU：難治性 VF（3回のショック・アミオダロン・圧迫の質）— 十段で使う */
-const ICU_VF3={id:'dojo_icu_vf3',t:'ICU：難治性 VF',age:'adult',wt:70,sub:'術後 ICU で人工呼吸中の71歳男性',
+const ICU_VF3={id:'dojo_icu_vf3',iv:true,t:'ICU：難治性 VF',age:'adult',wt:70,sub:'術後 ICU で人工呼吸中の71歳男性',
  story:'腹部手術後、敗血症性ショックで人工呼吸中・ノルアドレナリン投与中の71歳男性。突然モニターが VF になった。反応なし、頸動脈を触れない。パッドは装着済み。',
  pt:{rhythm:'vfc',pulse:false,cpr:false,capno:true,etco2:8,spo2on:true,airway:true},
  points:['ショック後はリズム・脈を確認せず、すぐ圧迫を再開','挿管中は用手換気 10回/分、圧迫は中断しない','アドレナリン 1 mg は2回目のショック後から3〜5分ごと','3回目のショック後はアミオダロン 300 mg','EtCO₂ が下がってきたら圧迫の質を見直し、交代する'],

@@ -431,6 +431,28 @@ function rankCards(){
 }
 D.hubDan=()=>`<section class="goal"><div class="row" style="justify-content:space-between"><h2>段位認定</h2><a class="btn" href="#dan" style="text-decoration:none;display:inline-flex;align-items:center">段位一覧・認定証</a></div>
   <p class="note">60点以上で合格すると、次の段を受けられます。</p><div class="grid dn-grid">${rankCards()}</div></section>`;
+/* 角印「医療機器道場之印」：朱文（赤い文字と枠）、右の列から縦に読む。にじみ・かすれはフィルターで */
+function sealSvg(cx,cy){
+  const S=112,x0=cx-S/2,y0=cy-S/2,F="'Shippori Mincho B1','Noto Serif JP','Noto Serif CJK JP','Yu Mincho','Hiragino Mincho ProN',serif";
+  const cols=[['医','療','機'],['器','道','場'],['之','印']];
+  const cw=(S-20)/3,ch=(S-20)/3;
+  const chars=cols.map((col,ci)=>{const x=x0+S-10-cw*(ci+.5);
+    const h=col.length===2?(S-20)/2:ch;
+    return col.map((c,ri)=>{const y=y0+10+h*(ri+.5);
+      return `<text x="${x.toFixed(1)}" y="${y.toFixed(1)}" font-size="${col.length===2?32:27}" ${col.length===2?`transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(1 1.36) translate(${(-x).toFixed(1)} ${(-y).toFixed(1)})"`:''} text-anchor="middle" dominant-baseline="central" font-weight="800" font-family="${F}">${c}</text>`}).join('')}).join('');
+  return `<defs><filter id="sealInk" x="-8%" y="-8%" width="116%" height="116%">
+      <feTurbulence type="fractalNoise" baseFrequency="1.3" numOctaves="2" seed="11" result="fine"/>
+      <feDisplacementMap in="SourceGraphic" in2="fine" scale="2.6" xChannelSelector="R" yChannelSelector="G" result="rough"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".045" numOctaves="3" seed="4" result="blot"/>
+      <feColorMatrix in="blot" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -3.4 0 0 0 2.75" result="press"/>
+      <feTurbulence type="fractalNoise" baseFrequency=".75" numOctaves="1" seed="23" result="grain"/>
+      <feColorMatrix in="grain" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -5 0 0 0 4.1" result="speck"/>
+      <feComposite in="press" in2="speck" operator="arithmetic" k1="1" result="mask"/>
+      <feComposite in="rough" in2="mask" operator="in"/></filter></defs>
+   <g transform="rotate(-2.5 ${cx} ${cy})" fill="#c23a2c" opacity=".88" filter="url(#sealInk)" style="mix-blend-mode:multiply">
+    <rect x="${x0+2.5}" y="${y0+2.5}" width="${S-5}" height="${S-5}" rx="5" fill="none" stroke="#c23a2c" stroke-width="6.5"/>
+    ${chars}</g>`;
+}
 function certSvg(rank,sub,name,score,date){
   return `<svg class="cert" viewBox="0 0 800 560" role="img" aria-label="${esc(rank)}の認定証">
    <rect width="800" height="560" fill="#fbf8f0"/>
@@ -445,8 +467,8 @@ function certSvg(rank,sub,name,score,date){
    <text x="400" y="380" text-anchor="middle" font-size="76" font-weight="700" fill="#1f3a5f" font-family="'Zen Kaku Gothic New',serif">${esc(rank)}</text>
    <text x="120" y="470" font-size="16" fill="#3a3a3a" font-family="'Zen Kaku Gothic New',sans-serif">得点　${score} 点</text>
    <text x="120" y="496" font-size="16" fill="#3a3a3a" font-family="'Zen Kaku Gothic New',sans-serif">認定日　${esc(date)}</text>
-   <text x="560" y="486" text-anchor="end" font-size="20" fill="#1f3a5f" font-family="'Zen Kaku Gothic New',sans-serif">医療機器道場</text>
-   <g transform="rotate(-6 640 470)"><rect x="590" y="420" width="100" height="100" rx="6" fill="none" stroke="#c0392b" stroke-width="5"/><text x="640" y="462" text-anchor="middle" font-size="26" font-weight="700" fill="#c0392b" font-family="'Zen Kaku Gothic New',serif">道場</text><text x="640" y="496" text-anchor="middle" font-size="26" font-weight="700" fill="#c0392b" font-family="'Zen Kaku Gothic New',serif">之印</text></g>
+   <text x="612" y="472" text-anchor="end" font-size="22" fill="#1f3a5f" font-family="'Zen Kaku Gothic New',sans-serif">医療機器道場</text>
+   ${sealSvg(640,462)}
   </svg>`;
 }
 D.danList=DANS;D.danScOf=scOf;
