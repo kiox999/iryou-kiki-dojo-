@@ -251,8 +251,8 @@ function renderSyringe(sp,opt={}){
     <defs>
       <linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbf8"/><stop offset=".6" stop-color="#eceee8"/><stop offset="1" stop-color="#d2d5cd"/></linearGradient>
       <linearGradient id="${u}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfc3bb"/><stop offset=".25" stop-color="#d6d9d1"/><stop offset="1" stop-color="#e2e4de"/></linearGradient>
-      <linearGradient id="${u}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".95"/><stop offset=".45" stop-color="#eef4f9" stop-opacity=".55"/><stop offset="1" stop-color="#c4d3e0" stop-opacity=".9"/></linearGradient>
-      <linearGradient id="${u}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#e1eef8"/><stop offset="1" stop-color="#b3d0ea"/></linearGradient>
+      <linearGradient id="${u}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".25"/><stop offset="1" stop-color="#e2e7eb" stop-opacity=".55"/></linearGradient>
+      <linearGradient id="${u}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe5f7"/><stop offset="1" stop-color="#8fbde6"/></linearGradient>
       <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#868d95"/><stop offset="1" stop-color="#535960"/></linearGradient>
     </defs>
     <rect x="30" y="22" width="592" height="270" rx="26" fill="#a9ada4"/>
@@ -320,16 +320,19 @@ function renderSyringe(sp,opt={}){
     // 先端・延長チューブ接続部
     g+=`<rect x="56" y="83" width="26" height="14" rx="3" fill="#eef3f7" stroke="#8a949c"/><rect x="48" y="85" width="10" height="10" rx="2" fill="#d6dde3" stroke="#8a949c"/>`;
     // 外筒
-    g+=`<rect x="80" y="62" width="${Math.max(0,hx-80)}" height="56" fill="url(#${u}f)"/>`;
-    g+=`<rect x="80" y="60" width="238" height="60" rx="5" fill="url(#${u}g)" stroke="#8d99a3" stroke-width="1.5"/>`;
+    // 外筒（空の部分は透明なガラス）→ 薬液（ガスケットより先端側だけ）→ 外筒の縁と光の筋
+    g+=`<rect x="80" y="60" width="238" height="60" rx="5" fill="#f7f9fa"/>`;
+    g+=`<rect x="81" y="62" width="${Math.max(0,hx-81)}" height="56" fill="url(#${u}f)"/>`;
+    g+=`<rect x="80" y="60" width="238" height="60" rx="5" fill="url(#${u}g)" stroke="#8d99a3" stroke-width="1.5"/><path d="M86 66H312" stroke="#fff" stroke-width="2" opacity=".8"/>`;
     for(let v=0;v<=50;v+=5){const x=80+236*(v/50);g+=`<path d="M${x} 60v${v%10?6:11}" stroke="#4b5a66" stroke-width="1.2"/>${v%10||v===0?'':`<text x="${x}" y="81" text-anchor="middle" font-size="10" fill="#4b5a66">${v}</text>`}`}
-    g+=`<text x="96" y="110" font-size="12" font-weight="700" fill="#24415e">${esc(s.drug)}</text>`;
     // フランジ
     g+=`<rect x="318" y="46" width="9" height="88" rx="3" fill="#e8eef3" stroke="#8d99a3"/>`;
     // ガスケットと押子
     g+=`<rect x="${hx}" y="63" width="9" height="54" rx="2" fill="#2f3237"/><path d="M${hx+2} 70v40M${hx+6} 70v40" stroke="#4a4e55"/>`;
     g+=`<rect x="${hx+9}" y="84" width="${th-hx-9}" height="12" fill="#f1f4f6" stroke="#9aa5ae"/><path d="M${hx+9} 90H${th}" stroke="#c7d0d7" stroke-width="2"/>`;
     g+=`<rect x="${th}" y="54" width="9" height="72" rx="3" fill="#eef2f5" stroke="#8d99a3"/>`;
+    // 薬剤名のラベル（外筒の表に貼ってあるので、ガスケットより手前に描く）
+    g+=`<text x="96" y="110" font-size="12" font-weight="700" fill="#24415e" stroke="#f4f8fb" stroke-width="3" paint-order="stroke">${esc(s.drug)}</text>`;
     // クランプ（外筒押さえ）
     g+=`<rect x="160" y="52" width="70" height="12" rx="5" fill="#c9ccc4" stroke="#9da297"/><circle cx="160" cy="58" r="8" fill="#8e938b"/>`;
     // スライダーと押子フック
