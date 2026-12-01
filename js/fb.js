@@ -86,6 +86,6 @@ window.DojoAuth={ready:ready,
 document.addEventListener('DOMContentLoaded',function(){
   var top=document.querySelector('header.top');if(!top)return;
   var b=document.createElement('button');b.type='button';b.className='snd auth';b.textContent='Google でログイン';top.appendChild(b);
-  ready.then(function(u){if(u){b.textContent=(u.displayName||'ログイン中')+'（ログアウト）';b.onclick=window.DojoAuth.signOut}else b.onclick=window.DojoAuth.signIn});
+  ready.then(function(u){if(u){b.innerHTML='<span class="lg">'+String(u.displayName||'ログイン中').replace(/[<>&"]/g,'')+'（</span>ログアウト<span class="lg">）</span>';b.onclick=window.DojoAuth.signOut}else b.onclick=window.DojoAuth.signIn});
 });
 })();

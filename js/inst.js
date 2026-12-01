@@ -40,13 +40,46 @@ const myNick=(()=>{try{const v=sessionStorage.getItem('dojoNick');if(v&&ANIMALS.
 let link=null; // {room, code, off:[]}
 async function connect(ctx,node){
   const v=await D.keypad('指導者の部屋コード（4けた）',0,{unit:'',decimals:0,min:1000,max:9999});if(v==null)return;
-  const room=await cap('room');if(!room){toast(SELF?'Google でログインすると指導者とつなげます':'この画面では指導者とつなげません（共有されたページで開いてください）');return}
-  let r;try{r=await room.join('kiki-'+Math.round(v))}catch(e){toast('部屋に入れませんでした');return}
-  if(link)try{link.r.leave()}catch(e){}
-  link={r,code:Math.round(v),ctx};
-  r.on('cmd',m=>{const d=m.data||{};if(d.to!==myKey&&d.to!=='all')return;apply(d)});
-  toast(`部屋 ${link.code} に「${myNick}」としてつながりました`);paintBadge(node);
+  await joinCode(Math.round(v));
 }
+// 部屋に入る（シナリオの外からでも入れる。入ったらタブを閉じるまでつながったまま）
+async function joinCode(code,quiet){
+  code=Math.round(+code);if(!(code>=1000&&code<=9999)){toast('部屋コードは4けたの数字です');return false}
+  const room=await cap('room');
+  if(!room){toast(SELF?'右上の「Google でログイン」からログインすると、指導者とつなげます':'この画面では指導者とつなげません（共有されたページで開いてください）');return false}
+  let r;try{r=await room.join('kiki-'+code)}catch(e){toast('部屋に入れませんでした');return false}
+  if(link)try{link.r.leave()}catch(e){}
+  const cur=window.__ctx&&!window.__ctx.done?window.__ctx:null;
+  link={r,code,ctx:cur};
+  r.on('cmd',m=>{const d=m.data||{};if(d.to!==myKey&&d.to!=='all')return;apply(d)});
+  try{sessionStorage.setItem('dojoJoin',String(code))}catch(e){}
+  if(!cur)r.presence({role:'trainee',key:myKey,nick:myNick,sc:null,title:'（一覧を見ています）',t:0,ev:[],tr:[]}).catch(()=>{});
+  if(!quiet)toast(`部屋 ${code} に「${myNick}」としてつながりました`);
+  paintAll();return true;
+}
+function leaveLink(){
+  if(!link)return;try{link.r.leave()}catch(e){}link=null;
+  try{sessionStorage.removeItem('dojoJoin')}catch(e){}
+  paintAll();toast('指導者との接続を切りました');
+}
+async function askJoin(){
+  if(link){if(confirm(`部屋 ${link.code} との接続を切りますか？`))leaveLink();return}
+  const v=await D.keypad('指導者の部屋コード（4けた）',0,{unit:'',decimals:0,min:1000,max:9999});if(v==null)return;
+  joinCode(v);
+}
+// つながっている間は、上の道場バーに表示（押すと切れる）
+const chip=(()=>{const top=document.querySelector('header.top');if(!top)return null;
+  const b=el('<button type="button" class="snd instchip" hidden></button>');
+  const au=top.querySelector('#snd');au?top.insertBefore(b,au):top.appendChild(b);b.addEventListener('click',askJoin);return b})();
+function paintAll(){
+  if(chip){chip.hidden=!link;if(link)chip.innerHTML=`● <span class="lg">指導者 </span>${link.code}<span class="lg">（${esc(myNick)}）</span>`}
+  $$('.b-join').forEach(b=>{b.textContent=link?`指導者 ${link.code} に接続中（${myNick}）`:'指導者とつなぐ';b.classList.toggle('on',!!link);const n=b.parentNode&&b.parentNode.querySelector('.note');if(n&&b.parentNode.classList.contains('hub-join'))n.textContent=link?'指導者の画面に「'+myNick+'」として表示されています。押すと接続を切れます':'研修で指導者から部屋コードを聞いたら、ここに入れます'});
+  $$('.b-inst').forEach(b=>{b.textContent=link?`指導者 ${link.code} に接続中（${myNick}）`:'指導者とつなぐ'});
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.b-join');if(b){e.preventDefault();askJoin()}});
+window.addEventListener('hashchange',()=>setTimeout(paintAll,0));
+// 読み直してもつながったままにする
+(()=>{let c=null;try{c=sessionStorage.getItem('dojoJoin')}catch(e){}if(c)setTimeout(()=>joinCode(c,true),300)})();
 function apply(d){
   const ctx=link&&link.ctx;if(!ctx||ctx.done)return;const p=ctx.patient;
   if(d.type==='tr'){const t=TR.find(x=>x.k===d.k);if(t&&t.ok(ctx)){t.f(ctx);ctx.s.instTr=(ctx.s.instTr||0)+1}}
@@ -56,7 +89,7 @@ function apply(d){
   if(d.type==='hint'&&typeof d.text==='string'){ctx.log('指導者：'+String(d.text).slice(0,160),'hint');toast('指導者からのヒント')}
   if(d.type==='pause'){ctx.sim.paused=!!d.on;const pb=document.querySelector('.play .b-pause');if(pb&&pb.textContent!=='開始する')pb.textContent=ctx.sim.paused?'再開':'一時停止'}
 }
-function paintBadge(node){const b=node&&node.querySelector('.b-inst');if(b)b.textContent=link?`指導者 ${link.code} に接続中（${myNick}）`:'指導者とつなぐ'}
+function paintBadge(){paintAll()}
 setInterval(()=>{
   if(!link)return;const ctx=window.__ctx;if(!ctx||ctx!==link.ctx){return}
   const p=ctx.patient,m=ctx.monitor&&ctx.monitor.disp;
@@ -71,7 +104,7 @@ D.instHook=(ctx,node)=>{
   const more=node.querySelector('.c-more');if(!more)return;
   const b=el('<button class="btn b-inst" type="button">指導者とつなぐ</button>');more.insertBefore(b,more.querySelector('.b-fin'));
   if(link)link.ctx=ctx;paintBadge(node);
-  b.addEventListener('click',async()=>{const was=ctx.sim.paused;ctx.sim.paused=true;await connect(ctx,node);if(link)link.ctx=ctx;ctx.sim.paused=was});
+  b.addEventListener('click',async()=>{if(link){if(confirm(`部屋 ${link.code} との接続を切りますか？`))leaveLink();return}const was=ctx.sim.paused;ctx.sim.paused=true;await connect(ctx,node);if(link)link.ctx=ctx;ctx.sim.paused=was});
 };
 
 /* ---------- 成績を db に保存 ---------- */
@@ -88,6 +121,28 @@ D.shareScore=async(sc,score,pass)=>{
 };
 
 /* ---------- 指導者の画面 ---------- */
+// 一般公開版だけ：参加用の URL を QR コードにする（アーティファクトの中の URL は他の端末から開けないので出さない）
+let qrP=null;
+function loadQR(){if(window.qrcode)return Promise.resolve();if(qrP)return qrP;qrP=new Promise((ok,ng)=>{const t=document.createElement('script');t.src='js/vendor/qrcode.js';t.onload=ok;t.onerror=ng;document.head.appendChild(t)});return qrP}
+function paintQR(body,code){
+  const box=$('.iqr',body);if(!box||!SELF)return;
+  const url=location.origin+location.pathname+'#join-'+code;
+  loadQR().then(()=>{const q=window.qrcode(0,'M');q.addData(url);q.make();
+    box.innerHTML=q.createSvgTag({cellSize:5,margin:2,scalable:true})+`<a class="note iqr-u" href="${esc(url)}">${esc(url.replace(/^https?:\/\//,''))}</a>`}).catch(()=>{box.hidden=true});
+}
+
+/* ---------- 参加用の URL（#join-1234）：開くとその部屋に入り、トップへ ---------- */
+D.register({id:'join',name:'指導者とつなぐ',enter(app,sub){
+  const n=el(`<section class="band"><div class="mhead"><h1>指導者とつなぐ</h1></div><p class="j-st">部屋 ${esc(sub)} につないでいます…</p><p class="j-act"></p></section>`);
+  app.appendChild(n);
+  joinCode(sub).then(ok=>{
+    if(ok){location.replace('#home');return}
+    $('.j-st',n).textContent=SELF?'つなぐには Google でのログインが必要です。ログインすると、そのまま部屋に入ります。':'部屋に入れませんでした。';
+    $('.j-act',n).innerHTML=SELF&&window.DojoAuth?'<button class="btn pri" type="button" data-login>Google でログイン</button> <a class="btn" href="#home">トップへ</a>':'<a class="btn" href="#home">トップへ</a>';
+    const lb=$('[data-login]',n);if(lb)lb.addEventListener('click',()=>window.DojoAuth.signIn());
+  });
+}});
+
 D.register({id:'inst',name:'指導者モード',enter(app,sub){
   const n=el(`<section class="band"><div class="mhead"><h1>指導者モード</h1></div>
     <nav class="tabs"><a href="#inst" ${sub!=='scores'?'aria-current="page"':''}>シミュレーションを動かす</a><a href="#inst-scores" ${sub==='scores'?'aria-current="page"':''}>研修医の成績</a></nav>
@@ -97,7 +152,7 @@ D.register({id:'inst',name:'指導者モード',enter(app,sub){
   return liveView(body);
 }});
 async function liveView(body){
-  body.innerHTML=`<div class="card irow"><div><div class="note">部屋コード（研修医はシナリオの「⋯」→「指導者とつなぐ」で入力）</div><div class="icode">----</div></div>
+  body.innerHTML=`<div class="card irow"><div><div class="note">部屋コード</div><div class="icode">----</div><p class="note i-how">研修医は、トップの「指導者とつなぐ」にこのコードを入れます${SELF?'。スマホのカメラで右の QR コードを読み取っても入れます':''}。</p></div><div class="iqr" ${SELF?'':'hidden'}></div>
     <div class="row"><button class="btn b-new" type="button">コードを変える</button><span class="pill i-st">準備中</span></div></div>
     <p class="note i-perm" hidden></p><div class="itr"></div><p class="note i-empty">研修医がつながると、ここに表示されます。</p>`;
   const room=await cap('room'),user=await cap('user');
@@ -105,7 +160,7 @@ async function liveView(body){
   const canSend=user?await user.canEdit().catch(()=>null):null;
   if(canSend===false){const p=$('.i-perm',body);p.hidden=false;p.textContent=SELF?'指導者として登録された人だけが、研修医の端末にトラブルを送れます。状態を見ることはできます。':'このページを編集できる人（Editor 以上）だけが、研修医の端末にトラブルを送れます。状態を見ることはできます。'}
   let r=null,code=store.get('instCode',0)||Math.floor(1000+Math.random()*9000),off=null;
-  const open=async()=>{if(r){try{off&&off();await r.leave()}catch(e){}}store.set('instCode',code);$('.icode',body).textContent=code;$('.i-st',body).textContent='接続中…';
+  const open=async()=>{if(r){try{off&&off();await r.leave()}catch(e){}}store.set('instCode',code);$('.icode',body).textContent=code;paintQR(body,code);$('.i-st',body).textContent='接続中…';
     try{r=await room.join('kiki-'+code)}catch(e){$('.i-st',body).textContent='部屋を開けませんでした';return}
     $('.i-st',body).textContent='待っています';r.presence({role:'inst'}).catch(()=>{});off=r.onPeers(ch=>paint(ch.peers))};
   const send=d=>{if(!r)return;r.emit('cmd',d).catch(e=>toast(e&&e.code==='not_permitted'?(SELF?'送る権限がありません（指導者として登録が必要）':'送る権限がありません（Editor 以上）'):'送れませんでした'))};
