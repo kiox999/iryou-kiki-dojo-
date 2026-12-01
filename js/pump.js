@@ -1143,7 +1143,7 @@ function calcView(body){
     q('.o-one').textContent=ok?`1 mL/h ＝ ${fmt(conc/w/f,3)} ${unit}`:'';
     const id=q('.c-p').value,us=useOf(id),base=CALC.find(x=>x.id===id).g;
     const steps=us?us.st:[.25,.5,1,1.5,2,3].map(k=>+(base*k).toPrecision(2));
-    q('.o-t').innerHTML=ok?steps.map(s=>`<tr><td>${s} ${unit}${us&&s===us.start?' <span class="pill">開始の目安</span>':''}${us&&s===us.max?' <span class="pill warn">${us.maxL||'上限の目安'}</span>':''}</td><td style="text-align:end;font-family:'Share Tech Mono',monospace">${fmt(s*w*f/conc,2)}</td></tr>`).join(''):'';
+    q('.o-t').innerHTML=ok?steps.map(s=>`<tr><td>${s} ${unit}${us&&s===us.start?' <span class="pill">開始の目安</span>':''}${us&&s===us.max?` <span class="pill warn">${us.maxL||'上限の目安'}</span>`:''}</td><td style="text-align:end;font-family:'Share Tech Mono',monospace">${fmt(s*w*f/conc,2)}</td></tr>`).join(''):'';
     const ou=q('.o-use');ou.hidden=!us;
     if(us)ou.innerHTML=`<h3>使い方の目安（成人）</h3><dl class="use-dl"><dt>使う場面</dt><dd>${us.use}</dd><dt>開始と増量</dt><dd>${us.how}${ok?`<br><span class="note">この濃度・体重なら、開始の目安 ${us.start} ${unit} ＝ ${fmt(us.start*w*f/conc,2)} mL/h</span>`:''}</dd><dt>足りないとき</dt><dd>${us.up}</dd><dt>注意</dt><dd>${us.warn}</dd></dl><p class="note" style="margin:8px 0 0">一般的な目安です。施設の指示・添付文書・上級医の判断を優先してください。</p>`;
   }
