@@ -124,8 +124,17 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--line);backgroun
 .cclk .k{font-size:12px;color:var(--mute)}.cclk .v{font-family:Oxanium,monospace;font-size:34px;font-weight:700;line-height:1}
 .bar{height:10px;background:#262b31;border-radius:6px;overflow:hidden;margin:6px 0 4px}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
 .cmeta{font-size:13px;color:var(--mute)}#mCycT{font-family:Oxanium,monospace}
-#mAdv{min-width:7.5em;line-height:1.2}#mAdv small{font-weight:400;font-size:12px}
-@media(max-width:600px){.tabs button{font-size:13.5px}.cyc{grid-template-columns:auto minmax(0,1fr)}#mAdv{grid-column:1/-1}}
+#mAdv,#mCprB{min-width:7.5em;line-height:1.2}#mAdv small,#mCprB small{font-weight:400;font-size:12px}
+/* 胸骨圧迫は進行の枠の右に置く（処置ボタンには出さない） */
+#mCycLbl{white-space:nowrap;font-size:clamp(14px,4vw,19px)}#mCprB{background:#2f8a55;border-color:#2f8a55;color:#fff}#aBasic [data-a="cpr"]{display:none}
+@media(max-width:600px){
+ #mRun{padding:10px}#mRun .say{font-size:15px;padding:8px 10px;margin:6px 0}
+ #mRun .last div{font-size:14px;padding:5px 8px}
+ .cyc{padding:8px 10px;gap:8px}.cclk .v{font-size:26px}
+ #mRun .acts{grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}#mRun .acts button{min-height:42px;font-size:13px;padding:4px 5px;line-height:1.25}
+ .cyc{grid-template-columns:auto minmax(0,1fr) auto}#mAdv,#mCprB{grid-column:auto;min-width:6.5em;padding:6px 8px}
+}
+@media(max-width:600px){.tabs button{font-size:13.5px}}
 .find{margin-top:8px;font-size:14px;background:#0f1a22;border:1px solid #1f3b50;border-radius:10px;padding:8px 10px}.find div{padding:3px 0}.find b{color:var(--spo)}
 .say{font-size:17px;background:#101315;border:1px solid var(--line);padding:10px 12px;border-radius:8px;margin:8px 0}
 .score{font-family:Oxanium,monospace;font-size:26px;font-weight:700}
@@ -338,6 +347,7 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--line);backgroun
         <div class="cclk"><div class="k">コード経過</div><div class="v" id="mClock">0:00</div></div>
         <div class="cmid"><div class="row" style="justify-content:space-between"><b id="mCycLbl">胸骨圧迫なし</b><span id="mCycT"></span></div><div class="bar"><i id="mCycBar"></i></div><div class="cmeta" id="mMeta"></div></div>
         <button class="go" id="mAdv" disabled>2分後へ<br><small>リズムチェック</small></button>
+        <button class="go cprgo" id="mCprB" type="button">胸骨圧迫<br><small>開始する</small></button>
       </div>
       <div class="tabs" id="mTabs" role="tablist" aria-label="操作の種類"><button role="tab" data-tab="tB" class="on" aria-selected="true">CPR・処置</button><button role="tab" data-tab="tD" aria-selected="false">薬剤</button><button role="tab" data-tab="tH" aria-selected="false">原因検索・治療</button></div>
       <div id="tB" class="tabp"><div class="btns acts" id="aBasic"></div></div>
@@ -918,6 +928,23 @@ const SC=[
   s5:{pt:{cpr:false,rhythm:'nsr',hr:88,pulse:true,etco2:36},say:'2分経過。組織化された調律、EtCO2 36 mmHg。',hint:'脈拍確認を。',ok:{pulse:['s6']},bad:{shock:'組織化された調律です。',cpr:'まず脈拍確認を。'}},
   s6:{pt:{spo2on:true,spo2:91,sys:86,dia:50,rr:12},bp:1,say:'脈拍触知。ROSCです。',hint:'ROSC後ケアへ（SpO2 92〜98%、収縮期血圧≥90、12誘導）。',ok:{post:['end']},fine:['pulse','bvm','airway','iv','fluid'],bad:{cpr:'脈拍があります。',epi:'ROSC後のボーラス投与は不要です。'}}
  }},
+{id:'apeavf',t:'成人 PEA→VF',age:'adult',wt:72,sub:'胸痛でカテーテル室待ちの66歳男性',
+ story:'66歳男性。胸痛で救急外来を受診し、12誘導心電図で前壁の ST 上昇。カテーテル室の準備を待っていたところ、急に反応がなくなりました。モニターは付いています。',
+ pt:{rhythm:'stach',hr:108,pulse:false,cpr:false,capno:false,spo2on:true},
+ points:['モニターに規則的な波形があっても、反応がなければ脈拍を確認する（PEA を見逃さない）','PEA はショック非適応。圧迫とアドレナリン（できるだけ早く）、原因検索','リズムチェックのたびに、ショック適応かを判断し直す','VF に変わったら、その時点からショックのアルゴリズムへ（アドレナリンは3〜5分ごとに継続）','急性冠症候群が疑われれば、ROSC 後は緊急の冠動脈造影へ'],
+ n:{
+  s0:{say:'反応がありません。モニターには幅の狭い規則的な波形が出ています。',hint:'反応がなければ、波形があっても脈拍を確認します（10秒以内）。',ok:{pulse:['s1'],cpr:['s2']},fine:['bvm','iv'],bad:{shock:'規則的な波形です。まず脈拍の確認を。',sync:'脈拍を確認していません。',atro:'まず脈拍の確認を。'}},
+  s1:{say:'脈拍は触れません。PEA です。',hint:'すぐ胸骨圧迫を開始。',ok:{cpr:['s2']},fine:['bvm','iv'],bad:{shock:'PEA はショック非適応です。',sync:'PEA に同期電気ショックは行いません。',pulse:'脈拍は触れません。すぐ圧迫を。'}},
+  s2:{pt:{cpr:true,capno:true,etco2:12,rr:10},say:'CPR中（2分サイクル）。',hint:'非ショック適応リズムでは、アドレナリンをできるだけ早く。原因（急性冠症候群）も考えます。',need:['epi'],needMsg:'非ショック適応リズムでの早期アドレナリン',advance:'s3',fine:['iv','bvm','airway','cpr','qcpr'],bad:{shock:'PEA はショック非適応です。',amio:'PEA に抗不整脈薬は使いません。',atro:'PEA にアトロピンは推奨されません。'}},
+  s3:{pt:{cpr:false,rhythm:'vfc'},say:'2分経過。リズムチェック：不規則で幅の広い波形。',hint:'VF に変わりました。ショック適応です。',ok:{shock:['s4','defib']},fine:['cpr'],bad:{pulse:'VF で脈拍確認は不要です。ショックを。',epi:'まずショック。前回のアドレナリンからまだ3分未満です。',sync:'VF には同期せずにショックします。'}},
+  s4:{pt:{cpr:false},say:'ショック実施。',hint:'すぐ圧迫再開。',ok:{cpr:['s5']},bad:{check:'ショック後はリズム確認をせず、直ちに圧迫を再開します。',pulse:'ショック後は直ちに圧迫を再開します。'}},
+  s5:{pt:{cpr:true,etco2:15},say:'CPR中。',hint:'アドレナリンは3〜5分ごとに続けます。抗不整脈薬は3回目のショックの後です。',advance:'s6',fine:['iv','bvm','airway','epi','cpr','qcpr'],bad:{amio:'抗不整脈薬は3回目のショックの後です。'}},
+  s6:{pt:{cpr:false,rhythm:'vfc'},say:'2分経過。リズムチェック：VF が続いています。',hint:'2回目のショック。',ok:{shock:['s7','defib']},fine:['cpr'],bad:{pulse:'VF で脈拍確認は不要です。ショックを。'}},
+  s7:{pt:{cpr:false},say:'2回目のショック実施。',hint:'すぐ圧迫再開。',ok:{cpr:['s8']},bad:{check:'ショック後は直ちに圧迫を再開します。',pulse:'ショック後は直ちに圧迫を再開します。'}},
+  s8:{pt:{cpr:true,etco2:18},say:'CPR中。',hint:'前回のアドレナリンから3〜5分たっていれば、2回目を。',advance:'s9',fine:['iv','bvm','airway','epi','cpr','qcpr'],bad:{amio:'抗不整脈薬は3回目のショックの後です。'}},
+  s9:{pt:{cpr:false,rhythm:'nsr',hr:96,pulse:true,etco2:38},say:'2分経過。組織化された調律、EtCO2 38 mmHg。',hint:'脈拍確認を。',ok:{pulse:['s10']},bad:{shock:'組織化された調律です。',cpr:'まず脈拍確認を。'}},
+  s10:{pt:{spo2on:true,spo2:92,sys:88,dia:52,rr:12},bp:1,say:'脈拍触知。ROSC です。',hint:'ROSC 後ケア（SpO2 92〜98%、収縮期血圧 90 以上、12誘導）。ST 上昇があれば緊急の冠動脈造影へ。',ok:{post:['end']},fine:['pulse','bvm','airway','iv','fluid'],bad:{cpr:'脈拍があります。',epi:'ROSC 後のボーラス投与は不要です。'}}
+ }},
 {id:'avtp',t:'成人 脈ありVT（不安定）',age:'adult',wt:75,sub:'動悸と胸痛の58歳男性',
  story:'58歳男性、陳旧性心筋梗塞あり。動悸と胸痛、冷汗。意識は朦朧、脈は触れます。',
  pt:{rhythm:'vt',hr:170,pulse:true,spo2:94,sys:76,dia:42,capno:false},
@@ -990,7 +1017,7 @@ function bindMega(){
   $('#doseOpt').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;$('#doseBox').classList.remove('show');act(b.dataset.d,{v:Number(b.dataset.v)})});
   $('#mHint').addEventListener('click',()=>{if(!MC)return;const n=MC.sc.n[MC.cur];MC.score-=2;fb('i','ヒント: '+n.hint);updScore()});
   $('#mQuit').addEventListener('click',()=>{if(MC&&MC.sc.testing){const sc=MC.sc;MC=null;startMega();openEditor(decomp(sc));return}startMega()});
-  $('#mAdv').addEventListener('click',()=>act('check'));
+  $('#mAdv').addEventListener('click',()=>act('check'));$('#mCprB').addEventListener('click',()=>act('cpr'));
   setInterval(()=>{if(MC&&!MC.over&&!MC.brief)updCyc()},250);
   $('#bStart').addEventListener('click',()=>{ac();beginScen()});
   $('#bBack').addEventListener('click',()=>startMega());
@@ -1035,7 +1062,7 @@ function updCyc(){if(!MC)return;const now=simNow();$('#mClock').textContent=mmss
   const cb=document.querySelector('#aBasic [data-a="cpr"]');if(cb){cb.textContent=on?'胸骨圧迫中':'胸骨圧迫を開始';cb.classList.toggle('on',on);cb.setAttribute('aria-pressed',on)}
   if(MC.lastCpr!==undefined&&MC.lastCpr!==on&&!MC.brief)toast(on?'g':'x',on?'胸骨圧迫を開始しました':'胸骨圧迫を中断しました');MC.lastCpr=on;$('#mCycT').textContent=on?mmss(Math.min(el,120)).replace(/^0/,'')+' / 2:00':'';
   $('#mCycBar').style.width=on?Math.min(100,el/1.2)+'%':'0';
-  $('#mAdv').hidden=!on;$('#mAdv').disabled=!on;document.querySelector('#mCyc .bar').hidden=!on;
+  $('#mAdv').hidden=!on;$('#mAdv').disabled=!on;$('#mCprB').hidden=on;document.querySelector('#mCyc .bar').hidden=!on;
   const m=['ショック '+(MC.shocks+MC.syncs)+'回'];if(ccf()!=null&&MC.arT>5)m.push('CCF '+ccf()+'%');if(MC.epiT!=null)m.push('前回アドレナリンから '+mmss(now-MC.epiT).replace(/^0/,''));const ed=Object.keys(MC.cnt).filter(k=>DNAME[k]).map(k=>DNAME[k]+'×'+MC.cnt[k]);if(ed.length)m.push(ed.join(' '));$('#mMeta').textContent=m.join('　・　')}
 function fb(cls,txt){const t=mmss(simNow());MC.log.push({t,cls,txt});const d=document.createElement('div');d.className=cls==='g'?'':'';d.innerHTML='<span style="color:var(--mute);font-family:Oxanium">'+t+'</span> <span class="'+cls+'" style="color:'+(cls==='g'?'var(--ok)':cls==='x'?'#ff8d8d':'var(--spo)')+'">'+esc(txt)+'</span>';$('#mFb').prepend(d);renderLast('#mLast',MC.log.slice(-3).reverse());toast(cls,txt)}
 let toastTm=null;function toast(cls,txt){const el=$('#toast');el.className=cls;el.textContent=txt;clearTimeout(toastTm);toastTm=setTimeout(()=>el.classList.add('hide'),cls==='x'?6000:3500)}
@@ -1185,7 +1212,7 @@ function resolveVariant(sc){
 SC.splice(1,0,PEA_SC);SC.push(TR_SC);
 for(const s of SC)Object.assign(s,SCX[s.id]||{});
 /* 選択画面に出す「波形」と分類（原因は出さない） */
-const RLAB={avf:['VF','arrest-s'],pvf:['多形性VT（Torsades）','arrest-s'],apea:['PEA','arrest-n'],atpx:['PEA（外傷）','arrest-n'],aasy:['心静止','arrest-n'],pasy:['心静止','arrest-n'],
+const RLAB={avf:['VF','arrest-s'],pvf:['多形性VT（Torsades）','arrest-s'],apea:['PEA','arrest-n'],atpx:['PEA（外傷）','arrest-n'],aasy:['心静止','arrest-n'],apeavf:['PEA→VF','arrest-n'],pasy:['心静止','arrest-n'],
  abr:['徐脈','brady'],pbr:['徐脈','brady'],asvt:['狭いQRSの頻拍','tachy'],isvt:['狭いQRSの頻拍','tachy'],avtp:['幅広いQRSの頻拍（脈あり）','tachy'],aaf:['不規則な頻拍','tachy'],phyp:['洞性頻脈・ショック','tachy']};
 const RGRP=[['arrest-s','心停止：ショック適応'],['arrest-n','心停止：ショック非適応'],['brady','徐脈'],['tachy','頻拍・ショック']];
 for(const s of SC){const r=RLAB[s.id];if(r){s.rl=r[0];s.grp=r[1]}}
@@ -1308,6 +1335,14 @@ $('#mRosc')&&$('#mRosc').addEventListener('click',e=>{const bt=e.target.closest(
 /* ---------- custom scenarios (editor + storage) ---------- */
 const ACTS_ALL=['us','abg','exam','needle','pericard','blood','lysis','qcpr','cpr','pulse','bvm','airway','iv','vagal','drip','post','epi','amio','lido','atro','aden','mg','ca','fluid','shock','pace','check'];
 const OKOPT=['us','abg','exam','needle','pericard','blood','lysis','qcpr','cpr','pulse','bvm','airway','iv','vagal','drip','post','epi','amio','lido','atro','aden','mg','ca','fluid','shock:defib','shock:sync','pace'];
+/* 指導者用：その場面で期待する電気ショックを「同期／非同期・エネルギー」で書く（chk の基準と同じ） */
+function shockExp(sc,ids,i){const o=sc.n[ids[i]].ok.shock||[],kind=o[1],mn=o[2],ped=sc.age!=='adult',w=sc.wt;
+  if(kind!=='defib'&&kind!=='sync')return '電気ショック';
+  const k=ids.slice(0,i).filter(id=>{const q=(sc.n[id].ok||{}).shock;return q&&q[1]===kind}).length;const J=x=>fmtN(Math.round(x*w))+' J';
+  if(kind==='defib'){if(!ped)return '非同期 120〜200 J（機種推奨、不明なら最大）';
+    return '非同期 '+(k===0?'2 J/kg（'+J(2)+'）':k===1?'4 J/kg（'+J(4)+'）':'4 J/kg以上（'+J(4)+'〜、最大10 J/kgまたは成人量）')}
+  if(!ped)return '同期 '+(mn>=200?'200 J以上':(mn||50)+' J以上')+'（機種推奨、不明なら最大）';
+  return '同期 '+(k===0?'0.5〜1 J/kg（'+fmtN(Math.round(.5*w))+'〜'+J(1)+'）':'2 J/kg（'+J(2)+'）')}
 function actLabel(a){return a==='shock'?'電気ショック':a==='shock:defib'?'除細動（非同期）':a==='shock:sync'?'同期電気ショック':a==='pace'?'ペーシング（捕捉したら正解）':a==='check'?'2分経過':ACT[a]||DNAME[a]||a}
 const PTF=[['rhythm','リズム','sel'],['hr','HR','num',8,300],['pulse','脈拍','bool'],['cpr','CPR中','bool'],['spo2on','SpO2プローブ','bool'],['spo2','SpO2','num',0,100],['sys','収縮期血圧','num',0,300],['dia','拡張期血圧','num',0,200],['capno','カプノ','bool'],['etco2','EtCO2','num',0,99],['rr','RR','num',0,80],['paceThr','捕捉閾値mA','num',0,200],['airway','高度な気道確保','bool'],['poor','圧迫の質が低い','bool']];
 let CUST=[],custSrc='',dbNS=null,ED=null,delArm='';
@@ -1479,7 +1514,7 @@ function allScen(){return SC.map((s,i)=>({key:'b'+i,s})).concat(CUST.map(s=>({ke
 function renderInstScen(){
   const w=$('#instScenWrap');if(!w||role!=='inst')return;const all=allScen();const cur=all.find(x=>x.key===IS.id);
   let h='<div class="card"><h3>シナリオで進行</h3><select id="isSel" aria-label="シナリオ"><option value="">手動で操作する</option>'+all.map(x=>'<option value="'+esc(x.key)+'"'+(x.key===IS.id?' selected':'')+'>'+esc(x.s.t)+(x.s.custom?'（自作）':'')+'</option>').join('')+'</select>';
-  if(cur){const sc=IS.sc||cur.s,ids=Object.keys(sc.n);h+=(sc.base?'<p style="margin:8px 0 0">今回の原因：<b>'+esc((sc.cause||[]).map(c=>HTN[c]).join('・'))+'</b>（受講者には見せないでください）</p>':'')+'<p style="color:var(--mute);font-size:14px;margin:8px 0">'+esc(sc.story)+'</p><div class="istep">'+ids.map((id,i)=>{const n=sc.n[id];const exp=n.advance?'2分サイクル'+(n.need?'（必須：'+n.need.flat().map(actLabel).join('・')+'）':''):Object.keys(n.ok||{}).map(a=>actLabel(a)).join('／');return '<button data-is="'+i+'" class="'+(i===IS.i?'on':'')+'"><b>'+(i+1)+'.</b> '+esc(n.say)+'<br><small style="color:var(--mute)">期待：'+esc(exp||'—')+'</small></button>'}).join('')+'</div>'}
+  if(cur){const sc=IS.sc||cur.s,ids=Object.keys(sc.n);h+=(sc.base?'<p style="margin:8px 0 0">今回の原因：<b>'+esc((sc.cause||[]).map(c=>HTN[c]).join('・'))+'</b>（受講者には見せないでください）</p>':'')+'<p style="color:var(--mute);font-size:14px;margin:8px 0">'+esc(sc.story)+'</p><div class="istep">'+ids.map((id,i)=>{const n=sc.n[id];const exp=n.advance?'2分サイクル'+(n.need?'（必須：'+n.need.flat().map(actLabel).join('・')+'）':''):Object.keys(n.ok||{}).map(a=>a==='shock'?shockExp(sc,ids,i):actLabel(a)).join('／');return '<button data-is="'+i+'" class="'+(i===IS.i?'on':'')+'"><b>'+(i+1)+'.</b> '+esc(n.say)+'<br><small style="color:var(--mute)">期待：'+esc(exp||'—')+'</small></button>'}).join('')+'</div>'}
   w.innerHTML=h+'</div>';
 }
 function applyInstStep(i){
