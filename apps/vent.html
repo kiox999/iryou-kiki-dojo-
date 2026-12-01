@@ -1478,7 +1478,7 @@ function renderBar(){
   $('#stem').innerHTML=`<div class="stem"><div>${esc(S.pt.name)}　${S.pt.sex==='M'?'男性':'女性'}・身長 ${S.pt.h} cm　<b>理想体重 ${IBW(S.pt).toFixed(1)} kg</b></div></div>`;
  }else if(M.kind==='free'){
   $('#bar').innerHTML=`<span class="ttl">フリー操作</span><label class="small mut" for="pre">患者</label><select id="pre">${Object.entries(PRE).map(([k,p])=>`<option value="${k}" ${k===M.pre?'selected':''}>${p.name}</option>`).join('')}</select><button class="btn" id="b-reset">リセット</button>${snd}`;
-  $('#stem').innerHTML=`<div class="stem"><div class="free"><span class="small mut">トラブルを起こす（もう一度押すと解除）：</span>${[['plug','痰詰まり'],['ms','片肺挿管'],['spasm','気管支攣縮'],['ptxOn','緊張性気胸'],['disc','回路外れ'],['extub','事故抜管'],['leak','カフ漏れ'],['agit','不穏・頻呼吸']].map(([k,l])=>`<button class="btn" data-ev="${k}">${l}</button>`).join('')}<button class="btn" data-ev="clear">すべて解除</button></div></div>`;
+  $('#stem').innerHTML=`<div class="stem"><div class="free"><span class="small mut">トラブルを起こす（もう一度押すと解除）：</span>${[['plug','痰詰まり'],['ms','片肺挿管'],['spasm','気管支攣縮'],['ptxOn','緊張性気胸'],['disc','回路外れ'],['extub','事故抜管'],['leak','カフ漏れ'],['agit','不穏・頻呼吸']].map(([k,l])=>`<button class="btn" data-ev="${k}">${l}</button>`).join('')}<button class="btn" data-ev="clear">すべて解除</button><button class="btn pri" data-ev="rnd">ランダム</button><button class="btn" data-ev="ans" ${S.rnd?'':'hidden'}>答えを見る</button></div></div>`;
   $('#pre').onchange=e=>startFree(e.target.value);$('#b-reset').onclick=()=>startFree(M.pre);
  }else{
   const sc=M.sc;
@@ -1489,10 +1489,12 @@ function renderBar(){
   $('#b-fin').onclick=()=>finish();$('#b-back').onclick=()=>{location.hash='cases';route()};
  }
 }
+const TRB={plug:'痰詰まり',ms:'片肺挿管',spasm:'気管支攣縮',ptxOn:'緊張性気胸',disc:'回路外れ',extub:'事故抜管',leak:'カフ漏れ',agit:'不穏・頻呼吸'};
 function evOn(k){return k==='agit'?(S.pt.agit||1)>1:k==='ptxOn'?!!(S.ev.ptxOn||S.ev.ptx>.02):!!S.ev[k]}
 function ui(){
  if(!S)return;
- document.querySelectorAll('#stem [data-ev]').forEach(b=>{if(b.dataset.ev!=='clear'){const on=evOn(b.dataset.ev);b.classList.toggle('evon',on);b.setAttribute('aria-pressed',on)}});const v=S.v,g=S.g,h=S.h,t=rt();
+ if(S.rnd&&!S.rndT&&!evOn(S.rnd)){note('ランダムのトラブルは解消しました（'+TRB[S.rnd]+'）','g');S.rnd=null;const a=document.querySelector('#stem [data-ev=ans]');if(a)a.hidden=true}
+ document.querySelectorAll('#stem [data-ev]').forEach(b=>{const k0=b.dataset.ev;if(k0==='ans'){b.hidden=!S.rnd;return}if(k0!=='clear'&&k0!=='rnd'){if(S.rnd===k0&&!S.rndShow){b.classList.remove('evon');b.setAttribute('aria-pressed',false);return}const on=evOn(b.dataset.ev);b.classList.toggle('evon',on);b.setAttribute('aria-pressed',on)}});const v=S.v,g=S.g,h=S.h,t=rt();
  // top bar
  const A=S.al;$('#dal').innerHTML=A.length?`<span class="a ${A[0][0]}">${A[0][1]}</span>${A.length>1?`<span class="more">ほか${A.length-1}件</span>`:''}`:'<span class="none">アラームなし</span>';
  $('#dclk').textContent=hms(t);
@@ -1629,7 +1631,13 @@ document.addEventListener('click',e=>{
   ui();return}
  if(b.dataset.act){act(b.dataset.act);return}
  if(b.dataset.ev){const k=b.dataset.ev;
-  if(k==='clear'){Object.assign(S.ev,{plug:0,spasm:0,ptx:0,ptxOn:0,disc:0,extub:0,leak:0,ms:0});S.pt.agit=1;S.mask=0;note('トラブルを解除した')}
+  // ランダム：何が起きるかは伏せて、10〜40秒後のどこかで1つ起こす。「答えを見る」で種類がわかる
+  if(k==='rnd'){if(S.rnd){note('ランダムのトラブルはすでに起きています（「答えを見る」で確認）','w');return}
+   const pool=Object.keys(TRB).filter(x=>!evOn(x));if(!pool.length)return;const x=pool[Math.floor(Math.random()*pool.length)],me=S;
+   S.rnd=x;S.rndShow=false;S.rndT=setTimeout(()=>{if(S!==me||S.rnd!==x)return;S.rndT=0;if(x==='agit'){S.pt.spont=S.pt.spont||14;S.pt.agit=2;S.sed=0}else S.ev[x]=x==='leak'?.45:1;ui()},(10+Math.random()*30)*1000);
+   note('このあと、どこかで何かが起きます。アラームと波形をよく見ていてください。','info');ui();return}
+  if(k==='ans'){if(!S.rnd)return;S.rndShow=true;note('ランダムのトラブル：'+TRB[S.rnd]+(S.rndT?'（まだ起きていません）':''),'info');ui();return}
+  if(k==='clear'){if(S.rndT)clearTimeout(S.rndT);S.rnd=null;S.rndT=0;Object.assign(S.ev,{plug:0,spasm:0,ptx:0,ptxOn:0,disc:0,extub:0,leak:0,ms:0});S.pt.agit=1;S.mask=0;note('トラブルを解除した')}
   else if(evOn(k)){if(k==='agit')S.pt.agit=1;else if(k==='ptxOn'){S.ev.ptxOn=0;S.ev.ptx=0}else S.ev[k]=0;note('トラブル解除：'+b.textContent)}
   else if(k==='agit'){S.pt.spont=S.pt.spont||14;S.pt.agit=2;S.sed=0;note('患者が覚醒して不穏に（自発呼吸↑）','w')}
   else{S.ev[k]=k==='leak'?.45:1;note('トラブル発生：'+b.textContent,'w')}
