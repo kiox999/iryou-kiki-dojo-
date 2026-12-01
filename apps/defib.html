@@ -569,12 +569,12 @@ function alarmList(){
   if(pt.cpr)return L;
   const pf=perf();
   if(pt.capno&&pt.rr===0)L.push([2,'Apnea']);
-  if(pt.spo2on&&pf&&pt.spo2<85)L.push([2,'Desat '+pt.spo2]);
+  if(pt.spo2on&&pf&&pt.spo2<70)L.push([2,'Desat '+pt.spo2]);
   if(nibp&&nibp.ok&&nibp.s<BPLO[pt.age]-20)L.push([2,'NBP Sys Extreme Low '+nibp.s]);
   if(pt.spo2on&&!pf)L.push([1,'SpO2 No Pulse']);
   if(org&&hr>=lo*.7&&hr<lo)L.push([1,'Brady '+hr]);
   if(org&&hr>hi)L.push([1,'Tachy '+hr]);
-  if(pt.spo2on&&pf&&pt.spo2>=85&&pt.spo2<90)L.push([1,'SpO2 Low '+pt.spo2]);
+  if(pt.spo2on&&pf&&pt.spo2>=70&&pt.spo2<90)L.push([1,'SpO2 Low '+pt.spo2]);
   if(nibp){if(!nibp.ok)L.push([1,'NBP Measure Failed']);else if(nibp.s>=BPLO[pt.age]-20&&nibp.s<BPLO[pt.age])L.push([1,'NBP Sys Low '+nibp.s]);else if(nibp.s>(pt.age==='adult'?180:140))L.push([1,'NBP Sys High '+nibp.s])}
   if(pt.capno&&pf&&pt.rr>0){if(pt.etco2<25)L.push([1,'EtCO2 Low '+pt.etco2]);else if(pt.etco2>50)L.push([1,'EtCO2 High '+pt.etco2]);
     const [rl,rh]=RRL[pt.age];if(pt.rr<rl)L.push([1,'RR Low '+pt.rr]);else if(pt.rr>rh)L.push([1,'RR High '+pt.rr])}

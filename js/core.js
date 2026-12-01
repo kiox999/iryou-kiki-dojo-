@@ -273,11 +273,11 @@ function monitor(p,{showDose=false,trend='map',band=null,extra='',abp=null,cap=n
   function alarms(v){const L=[],nb=useA()?{s:v.sys,d:v.dia}:nib.v,hr=Math.round(v.hr||0),sp=Math.round(v.sp||0),rr=Math.round(v.rr||0);
     if(v.arrest)L.push([2,'VF/VT']);else if(!hr)L.push([2,'Asystole']);
     if(hr&&hr<35)L.push([2,'Extreme Brady '+hr]);
-    if(sp&&sp<spLo-5)L.push([2,'Desat '+sp]);
+    if(sp&&sp<70)L.push([2,'Desat '+sp]);
     if(nb&&nb.s!=null&&nb.s<70)L.push([2,(useA()?'ART':'NBP')+' Sys Extreme Low '+nb.s]);
     if(hr>=35&&hr<50)L.push([1,'Brady '+hr]);
     if(hr>130)L.push([1,'Tachy '+hr]);
-    if(sp>=spLo-5&&sp<spLo)L.push([1,'SpO2 Low '+sp]);
+    if(sp>=70&&sp<spLo)L.push([1,'SpO2 Low '+sp]);
     if(nb&&nb.s!=null){if(nb.s>=70&&nb.s<90)L.push([1,(useA()?'ART':'NBP')+' Sys Low '+nb.s]);else if(nb.s>180)L.push([1,(useA()?'ART':'NBP')+' Sys High '+nb.s])}
     if(rr>0&&rr<8)L.push([1,'RR Low '+rr]);else if(rr>30)L.push([1,'RR High '+rr]);
     return L.sort((a,b)=>b[0]-a[0])}

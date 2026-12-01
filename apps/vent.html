@@ -928,11 +928,11 @@ function alarms(){
  if(S.arr)B.push([2,'Asystole']);
  if(hr<35)B.push([2,'Extreme Brady '+hr]);
  if(et<1)B.push([2,'Apnea']);
- if(sp<85)B.push([2,'Desat '+sp]);
+ if(sp<70)B.push([2,'Desat '+sp]);
  if(nb&&nb.s<70)B.push([2,'NBP Sys Extreme Low '+nb.s]);
  if(hr>=35&&hr<50)B.push([1,'Brady '+hr]);
  if(hr>130)B.push([1,'Tachy '+hr]);
- if(sp>=85&&sp<90)B.push([1,'SpO2 Low '+sp]);
+ if(sp>=70&&sp<90)B.push([1,'SpO2 Low '+sp]);
  if(nb){if(nb.s>=70&&nb.s<90)B.push([1,'NBP Sys Low '+nb.s]);else if(nb.s>180)B.push([1,'NBP Sys High '+nb.s])}
  if(et>=1){if(et<25)B.push([1,'EtCO2 Low '+et]);else if(et>50)B.push([1,'EtCO2 High '+et]);if(rr>0&&rr<8)B.push([1,'RR Low '+rr]);else if(rr>30)B.push([1,'RR High '+rr])}
  B.sort((x,y)=>y[0]-x[0]);
