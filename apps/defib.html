@@ -1,0 +1,1625 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<script>/* 医療機器道場に組み込んだときの調整 */(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');if(/inset/.test(location.search))document.documentElement.classList.add('inset');try{if(!window.claude)window.claude={use:function(n){try{var c=window.parent.claude;return c&&c.use?c.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}}}}catch(e){}})();</script>
+<style>.inset header.top h1,.inset header.top>p{display:none}</style>
+
+<script src="../js/applayer.js"></script>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>蘇生モニター道場</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Oxanium:wght@500;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 救急室の除細動器そのもの。臨床的、無駄なし、夜のER。
+   IDEA: 本物の除細動モニター（黒い画面＋グレーの筐体＋赤いショックボタン）としてふるまう。
+   PICTURE: 掃引するECG・脈波・カプノ波形が画面上部を占める実働モニター。
+   COLOUR and TYPE: 筐体チャコール、画面黒、ECG緑・SpO2シアン・CO2黄・NIBP白、ショック赤、充電橙。数字はOxanium、本文Noto Sans JP。
+   LAYOUT: 上にモニター、その下に用途別パネル（指導者／自習）。600px未満で数値は波形の下へ。 */
+:root{color-scheme:dark;--bg:#14171b;--case:#262a30;--case2:#30353c;--line:#3d434b;--ink:#e8ebee;--mute:#9aa3ad;--scr:#000;--ecg:#3dff6e;--spo:#3fe3ff;--co2:#ffd23f;--bp:#f2f2f2;--red:#ff3b3b;--org:#ff9a1f;--ok:#43d17a}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 "Noto Sans JP",system-ui,sans-serif;overflow-x:clip}
+button,input,select{font:inherit;color:inherit}
+button{min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--case2);padding:6px 12px;cursor:pointer}
+button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--spo);outline-offset:2px}
+button:disabled{opacity:.45;cursor:default}
+button.on{background:#0f3d24;border-color:var(--ok);color:#d9ffe7}
+.wrap{max-width:1240px;margin:0 auto;padding:14px max(3vw,12px) 40px}
+header.top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:12px}
+header.top h1{font-size:20px;margin:0;letter-spacing:.02em}
+header.top .sp{flex:1}
+.pill{font-size:13px;color:var(--mute);border:1px solid var(--line);border-radius:99px;padding:3px 10px}
+a.back{color:var(--mute);text-decoration:none;font-size:14px;border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+/* home */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:24px;align-items:center;padding:20px 0 8px}
+.hero h2{font-size:clamp(32px,5vw,50px);line-height:1.05;margin:0 0 12px;text-wrap:balance}
+.hero p{color:var(--mute);max-width:36em;margin:0}
+.modes{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:14px;margin-top:24px}
+.mode{background:var(--case);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:10px}
+.mode h3{margin:0;font-size:19px}
+.mode p{margin:0;color:var(--mute);font-size:15px;flex:1}
+.mode .row{display:flex;gap:8px;flex-wrap:wrap}
+.mode input{width:7.5em;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#111;padding:6px 10px;font-size:18px;font-family:Oxanium,monospace;letter-spacing:.2em}
+.go{background:var(--ok);color:#06210f;border:0;font-weight:700}
+.note{font-size:13px;color:var(--mute);margin-top:18px}
+/* monitor device */
+.dev{background:linear-gradient(#2c3137,#22262b);border:1px solid #444b54;border-radius:22px;padding:12px;box-shadow:0 18px 40px #0008,inset 0 1px 0 #ffffff14}
+.scr{background:var(--scr);border-radius:12px;border:3px solid #0b0c0e;overflow:hidden;box-shadow:inset 0 0 30px #0f2a18}
+.sbar{display:flex;gap:10px;align-items:center;padding:6px 10px;font-size:13px;color:#c6ccd2;border-bottom:1px solid #1b1f24;flex-wrap:wrap}
+.sbar .al{flex:1;text-align:center;font-weight:700;letter-spacing:.04em;min-height:1.4em}
+.al.l2{color:#fff;background:var(--red);border-radius:4px;animation:bl 1s steps(2) infinite}
+.al.l1{color:#111;background:var(--co2);border-radius:4px}
+@keyframes bl{50%{opacity:.35}}
+.body{display:grid;grid-template-columns:minmax(0,1fr) 210px}
+.trace{position:relative;height:clamp(230px,36vw,340px)}
+.trace canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.nums{display:grid;grid-template-rows:repeat(4,minmax(0,1fr));border-left:1px solid #1b1f24}
+.num{padding:4px 10px;border-bottom:1px solid #15181c;display:flex;flex-direction:column;justify-content:center}
+.num .lb{font-size:12px;display:flex;justify-content:space-between}
+.num .v{font-family:Oxanium,monospace;font-weight:700;font-size:clamp(30px,4.2vw,46px);line-height:1;white-space:nowrap}
+.num .v small{font-size:.45em;font-weight:500}
+.n-hr{color:var(--ecg)}.n-sp{color:var(--spo)}.n-bp{color:var(--bp)}.n-co{color:var(--co2)}
+.heart{opacity:0;transition:opacity .08s}.heart.b{opacity:1}
+.dline{display:flex;gap:14px;flex-wrap:wrap;padding:5px 10px;font-size:13px;border-top:1px solid #1b1f24;color:#c6ccd2;font-family:Oxanium,"Noto Sans JP",sans-serif}
+.dline b{color:#fff}
+.chg{color:var(--org)}.rdy{color:#fff;background:var(--red);padding:0 6px;border-radius:3px}
+.bezel{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:10px;margin-top:10px}
+.dfb,.pcr{align-items:flex-end;column-gap:10px;row-gap:8px}.kc .ev{min-width:3.4em;font-size:20px}
+#app.study .bezel{display:none}
+.mo,.mo2{display:none!important}.pcr .kr{order:2}.pcr .kp{order:1}.pcr .kc:not(.kr):not(.kp){order:0}
+.kc{display:flex;flex-direction:column;align-items:center;gap:4px}.kl{font-size:11px;color:#aab2bb;white-space:nowrap;display:flex;align-items:center;gap:4px}.kl i{font-style:normal;display:inline-grid;place-items:center;width:16px;height:16px;border-radius:50%;background:#e8ebee;color:#16181b;font-size:10px;font-weight:700}
+.hk{background:linear-gradient(#3a4048,#2a2f35);border:1px solid #4a515a;border-bottom-width:3px;border-radius:10px;color:#e8ebee;font-weight:700;letter-spacing:.03em;position:relative;min-width:64px}
+.hk:active{transform:translateY(1px);border-bottom-width:2px}.hk.on{background:linear-gradient(#20543a,#163d2a);border-color:#3fa36a}
+.hk .led{position:absolute;top:5px;right:6px;width:7px;height:7px;border-radius:50%;background:#2a2f35;box-shadow:inset 0 0 0 1px #000}.hk.on .led{background:#4dff8a;box-shadow:0 0 6px #4dff8a}
+.kchg{background:linear-gradient(#f2c230,#c99712);border-color:#8a6a0c;color:#1d1600;min-width:76px}
+.kshk{background:linear-gradient(#e0602a,#b8401a);border-color:#7a2a10;color:#fff;min-width:76px;min-height:56px;border-radius:50%;width:64px;height:64px;padding:0;display:grid;place-items:center}
+.kshk:disabled{opacity:.55}.kshk.ready{background:radial-gradient(#ff7a3a,#d63a10);box-shadow:0 0 0 5px #ff6a2a55,0 0 18px #ff6a2a;animation:bl .8s steps(2) infinite;opacity:1}
+.silb.nb{white-space:nowrap;min-height:28px;padding:1px 8px;font-size:12px;font-family:"Noto Sans JP",sans-serif;color:#fff}.silb.nb.on{background:#fff;color:#000;border-color:#fff}
+.silb{min-height:30px;padding:2px 6px;border-radius:6px;background:transparent;border:1px solid #2a3038;color:#c6ccd2;display:inline-flex;align-items:center;gap:4px;font-family:Oxanium,monospace;font-size:12px}.silb.on{background:var(--co2);color:#111;border-color:var(--co2)}
+.dline .cprb{background:#0f3d24;color:#7dffaa;padding:0 6px;border-radius:3px;font-weight:700}
+.dline .stat{padding:0 6px;border-radius:3px;border:1px solid #3a4048}.dline .sync{background:#fff;color:#000;padding:0 6px;border-radius:3px;font-weight:700}.dline .bar{display:inline-block;width:70px;height:8px;border:1px solid var(--org);border-radius:2px;vertical-align:middle;margin-left:6px;overflow:hidden}.dline .bar i{display:block;height:100%;background:var(--org)}
+.grp{background:#1c1f23;border-radius:14px;padding:8px;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.grp .t{font-size:12px;color:var(--mute);width:100%;padding-left:2px}
+.ev{font-family:Oxanium,monospace;font-size:22px;font-weight:700;min-width:4.4em;text-align:center}
+.ev small{display:block;font-size:11px;color:var(--mute);font-family:"Noto Sans JP"}
+.bchg{background:#5a3a10;border-color:var(--org);color:#ffd9a8;font-weight:700}
+.bshk{background:#5d1212;border-color:#8a2a2a;color:#ffb3b3;font-weight:700;min-width:7em}
+.bshk.ready{background:var(--red);color:#fff;border-color:#fff;box-shadow:0 0 0 4px #ff3b3b55;animation:bl 0.8s steps(2) infinite}
+.sm{min-width:44px;padding:6px 8px}
+/* panels */
+.panel{margin-top:16px;display:grid;gap:14px}
+.card{background:var(--case);border:1px solid var(--line);border-radius:16px;padding:14px}
+.card h3{margin:0 0 10px;font-size:17px}
+.cols{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px}
+.btns{display:flex;flex-wrap:wrap;gap:6px}
+.btns button{font-size:15px}
+.cat{font-size:12px;color:var(--mute);margin:8px 0 4px}
+.sl{display:grid;grid-template-columns:6.5em minmax(0,1fr) 3.6em;gap:8px;align-items:center;margin:6px 0}
+.sl label{font-size:14px;color:var(--mute)}
+.sl output{font-family:Oxanium,monospace;font-size:18px;text-align:right}
+input[type=range]{width:100%;accent-color:var(--spo);height:30px}
+.code{font-family:Oxanium,monospace;font-size:34px;letter-spacing:.25em;font-weight:700;color:var(--co2)}
+.timers{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.tm{background:#1c1f23;border-radius:12px;padding:8px 10px}
+.tm .k{font-size:12px;color:var(--mute)}
+.tm .v{font-family:Oxanium,monospace;font-size:28px;font-weight:700;white-space:nowrap}
+.tm.warn .v{color:var(--org)}.tm.hot .v{color:var(--red)}
+.log{max-height:300px;overflow:auto;font-size:16px;border-top:1px solid var(--line);margin-top:8px}
+.log div{padding:5px 2px;border-bottom:1px solid #2d3238;display:flex;gap:10px}
+.log time{font-family:Oxanium,monospace;color:var(--mute);flex:none}
+.log .g{color:var(--ok)}.log .x{color:#ff8d8d}.log .i{color:var(--spo)}
+select{min-height:44px;border-radius:10px;border:1px solid var(--line);background:#111;padding:6px 10px;max-width:100%}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+/* megacode */
+.scen{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px}
+.scen button{text-align:left;padding:12px;min-height:84px;display:flex;flex-direction:column;gap:2px}
+.scen b{font-size:15px}.scen span{font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;border-radius:6px;padding:0 6px;margin-right:4px;background:#11324a;color:#9fdcff}
+.tag.p{background:#3b2a10;color:#ffcf8a}
+.cyc.con{border-color:#2f8a55;background:#0f2619}.cyc.coff{border-color:#8a2a2a;background:#2a1416}
+#mCycLbl{font-size:18px;display:inline-flex;align-items:center;gap:8px}.cyc.con #mCycLbl{color:#7dffaa}.cyc.coff #mCycLbl{color:#ff9d9d}
+.dot{width:12px;height:12px;border-radius:50%;background:#4dff8a;box-shadow:0 0 8px #4dff8a;animation:bl .55s steps(2) infinite}.sq{width:11px;height:11px;background:#ff5b5b;border-radius:2px}
+.cyc{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:14px;align-items:center;background:#101315;border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:6px}
+.cclk .k{font-size:12px;color:var(--mute)}.cclk .v{font-family:Oxanium,monospace;font-size:34px;font-weight:700;line-height:1}
+.bar{height:10px;background:#262b31;border-radius:6px;overflow:hidden;margin:6px 0 4px}.bar i{display:block;height:100%;width:0;background:var(--ok);transition:width .3s}
+.cmeta{font-size:13px;color:var(--mute)}#mCycT{font-family:Oxanium,monospace}
+#mAdv{min-width:7.5em;line-height:1.2}#mAdv small{font-weight:400;font-size:12px}
+@media(max-width:600px){.tabs button{font-size:13.5px}.cyc{grid-template-columns:auto minmax(0,1fr)}#mAdv{grid-column:1/-1}}
+.find{margin-top:8px;font-size:14px;background:#0f1a22;border:1px solid #1f3b50;border-radius:10px;padding:8px 10px}.find div{padding:3px 0}.find b{color:var(--spo)}
+.say{font-size:17px;background:#101315;border:1px solid var(--line);padding:10px 12px;border-radius:8px;margin:8px 0}
+.score{font-family:Oxanium,monospace;font-size:26px;font-weight:700}
+.acts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.acts button{min-width:0}
+.dose{display:none;position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:55;max-width:560px;margin:0 auto;background:#15191d;border:1px solid var(--co2);border-radius:14px;padding:14px;box-shadow:0 -10px 40px #000c}
+.dose.show{display:block}.dose button{flex:1 1 30%;font-size:17px;min-height:50px}
+.tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;background:#14181c;border-radius:12px;padding:4px;margin:4px 0 8px}#mTabs{grid-template-columns:minmax(0,1fr) minmax(0,.75fr) minmax(0,1.35fr)}.tabs button{border:0;background:transparent;min-height:42px;padding:4px 2px;font-size:15px;white-space:nowrap;font-weight:700;color:var(--mute)}.tabs button.on{background:var(--case2);color:#fff;box-shadow:0 1px 0 #ffffff14 inset}
+.fb{font-size:16px;max-height:300px;overflow:auto}
+#toast{position:fixed;left:12px;right:12px;bottom:max(12px,env(safe-area-inset-bottom));z-index:50;max-width:640px;margin:0 auto;font-size:17px;line-height:1.45;padding:12px 14px;border-radius:12px;background:#14181c;border:1px solid #1f3b50;background:#0f1d26;box-shadow:0 10px 30px #000a;transition:opacity .2s,transform .2s}
+#toast.g{border-color:#1f5a35;background:#0f2619}#toast.x{border-color:#6a2228;background:#2a1416}#toast.hide{opacity:0;transform:translateY(12px);pointer-events:none}
+.last{display:grid;gap:4px;margin:0 0 8px}.last div{font-size:16px;line-height:1.45;padding:7px 10px;border-radius:8px;background:#14181c;border:1px solid var(--line)}
+.last div.g{border-color:#1f5a35;background:#0f2619}.last div.x{border-color:#6a2228;background:#2a1416}.last div.i{border-color:#1f3b50;background:#0f1d26}
+.last div:first-child{font-size:17px;font-weight:500}.last div:not(:first-child){opacity:.7;font-size:15px}
+.last time{font-family:Oxanium,monospace;color:var(--mute);margin-right:8px;font-size:14px}
+.fb div{padding:6px 0;border-bottom:1px solid #2d3238}
+.res h2{font-size:34px;margin:0 0 6px}
+.res ul{margin:6px 0;padding-left:1.2em}
+@media(max-width:820px){.modes{grid-template-columns:minmax(0,1fr)}.hero{grid-template-columns:minmax(0,1fr)}.bezel{grid-template-columns:minmax(0,1fr)}.cols{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.body{grid-template-columns:minmax(0,1fr)}.nums{grid-template-rows:none;grid-template-columns:repeat(4,minmax(0,1fr));border-left:0;border-top:1px solid #1b1f24}.num{padding:4px 6px}.num .v{font-size:28px}.timers{grid-template-columns:repeat(3,minmax(0,1fr))}.tm .v{font-size:22px}}
+.ed label{display:block;font-size:13px;color:var(--mute);margin:8px 0 3px}
+.ed input[type=text],.ed input[type=number],.ed textarea,.ed select{width:100%;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#111;padding:8px 10px;font-size:16px}
+.ed textarea{min-height:64px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.ptg{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:8px}
+.stp{border:1px solid var(--line);border-radius:14px;padding:12px;margin-top:12px;background:#1f2328}
+.stp h4{margin:0;font-size:16px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}.chips button{min-height:38px;font-size:14px;padding:4px 10px}
+.okr{display:grid;grid-template-columns:minmax(0,1.3fr) auto minmax(0,1fr) auto;gap:6px;align-items:center;margin:6px 0}
+.okr .mn{grid-column:1/-1}
+.cst{position:relative}.cst .ops.ov{position:absolute;top:8px;right:8px;margin:0}.cst:has(.ov)>button{padding-right:64px}.scen .cst>button{min-height:72px}.cst .ops{display:flex;gap:6px;margin-top:6px}.cst .ops button{min-height:36px;font-size:13px;padding:4px 10px}
+.istep{display:grid;gap:6px}.istep button{text-align:left;font-size:14px}
+.edbar{position:sticky;bottom:0;background:var(--case);padding:10px 0 0;display:flex;gap:8px;flex-wrap:wrap;border-top:1px solid var(--line);margin-top:12px}
+@media(max-width:600px){#app>.dev{position:sticky;top:0;z-index:20;margin:0 -12px;border-radius:0 0 16px 16px;padding:6px 8px 8px}.silb.nb{min-height:24px;padding:0 5px;font-size:11px}.bezel{display:block;overflow:visible}.grp .t{display:none}.dfb{flex-wrap:nowrap;justify-content:space-between;column-gap:4px}.mo,.mo2{display:flex!important}.dk{display:none!important}.pcr{display:none;margin-top:6px;flex-wrap:wrap;justify-content:space-between}.bezel.more .pcr{display:flex}.pcr .kr{order:2;flex:1 1 45%}.pcr .kp{order:1}.hk{min-width:44px;padding:4px 6px;font-size:14px}.kc .ev{min-width:2.9em;font-size:16px}.kchg{min-width:54px}.kshk{width:52px;height:52px;min-width:52px;min-height:52px}#vBPt{display:none}.num .lb{gap:4px;flex-wrap:nowrap}.trace{height:140px}.dline{font-size:11px;padding:3px 8px;gap:8px;flex-wrap:nowrap;overflow:hidden;white-space:nowrap}.kl{font-size:10px}.hk{min-width:52px}.kshk{width:56px;height:56px}.sbar{padding:4px 8px;font-size:12px}
+ .grp{padding:6px}.ev small{font-size:10px}
+ .g3{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}.okr{grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto}.okr .arw{display:none}}
+@media(min-width:1000px) and (orientation:landscape){
+ .wrap{max-width:1680px}
+ #app{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(380px,1fr);gap:18px;align-items:start}
+ #app>.dev{position:sticky;top:12px;grid-column:1;grid-row:1/span 20}
+ #app>.panel{grid-column:2;margin-top:0}
+ #app.monmode{display:block}#app.monmode>.panel{margin-top:16px}
+ #app .cols{grid-template-columns:minmax(0,1fr)}
+ .bezel{grid-template-columns:minmax(0,1fr);gap:8px}.dfb,.pcr{flex-wrap:nowrap;align-items:flex-end;justify-content:flex-start;column-gap:12px}.grp .t{display:none}.pcr .kr,.pcr .kp{order:0}.pcr .kr{flex:none}
+ #app:not(.monmode) .trace{height:clamp(260px,calc(100vh - 420px),560px)}
+ #app.monmode .trace{height:clamp(300px,calc(100vh - 330px),640px)}
+ .dose{left:auto;right:24px;margin:0;width:min(520px,34vw)}
+ #toast{left:auto;right:24px;margin:0;width:min(520px,34vw)}
+}
+@media(prefers-reduced-motion:reduce){.al.l2,.bshk.ready{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <h1 id="appTtl">蘇生モニター道場</h1>
+  <span class="pill" id="modePill">ACLS / PALS</span>
+  <span class="sp"></span>
+  <span class="pill" id="net" hidden></span>
+  <button id="sndBtn" class="sm">音 OFF</button>
+  <a class="back" id="backLnk" href="#" hidden>メニュー</a>
+</header>
+
+<script>if(document.documentElement.classList.contains("embedded")){const h=document.getElementById("appTtl");if(h)h.textContent="蘇生モニター（除細動器）"}</script>
+<section id="home">
+  <div class="linkhead"><h2>複数の端末でつなぐ</h2><p>指導者の端末でリズムやバイタルを動かし、受講者の端末にモニターを映します。指導者は「部屋を作る」、受講者は指導者の画面に出る4けたのコードを入れて「接続」。</p></div>
+  <div class="hero">
+    <div>
+      <h2>本物そっくりの除細動モニターで、メガコードを回す。</h2>
+      <p>指導者がスマホでリズムを切り替え、受講者側の端末に波形を映します。1人でも、症例を進めながら判断を採点する自習モードで練習できます。</p>
+    </div>
+    <div class="dev" aria-hidden="true"><div class="scr"><canvas id="heroCv" style="width:100%;height:150px;display:block"></canvas></div></div>
+  </div>
+  <div class="modes">
+    <div class="mode"><h3>指導者モード</h3><p>部屋を作ってリズム・バイタルを操作。ショックを受けたら自動で反応させることもできます。この端末だけでも使えます。</p><div class="row"><button class="go" id="goInst">部屋を作る</button></div></div>
+    <div class="mode"><h3>モニター端末</h3><p>受講者が見る画面。指導者の部屋コードを入れて接続。除細動・同期・ペーシング・NIBPはこの端末で操作します。</p><div class="row"><input id="codeIn" inputmode="numeric" maxlength="4" placeholder="0000" aria-label="部屋コード"><button class="go" id="goMon">接続</button></div></div>
+    <div class="mode"><h3>自習メガコード</h3><p><span id="scCount"></span>。自分で症例を作ることもできます。CPR、ショックのエネルギー、薬剤と用量を選んで進めると、最後に採点と振り返りが出ます。</p><div class="row"><button class="go" id="goMega">症例を選ぶ</button></div></div>
+    <div class="mode"><h3>勉強モード</h3><p>17種類の波形を本物のモニターで見て覚える「波形図鑑」、名前を当てる「波形クイズ」、ヒントを見ながら進める「ガイド付きメガコード」。</p><div class="row"><button class="go" id="goStudy">勉強する</button></div></div>
+  </div>
+  <p class="note">AHA 2020/2025ガイドラインのアルゴリズムに沿って作っています。日本の添付文書やJRC蘇生ガイドラインと用量が異なる薬があります（例：脈ありVTのアミオダロンは日本では125 mg/10分、アデノシンの代わりにATP 10→20 mg、アトロピンは0.5 mgずつ使う施設も多い）。エネルギー・用量は機種の推奨と施設のプロトコルで最終確認してください。音はブラウザの仕様上、「音」ボタンを押してから鳴ります。</p>
+</section>
+
+<section id="app" hidden>
+  <div class="dev">
+    <div class="scr">
+      <div class="sbar"><span id="sbPt">成人 70kg</span><span class="al" id="alarm"></span><button id="bSil" class="silb" aria-label="アラーム消音（2分）"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M12 3a5 5 0 0 0-5 5v3.2c0 .9-.3 1.8-.9 2.5L5 15.2V17h14v-1.8l-1.1-1.5a4.2 4.2 0 0 1-.9-2.5V8a5 5 0 0 0-5-5Z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M10 19.5a2 2 0 0 0 4 0" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M4 4l16 16" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg><span id="silT"></span></button><span id="sbClock">--:--:--</span></div>
+      <div class="body">
+        <div class="trace"><canvas id="cv"></canvas></div>
+        <div class="nums">
+          <div class="num n-hr"><div class="lb"><span>HR</span><span class="heart" id="heart">&#9829;</span></div><div class="v" id="vHR">--</div></div>
+          <div class="num n-sp"><div class="lb"><span>SpO2 %</span></div><div class="v" id="vSP">--</div></div>
+          <div class="num n-bp"><div class="lb"><span>NIBP <span id="vBPt"></span></span><button id="bNibp" class="silb nb" aria-label="血圧を測定">▶ 測定</button></div><div class="v" id="vBP" style="font-size:clamp(22px,3vw,32px)">---/---</div></div>
+          <div class="num n-co"><div class="lb"><span>EtCO2</span><span id="vRR">RR --</span></div><div class="v" id="vCO">--</div></div>
+        </div>
+      </div>
+      <div class="dline" id="dline"></div>
+    </div>
+    <div class="bezel">
+      <div class="grp dfb"><span class="t">除細動</span>
+        <div class="kc"><span class="kl"><i>1</i>エネルギー選択</span><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="hk sm" id="eDn" aria-label="エネルギーを下げる">▼</button><div class="ev" id="eVal">200 J<small id="eKg"></small></div><button class="hk sm" id="eUp" aria-label="エネルギーを上げる">▲</button></div></div>
+        <div class="kc"><span class="kl"><i>2</i>充電</span><button class="hk kchg" id="bChg">充電</button></div>
+        <div class="kc"><span class="kl"><i>3</i>通電</span><button class="hk kshk" id="bShk" disabled aria-label="通電（ショック）"><svg viewBox="0 0 24 24" width="26" height="26" aria-hidden="true"><path d="M13.5 2 5 13.5h6L9.5 22 19 9.5h-6.2L13.5 2Z" fill="currentColor"/></svg></button></div>
+        <div class="kc"><span class="kl">同期</span><button class="hk" id="bSync">SYNC<b class="led"></b></button></div>
+        <div class="kc dk"><span class="kl">充電解除</span><button class="hk" id="bDis">解除</button></div>
+        <div class="kc mo"><span class="kl">その他</span><button class="hk" id="bMore" aria-expanded="false" aria-label="解除とペーシングを表示">⋯</button></div>
+      </div>
+      <div class="grp pcr"><span class="t">経皮ペーシング</span>
+        <div class="kc mo2"><span class="kl">充電解除</span><button class="hk" id="bDis2">解除</button></div>
+        <div class="kc"><span class="kl">ペーサー</span><button class="hk" id="bPace">PACER<b class="led"></b></button></div>
+        <div class="kc kr"><span class="kl">レート</span><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="hk sm" id="pRdn" aria-label="レートを下げる">▼</button><div class="ev" id="pRv">70<small>ppm</small></div><button class="hk sm" id="pRup" aria-label="レートを上げる">▲</button></div></div>
+        <div class="kc kr"><span class="kl">出力</span><div class="row" style="gap:4px;flex-wrap:nowrap"><button class="hk sm" id="pMdn" aria-label="出力を下げる">▼</button><div class="ev" id="pMv">0<small>mA</small></div><button class="hk sm" id="pMup" aria-label="出力を上げる">▲</button></div></div>
+        <div class="kc kp"><span class="kl">押す間だけ休止</span><button class="hk" id="bPause">PAUSE</button></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="instScenWrap" hidden></div>
+  <div class="panel" id="instPanel" hidden>
+    <div class="card">
+      <div class="row" style="justify-content:space-between">
+        <div><div class="cat">部屋コード（モニター端末で入力）</div><div class="code" id="roomCode">----</div></div>
+        <div class="row"><span class="pill" id="peerCt">接続中の端末 0台</span><button id="newCode">コードを変える</button></div>
+      </div>
+      <div class="cat">最新の記録</div><div class="last" id="iLast"><div class="i">まだ記録はありません</div></div>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>リズム</h3>
+        <div id="rhyBtns"></div>
+        <div class="cat">状態</div>
+        <div class="btns">
+          <button id="tPulse">脈拍あり</button><button id="tCpr">CPR中</button><button id="tAir">高度な気道確保</button><button id="tPoor">圧迫の質が低い</button><button id="tCap">カプノ接続</button><button id="tSpo">SpO2プローブ</button><button id="tPP">ペーシングで脈が触れる</button>
+        </div>
+        <div class="cat">プリセット</div>
+        <div class="btns" id="preBtns"></div>
+      </div>
+      <div class="card">
+        <h3>患者とバイタル</h3>
+        <div class="row"><select id="age" aria-label="年齢区分"><option value="adult">成人</option><option value="child">小児</option><option value="infant">乳児</option></select><label class="row" style="gap:6px">体重 <input id="wt" type="number" min="2" max="150" value="70" style="width:5em;min-height:44px;border-radius:10px;border:1px solid var(--line);background:#111;padding:6px"> kg</label></div>
+        <div class="row" style="margin-top:6px"><label for="trDur" style="font-size:14px;color:var(--mute)">数値の変え方</label><select id="trDur" style="flex:1"><option value="0">すぐ変える</option><option value="10">10秒かけて</option><option value="30">30秒かけて</option><option value="60">1分かけて</option><option value="120">2分かけて</option></select></div>
+        <div class="pill" id="trSt" hidden style="margin-top:6px;display:inline-block"></div>
+        <div id="sliders"></div>
+        <div class="row"><button id="bpNow">NIBPを測定</button></div>
+      </div>
+    </div>
+    <div class="cols">
+      <div class="card">
+        <h3>タイマー</h3>
+        <div class="timers">
+          <div class="tm" id="tmCode"><div class="k">経過</div><div class="v" id="vCode">00:00</div></div>
+          <div class="tm" id="tmCyc"><div class="k">CPRサイクル</div><div class="v" id="vCyc">2:00</div></div>
+          <div class="tm" id="tmEpi"><div class="k">前回のアドレナリンから</div><div class="v" id="vEpi">--:--</div></div>
+        </div>
+        <div class="row" style="margin-top:8px"><button id="codeSS">蘇生開始</button><button id="cycBtn">サイクル開始</button><button id="codeRst">リセット</button></div>
+        <div class="cat">ショック後の変化（2秒後に自動で切り替え）</div>
+        <select id="resp" aria-label="ショック後の変化"><option value="none">変化なし（手動で切り替える）</option><option value="rosc">ROSC（洞調律・脈あり）</option><option value="nsr">洞調律へ（脈あり・バイタル維持）</option><option value="vfc">粗いVFへ</option><option value="vff">細かいVFへ</option><option value="asys">心静止へ</option><option value="pea">PEA（心室固有調律）へ</option></select>
+      </div>
+      <div class="card">
+        <h3>薬剤・処置ログ</h3>
+        <div class="btns" id="drugBtns"></div>
+        <div class="log" id="iLog"></div>
+        <div class="row" style="margin-top:8px"><button id="logCopy">ログをコピー</button><span class="pill" id="copied" hidden>コピーしました</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="monPanel" hidden>
+    <div class="card row" style="justify-content:space-between"><div>部屋 <b class="code" id="monCode" style="font-size:24px">----</b></div><span class="pill" id="monSt">指導者を待っています…</span></div>
+  </div>
+
+  <div class="panel" id="studyPanel" hidden>
+    <div class="card">
+      <div class="tabs" id="sTabs" role="tablist"><button role="tab" data-st="dex" class="on">波形図鑑</button><button role="tab" data-st="quiz">波形クイズ</button><button role="tab" data-st="guide">ガイド付き</button></div>
+      <div id="sDex"><div class="find" id="dexInfo" hidden style="font-size:16px"></div><div id="dexList"></div></div>
+      <div id="sQuiz" hidden><b id="qHead" style="font-size:18px">この波形は？</b><p style="font-size:13px;color:var(--mute);margin:4px 0 8px">アラームの文字は隠しています。上のモニターの波形を見て答えてください。</p><div class="btns" id="qOpts" style="display:grid;grid-template-columns:repeat(2,minmax(0,1fr))"></div><div class="find" id="qExp" hidden style="font-size:16px"></div><button class="go" id="qNext" hidden style="margin-top:8px">次の問題</button></div>
+      <div id="sGuide" hidden><p style="margin:0 0 8px">メガコードの症例を、各場面のヒントを表示したまま進めます。間違えても減点せず、理由だけを示します。成績にも記録しません。アルゴリズムの流れを覚えるのに使ってください。</p><button class="go" id="gGo">ガイド付きで症例を選ぶ</button></div>
+    </div>
+  </div>
+  <div class="panel" id="megaPanel" hidden>
+    <div class="card" id="mSel">
+      <div class="row" style="justify-content:space-between"><h3 style="margin:0">症例を選ぶ</h3><div class="row"><button class="go" id="rndAll">ランダム出題</button><select id="rndAge" aria-label="ランダムの対象" style="min-width:7em"><option value="">全部</option><option value="adult">成人だけ</option><option value="ped">小児・乳児だけ</option></select><button id="edNew">＋ 症例を作る</button><button id="edImp">読み込み</button></div></div>
+      <label class="row" style="gap:8px;margin-top:8px;font-size:15px"><input type="checkbox" id="guideChk" style="width:20px;height:20px"> ガイド付き（ヒントを常に表示・減点なし・記録なし）</label>
+      <div class="find" id="statBox" style="margin:10px 0"></div>
+      <div class="cat">組み込み症例（波形ごとに練習。原因は終了後に表示。「複製」で自分用に作り変えられます）</div>
+      <div class="scen" id="scenList"></div>
+      <div class="cat" id="custHead">自作症例 <span id="custSrc"></span></div>
+      <div class="scen" id="custList"></div>
+      <div id="impBox" hidden style="margin-top:10px"><textarea id="impTxt" rows="5" placeholder="書き出した症例のテキストを貼り付け" style="width:100%;background:#111;border:1px solid var(--line);border-radius:10px;padding:8px;font-size:14px"></textarea><div class="row" style="margin-top:6px"><button class="go" id="impGo">読み込む</button><span class="pill" id="impMsg" hidden></span></div></div>
+    </div>
+    <div class="card" id="mEdit" hidden></div>
+    <div class="card" id="mBrief" hidden>
+      <div class="cat">患者の状況</div>
+      <h3 id="bTitle" style="font-size:22px;margin:4px 0 8px"></h3>
+      <p id="bStory" style="font-size:17px;margin:0 0 10px"></p>
+      <div class="cyc" style="grid-template-columns:repeat(3,minmax(0,1fr))"><div class="cclk"><div class="k">対象</div><div class="v" id="bAge" style="font-size:24px"></div></div><div class="cclk"><div class="k">体重</div><div class="v" id="bWt" style="font-size:24px"></div></div><div class="cclk"><div class="k">モニター</div><div class="v" style="font-size:18px">未装着</div></div></div>
+      <p style="font-size:14px;color:var(--mute);margin:8px 0 12px" id="bNote"></p>
+      <div class="row"><button class="go" id="bStart">開始（モニターを装着）</button><button id="bBack">戻る</button></div>
+    </div>
+    <div class="card" id="mRun" hidden>
+      <div class="row" style="justify-content:space-between">
+        <div><span class="tag" id="mTag">成人</span><b id="mTitle"></b></div>
+        <div class="row"><span class="score" id="mScore">100</span><button id="mHint">ヒント</button><button id="mQuit">やめる</button></div>
+      </div>
+      <details style="margin:6px 0 0"><summary style="cursor:pointer;color:var(--mute);font-size:14px">患者の状況を見る</summary><p id="mStory" style="color:var(--mute);margin:6px 0 0"></p></details>
+      <div class="say" id="mSay"></div>
+      <div class="find" id="mGuide" hidden style="font-size:16px"></div>
+      <div class="last" id="mLast" aria-live="polite"></div>
+      <div class="card" id="mRosc" hidden style="margin:0 0 10px;border-color:#1f5a35;background:#0f2619"></div>
+      <div id="mActs">
+      <div class="cyc" id="mCyc">
+        <div class="cclk"><div class="k">コード経過</div><div class="v" id="mClock">0:00</div></div>
+        <div class="cmid"><div class="row" style="justify-content:space-between"><b id="mCycLbl">胸骨圧迫なし</b><span id="mCycT"></span></div><div class="bar"><i id="mCycBar"></i></div><div class="cmeta" id="mMeta"></div></div>
+        <button class="go" id="mAdv" disabled>2分後へ<br><small>リズムチェック</small></button>
+      </div>
+      <div class="tabs" id="mTabs" role="tablist" aria-label="操作の種類"><button role="tab" data-tab="tB" class="on" aria-selected="true">CPR・処置</button><button role="tab" data-tab="tD" aria-selected="false">薬剤</button><button role="tab" data-tab="tH" aria-selected="false">原因検索・治療</button></div>
+      <div id="tB" class="tabp"><div class="btns acts" id="aBasic"></div></div>
+      <div id="tD" class="tabp" hidden><div class="btns acts" id="aDrug"></div></div>
+      <div id="tH" class="tabp" hidden><div class="btns acts" id="aHT"></div>
+      <div class="row" id="htRow" style="margin-top:6px"><select id="htSel" aria-label="疑う原因" style="flex:1"><option value="">疑う原因を選ぶ</option></select><button id="htGo">この原因を疑う</button></div></div>
+      <div class="find" id="mFind" hidden></div>
+      <div class="dose" id="doseBox"><div id="doseQ" style="margin-bottom:8px"></div><div class="btns" id="doseOpt"></div></div>
+      <p style="font-size:13px;color:var(--mute);margin:8px 0 0">電気ショックとペーシングは、モニター下のボタンで操作します。</p>
+      </div>
+      <details style="margin-top:8px"><summary style="cursor:pointer;color:var(--mute)">すべての記録</summary><div class="fb" id="mFb"></div></details>
+    </div>
+    <div class="card res" id="mRes" hidden></div>
+  </div>
+</div>
+
+<div id="toast" class="hide" role="status" aria-live="polite"></div>
+</div>
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+const fmtN=v=>v>=10?String(Math.round(v)):v>=1?String(Number(v.toFixed(1))):String(Number(v.toFixed(2)));
+const mmss=s=>{s=Math.max(0,Math.floor(s));return String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')};
+
+/* ---------- rhythms ---------- */
+const RH={
+ nsr:{n:'洞調律',hr:80},stach:{n:'洞性頻脈',hr:135},sbrad:{n:'洞性徐脈',hr:42},
+ avb1:{n:'I度AVB',hr:68},wenck:{n:'II度 Wenckebach',hr:52},mob2:{n:'II度 Mobitz II',hr:44},chb:{n:'III度AVB',hr:34},
+ junc:{n:'接合部調律',hr:48},idio:{n:'心室固有調律',hr:32},
+ af:{n:'心房細動',hr:115},afl:{n:'心房粗動',hr:150},svt:{n:'SVT',hr:210},vt:{n:'単形性VT',hr:180},
+ tdp:{n:'Torsades',c:1},vfc:{n:'粗いVF',c:1},vff:{n:'細かいVF',c:1},asys:{n:'心静止',c:1}
+};
+const RGROUP=[['心停止',['vfc','vff','tdp','asys']],['頻拍',['stach','svt','af','afl','vt']],['徐脈',['sbrad','avb1','wenck','mob2','chb','junc','idio']],['正常',['nsr']]];
+const ENERGY=[1,2,3,4,5,6,7,8,9,10,15,20,30,50,70,100,120,150,200,300,360];
+const AGEN={adult:'成人',child:'小児',infant:'乳児'};
+const LIM={adult:[50,130],child:[70,160],infant:[90,190]};
+const BASE={rhythm:'nsr',hr:80,pulse:true,spo2:98,etco2:35,rr:14,sys:120,dia:70,cpr:false,ccr:110,capno:true,spo2on:true,airway:false,poor:false,paceThr:60,pacePulse:true,age:'adult',wt:70,nibpSeq:0,v:0};
+
+let view='home', role='solo', monCode='';
+let ST={s:{},err:{}},stRef=null;
+let pt={...BASE};
+let dev={energy:200,sync:false,charging:false,charged:false,pace:false,paceRate:70,paceMa:0,shockSeq:0,last:null,nibpSeq:0,v:0};
+let nibp=null, nibpSeen=0, nibpSeenDev=0, measuring=false, silenceUntil=0, sound=false;
+
+/* ---------- audio ---------- */
+let AC=null;
+function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+function tone(f,d,vol,type,when){if(!sound)return;const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;const t=a.currentTime+(when||0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.07,t+.006);g.gain.setValueAtTime(vol||.07,t+Math.max(.01,d-.02));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.03)}
+function chargeSnd(d){if(!sound)return;const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type='triangle';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(1600,t+d);g.gain.setValueAtTime(.05,t);g.gain.setValueAtTime(.05,t+d-.05);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d)}
+let ALF=null,ALW=null;
+function almOut(a){if(!ALF){ALF=a.createBiquadFilter();ALF.type='peaking';ALF.frequency.value=3000;ALF.Q.value=.9;ALF.gain.value=4;ALF.connect(a.destination)}return ALF}
+function almTone(f,when,dur,vol){if(!sound)return;const a=ac();if(!a)return;if(!ALW){const re=new Float32Array([0,1,.45,.3,.18,.1,.06]);ALW=a.createPeriodicWave(new Float32Array(re.length),re)}const t=a.currentTime+when,out=almOut(a);
+ [1,1.002].forEach(m=>{const o=a.createOscillator(),g=a.createGain();o.setPeriodicWave(ALW);o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.01);g.gain.setValueAtTime(vol,t+dur-.03);g.gain.linearRampToValueAtTime(0,t+dur);o.connect(g).connect(out);o.start(t);o.stop(t+dur+.02)})}
+function almBell(f,when,vol,k){k=k||1;if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime+when,out=almOut(a);
+ [['sine',1,vol,.34],['sine',1.003,vol*.5,.34],['sine',2,vol*.22,.18],['sine',2.76,vol*.18,.1],['triangle',1,vol*.35,.25]].forEach(([ty,m,v,d])=>{const o=a.createOscillator(),g=a.createGain();o.type=ty;o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.003);g.gain.setValueAtTime(v,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+d*k);o.connect(g).connect(out);o.start(t);o.stop(t+d*k+.02)})}
+let ALR=null;
+function almRev(a){if(!ALR){const n=Math.floor(a.sampleRate*1.4),b=a.createBuffer(2,n,a.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3)}const cv=a.createConvolver();cv.buffer=b;const wet=a.createGain();wet.gain.value=.35;cv.connect(wet).connect(almOut(a));ALR=cv}return ALR}
+function almClean(f,when,vol,k){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime+when,out=almOut(a),rv=almRev(a);
+ [[1,vol,.36],[2,vol*.32,.24],[3,vol*.16,.16],[4,vol*.09,.11],[5,vol*.04,.08]].forEach(([m,v,d])=>{d*=k;const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.014);g.gain.exponentialRampToValueAtTime(.0001,t+.014+d);o.connect(g);g.connect(out);g.connect(rv);o.start(t);o.stop(t+d+.04)})}
+let ALH=null;
+function almBeep(f,when,d,vol){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime+when,rv=almRev(a),o=a.createOscillator(),g=a.createGain();if(!ALH)ALH=a.createPeriodicWave(new Float32Array(6),new Float32Array([0,1,.28,.14,.07,.03]));o.setPeriodicWave(ALH);o.frequency.value=f;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.003);g.gain.setValueAtTime(vol,t+d-.02);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g);g.connect(a.destination);g.connect(rv);o.start(t);o.stop(t+d+.03)}
+/* 専門医試験アプリの「ハープ」と同じ音色：三角波＋倍音[1,.28,.10]、わずかなデチューン、立ち上がり12ms、減衰1.6倍、残響あり */
+let HB=null;
+function harpBus(a){if(HB)return HB;const m=a.createGain(),sh=a.createBiquadFilter(),lp=a.createBiquadFilter(),cp=a.createDynamicsCompressor();
+ sh.type='lowshelf';sh.frequency.value=320;sh.gain.value=2.5;lp.type='lowpass';lp.frequency.value=6000;lp.Q.value=.4;
+ cp.threshold.value=-18;cp.knee.value=24;cp.ratio.value=3.5;cp.attack.value=.004;cp.release.value=.16;
+ m.connect(sh);sh.connect(lp);lp.connect(cp);cp.connect(a.destination);
+ const n=Math.floor(a.sampleRate*1.4),b=a.createBuffer(2,n,a.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}
+ const cv=a.createConvolver();cv.buffer=b;const vg=a.createGain();vg.gain.value=.24;const send=a.createGain();send.gain.value=1.17;send.connect(cv);cv.connect(vg);vg.connect(m);
+ HB={m,send};return HB}
+function almSq(f,when,len,vol){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime+when,o=a.createOscillator(),lp=a.createBiquadFilter(),g=a.createGain();o.type='square';o.frequency.value=f;lp.type='lowpass';lp.frequency.value=2600;lp.Q.value=.5;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol,t+.006);g.gain.setValueAtTime(vol,t+len-.03);g.gain.linearRampToValueAtTime(0,t+len);o.connect(lp).connect(g);g.connect(a.destination);g.connect(almRev(a));o.start(t);o.stop(t+len+.05)}
+function almMar(f,when,len,vol){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime+when,rv=almRev(a);[[1,vol,len*1.4],[4,vol*.35,.05],[10,vol*.08,.02]].forEach(([m,v,d])=>{const o=a.createOscillator(),g=a.createGain();o.type='sine';o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.002);g.gain.exponentialRampToValueAtTime(.0001,t+.002+d);o.connect(g);g.connect(a.destination);g.connect(rv);o.start(t);o.stop(t+d+.05)})}
+const YV={harp:['ハープ（今の音）',(f,w,l)=>almHarp(f,w,l,.34)],clean:['澄んだ電子音（残響あり）',(f,w,l)=>almClean(f,w,.22,l/.27)],beep:['心拍音に近い電子音',(f,w,l)=>almBeep(f,w,l,.15)],square:['硬めの電子音（矩形波）',(f,w,l)=>almSq(f,w,l,.07)],marimba:['木琴のような音',(f,w,l)=>almMar(f,w,l,.3)],bell:['ベル（赤と同じ音色）',(f,w,l)=>almBell(f,w,.2,l/.27)]};
+let ySel='harp';try{const v=localStorage.getItem('rmdY');if(v&&YV[v])ySel=v}catch(e){}
+function playYellow(k){const v=(YV[k]||YV.harp)[1];v(880,0,.16);v(698.5,.16,.5)}
+function playRed(){for(let i=0;i<7;i++)almBell(987.8,i*.07,.2)}
+function almHarp(f,when,len,vol){if(!sound)return;const a=ac();if(!a)return;const B=harpBus(a),t=a.currentTime+when,dur=len*2,out=a.createGain();out.connect(B.m);out.connect(B.send);
+ [[1,1],[2,.36],[3,.18],[4,.09],[5,.05]].forEach((p,i)=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f*p[0]*(1+(i?(i%2?1:-1)*.0016:0));
+  const pv=Math.max(.0001,vol*p[1]);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(pv,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur*(i?Math.max(.35,1-i*.22):1));
+  o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05)})}
+function thump(){if(!sound)return;const a=ac();if(!a)return;const n=a.sampleRate*.35,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(n*.18));const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type='lowpass';f.frequency.value=600;g.gain.value=.6;s.buffer=b;s.connect(f).connect(g).connect(a.destination);s.start()}
+$('#sndBtn').addEventListener('click',()=>{sound=!sound;$('#sndBtn').textContent=sound?'音 ON':'音 OFF';$('#sndBtn').classList.toggle('on',sound);if(sound){ac();tone(880,.08)}});
+
+/* ---------- signal generation ---------- */
+let simT=0, ev=[], pl=[], vb=[], G={nA:0,nV:0,nP:0,k:0}, curR='', shockT=-99;
+const isC=()=>!!(RH[pt.rhythm]&&RH[pt.rhythm].c);
+const cap=()=>dev.pace&&!dev.pausePace&&dev.paceMa>=pt.paceThr;
+const perf=()=>cap()?(pt.pacePulse!==false):(pt.pulse&&!isC());
+function resetGen(){G={nA:simT+.05,nV:simT+.35,nP:simT+.1,k:0};curR=pt.rhythm}
+function Pw(t){ev.push({t,a:.13,w:.035})}
+function QRSn(t,rr){ev.push({t:t-.028,a:-.09,w:.009},{t,a:1,w:.012},{t:t+.028,a:-.24,w:.011},{t:t+.3*Math.sqrt(Math.min(rr,1.5)),a:.27,w:.06})}
+function QRSw(t){ev.push({t,a:.85,w:.04},{t:t+.085,a:-.55,w:.045},{t:t+.34,a:-.32,w:.08})}
+function beat(t){vb.push({t,bp:0,mk:0});if(perf()){const hr=cap()?dev.paceRate:pt.hr;pl.push({t:t+.22,k:clamp(60/Math.max(hr,1)/.75,.35,1)})}}
+function genUntil(T){
+  if(pt.off){G.nA=G.nV=G.nP=T;return}
+  if(pt.rhythm!==curR)resetGen();
+  const r=pt.rhythm, rr=60/Math.max(pt.hr,8), C=cap();
+  if(dev.pace&&dev.pausePace){G.nP=Math.max(G.nP,T)}
+  if(dev.pace&&!dev.pausePace){ if(G.nP<simT-1)G.nP=simT; while(G.nP<T){const t=G.nP;ev.push({t,a:2.4,w:.0025,sp:1});if(C){QRSw(t+.045);beat(t+.045)}G.nP+=60/dev.paceRate} }
+  if(isC()){G.nA=T;return}
+  if(C){ if(r==='chb'){while(G.nA<T){Pw(G.nA);G.nA+=60/78}} else G.nA=Math.max(G.nA,T); G.nV=Math.max(G.nV,T); return }
+  if(G.nA<simT-1)G.nA=simT;
+  while(G.nA<T){
+    const t=G.nA;
+    switch(r){
+      case 'avb1':Pw(t);QRSn(t+.32,rr);beat(t+.32);G.nA+=rr;break;
+      case 'wenck':Pw(t);if(G.k<3){const q=t+.16+.11*G.k;QRSn(q,rr);beat(q)}G.k=(G.k+1)%4;G.nA+=rr*.75;break;
+      case 'mob2':Pw(t);if(G.k<2){QRSn(t+.18,rr);beat(t+.18)}G.k=(G.k+1)%3;G.nA+=rr*2/3;break;
+      case 'chb':Pw(t);G.nA+=60/78;break;
+      case 'junc':case 'svt':QRSn(t,rr);beat(t);G.nA+=rr;break;
+      case 'idio':case 'vt':QRSw(t);beat(t);G.nA+=rr;break;
+      case 'af':QRSn(t,rr);beat(t);G.nA+=rr*(.55+.9*Math.random());break;
+      case 'afl':QRSn(t,rr);beat(t);G.nA+=rr;break;
+      default:Pw(t);QRSn(t+.16,rr);beat(t+.16);G.nA+=rr*(1+(Math.random()-.5)*.04);
+    }
+  }
+  if(r==='chb'){if(G.nV<simT-1)G.nV=simT;while(G.nV<T){QRSw(G.nV);beat(G.nV);G.nV+=rr}}
+}
+function prune(){const lim=simT-1.5;ev=ev.filter(e=>e.t>lim);pl=pl.filter(e=>e.t>lim);vb=vb.filter(e=>e.t>lim)}
+const S=Math.sin, TAU=Math.PI*2;
+/* 胸骨圧迫と換気のタイミング：高度な気道確保なし＝成人30:2・小児15:2（換気中は圧迫中断）、あり＝圧迫継続＋成人10回/分・小児25回/分 */
+const ccrNow=()=>pt.poor?82:pt.ccr;
+const etNow=()=>pt.cpr&&pt.poor?Math.round(pt.etco2*.5):pt.etco2;
+function cprPlan(){const ad=pt.age==='adult';if(pt.airway)return{cont:true,vr:ad?10:25};const n=ad?30:15,ct=n*60/ccrNow();return{cont:false,ct,T:ct+3}}
+function cprAt(t){if(!pt.cpr)return{comp:false,br:-1};const P=cprPlan();
+  if(P.cont){const per=60/P.vr,ph=(t%per)/per;return{comp:true,br:ph<.45?ph/.45:-1}}
+  const ph=t%P.T;if(ph<3){const k=ph%1.5;return{comp:false,br:k/1.5}}return{comp:true,br:-1,after:ph-3}}
+function cprArt(t,amp){if(!cprAt(t).comp)return 0;if(pt.poor)amp*=.45;const ph=(t*ccrNow()/60)%1;return amp*(ph<.42?S(Math.PI*ph/.42):0)-amp*.2}
+function cprRR(){const P=cprPlan();return P.cont?P.vr:Math.round(120/P.T)}
+function ecgVal(t){
+  if(pt.off)return .01*S(TAU*.3*t);
+  const ds=t-shockT;
+  if(ds>=0&&ds<.1)return 3;
+  let v=.025*S(TAU*.27*t)+.012*S(TAU*31*t+S(t));
+  for(const e of ev){if(e.sp)continue;const d=t-e.t;if(d>-4*e.w&&d<4*e.w)v+=e.a*Math.exp(-(d*d)/(e.w*e.w))}
+  const r=pt.rhythm;
+  if(r==='vfc'||r==='vff'){const a=r==='vfc'?.62:.16;v+=a*(.55*S(TAU*4.7*t+1.3*S(TAU*.37*t))+.32*S(TAU*6.1*t+.8)+.25*S(TAU*3.3*t+2*S(TAU*.21*t)))*(.7+.3*S(TAU*.18*t))}
+  else if(r==='tdp')v+=.9*S(TAU*3.4*t)*(.25+.85*Math.abs(S(TAU*.22*t)));
+  else if(r==='af')v+=.05*(S(TAU*6.3*t)+S(TAU*7.9*t+1)+.6*S(TAU*5.1*t+2));
+  else if(r==='afl'){const ph=(t*5)%1;v+=-.16*(ph<.8?ph/.8:(1-ph)/.2)+.08}
+  if(ds>=.1&&ds<2)v+=1.3*Math.exp(-(ds-.1)/.35);
+  if(pt.cpr)v+=cprArt(t,.95);
+  return v;
+}
+function plVal(t){
+  if(pt.off)return 0;
+  if(!pt.spo2on)return 0;let v=0;
+  for(const e of pl){const x=(t-e.t)/e.k;if(x>-.2&&x<.7)v+=Math.exp(-(((x-.1)/.07)**2))+.32*Math.exp(-(((x-.33)/.08)**2))}
+  if(pt.cpr)v+=cprArt(t,.45)+.09;
+  return v;
+}
+function coVal(t){
+  if(pt.off)return 0;
+  if(!pt.capno)return 0;
+  const sm0=(a,b,x)=>{const y=clamp((x-a)/(b-a),0,1);return y*y*(3-2*y)};
+  if(pt.cpr){const c=cprAt(t);const rip=c.comp?(1.5+1.2*S(TAU*ccrNow()/60*t))*(pt.poor?.5:1):0,E=etNow();
+    if(c.br>=0){const e=c.br;return E*sm0(.35,.45,e)*(.92+.08*e)+(c.comp?rip*.3:0)}
+    if(c.after!=null&&c.after<1.2)return E*(1-sm0(.2,1.2,c.after))+rip;
+    return rip}
+  if(pt.rr===0)return 0;
+  const rr=Math.max(pt.rr,1);const P=60/rr,ph=(t%P)/P;
+  const sm=(a,b,x)=>{const y=clamp((x-a)/(b-a),0,1);return y*y*(3-2*y)};
+  return pt.etco2*(.9+.1*ph/.5)*sm(0,.08,ph)*(1-sm(.5,.56,ph));
+}
+
+/* ---------- canvas sweep ---------- */
+const cv=$('#cv'), cx=cv.getContext('2d');
+let W=0,H=0,dpr=1,pxps=100,curX=0,curT=0,lastY=[null,null,null];
+function sizeCv(){const r=cv.getBoundingClientRect();dpr=window.devicePixelRatio||1;W=Math.max(10,Math.floor(r.width));H=Math.max(10,Math.floor(r.height));cv.width=W*dpr;cv.height=H*dpr;cx.setTransform(dpr,0,0,dpr,0,0);cx.fillStyle='#000';cx.fillRect(0,0,W,H);pxps=W/(W<500?4:6);curX=0;curT=simT;lastY=[null,null,null]}
+const cvRO=new ResizeObserver(()=>{if(view!=='home')sizeCv()});cvRO.observe(cv);
+function lanes(){return [{y:0,h:H*.46,col:'#3dff6e',lb:'II  x1'},{y:H*.46,h:H*.27,col:'#3fe3ff',lb:'Pleth'},{y:H*.73,h:H*.27,col:'#ffd23f',lb:'CO2 0-50'}]}
+function yOf(i,v,L){if(i===0)return L.y+L.h*.62-v*L.h*.36;if(i===1)return L.y+L.h*.82-v*L.h*.55;return L.y+L.h*.9-(v/50)*L.h*.78}
+function drawStep(){
+  const L=lanes(), step=1/pxps;
+  cx.lineWidth=2;cx.lineJoin='round';
+  const segs=[[],[],[]];let n=0;
+  while(curT+step<=simT&&n<400){
+    const t0=curT;curT+=step;curX++;n++;
+    if(curX>=W){curX=0;lastY=[null,null,null];for(const s of segs)s.push(null)}
+    cx.fillStyle='#000';cx.fillRect(curX,0,16,H);
+    const vals=[ecgVal(curT),plVal(curT),coVal(curT)];
+    for(let i=0;i<3;i++){const y=clamp(yOf(i,vals[i],L[i]),L[i].y+2,L[i].y+L[i].h-2);segs[i].push([curX,y])}
+    for(const e of ev){if(e.sp&&e.t>t0&&e.t<=curT){cx.strokeStyle='#fff';cx.lineWidth=1.5;cx.beginPath();cx.moveTo(curX,L[0].y+L[0].h*.62);cx.lineTo(curX,L[0].y+6);cx.stroke();cx.lineWidth=2}}
+    if(dev.sync){for(const b of vb){if(!b.mk&&b.t>t0&&b.t<=curT){b.mk=1;cx.fillStyle='#fff';cx.beginPath();cx.moveTo(curX-5,L[0].y+6);cx.lineTo(curX+5,L[0].y+6);cx.lineTo(curX,L[0].y+14);cx.fill()}}}
+  }
+  for(let i=0;i<3;i++){
+    cx.strokeStyle=L[i].col;cx.beginPath();let p=lastY[i];
+    for(const s of segs[i]){if(s===null){p=null;continue}if(p){cx.moveTo(p[0],p[1]);cx.lineTo(s[0],s[1])}p=s}
+    cx.stroke();lastY[i]=p;
+  }
+  cx.font='12px Oxanium, sans-serif';
+  for(let i=0;i<3;i++){cx.fillStyle='#000';cx.fillRect(4,L[i].y+2,62,15);cx.fillStyle=L[i].col;cx.fillText(L[i].lb,6,L[i].y+14)}
+}
+
+/* hero mini */
+const hc=$('#heroCv'),hx=hc.getContext('2d');let hX=0,hT=0;
+function heroStep(dt){const r=hc.getBoundingClientRect();if(r.width<10)return;if(hc.width!==Math.floor(r.width*dpr)){hc.width=Math.floor(r.width*dpr);hc.height=Math.floor(r.height*dpr);hx.setTransform(dpr,0,0,dpr,0,0);hx.fillStyle='#000';hx.fillRect(0,0,r.width,r.height);hX=0}
+ const w=r.width,h=r.height,ps=w/5;hx.strokeStyle='#3dff6e';hx.lineWidth=2;hx.beginPath();let first=true;
+ const steps=Math.floor(dt*ps);for(let i=0;i<steps;i++){hT+=1/ps;hX++;if(hX>=w){hX=0;first=true}hx.fillStyle='#000';hx.fillRect(hX,0,14,h);const ph=(hT%0.8);const v=Math.exp(-(((ph-.3)/.012)**2))-.25*Math.exp(-(((ph-.33)/.012)**2))+.12*Math.exp(-(((ph-.14)/.035)**2))+.25*Math.exp(-(((ph-.55)/.06)**2));const y=h*.65-v*h*.5;if(first){hx.moveTo(hX,y);first=false}else hx.lineTo(hX,y)}
+ hx.stroke()}
+
+/* ---------- numerics / alarms ---------- */
+const BPLO={adult:90,child:80,infant:70},RRL={adult:[8,30],child:[15,40],infant:[20,60]};
+function alarmList(){
+  if(pt.off||pt.quiet)return [];
+  const r=pt.rhythm,L=[],C=cap();
+  if(!C){if(r==='vfc'||r==='vff')L.push([2,'VFib/VTach']);else if(r==='tdp')L.push([2,'VFib/VTach']);else if(r==='asys')L.push([2,'Asystole']);else if(r==='vt')L.push([2,'Vent Tach'])}
+  const hr=C?dev.paceRate:pt.hr,[lo,hi]=LIM[pt.age]||LIM.adult,org=C||!isC();
+  if(org&&hr<lo*.7)L.push([2,'Extreme Brady '+hr]);
+  if(pt.cpr)return L;
+  const pf=perf();
+  if(pt.capno&&pt.rr===0)L.push([2,'Apnea']);
+  if(pt.spo2on&&pf&&pt.spo2<85)L.push([2,'Desat '+pt.spo2]);
+  if(nibp&&nibp.ok&&nibp.s<BPLO[pt.age]-20)L.push([2,'NBP Sys Extreme Low '+nibp.s]);
+  if(pt.spo2on&&!pf)L.push([1,'SpO2 No Pulse']);
+  if(org&&hr>=lo*.7&&hr<lo)L.push([1,'Brady '+hr]);
+  if(org&&hr>hi)L.push([1,'Tachy '+hr]);
+  if(pt.spo2on&&pf&&pt.spo2>=85&&pt.spo2<90)L.push([1,'SpO2 Low '+pt.spo2]);
+  if(nibp){if(!nibp.ok)L.push([1,'NBP Measure Failed']);else if(nibp.s>=BPLO[pt.age]-20&&nibp.s<BPLO[pt.age])L.push([1,'NBP Sys Low '+nibp.s]);else if(nibp.s>(pt.age==='adult'?180:140))L.push([1,'NBP Sys High '+nibp.s])}
+  if(pt.capno&&pf&&pt.rr>0){if(pt.etco2<25)L.push([1,'EtCO2 Low '+pt.etco2]);else if(pt.etco2>50)L.push([1,'EtCO2 High '+pt.etco2]);
+    const [rl,rh]=RRL[pt.age];if(pt.rr<rl)L.push([1,'RR Low '+pt.rr]);else if(pt.rr>rh)L.push([1,'RR High '+pt.rr])}
+  return L;
+}
+function alarm(){const L=alarmList();if(!L.length)return[0,''];L.sort((a,b)=>b[0]-a[0]);const top=L[0];return[top[0],(top[0]===2?'*** ':'** ')+top[1]+(L.length>1?'  (+'+(L.length-1)+')':''),L]}
+let lastAl=0;
+function updNums(){
+  if(pt.off){['#vHR','#vSP','#vCO'].forEach(k=>$(k).textContent='---');$('#vBP').textContent='---/---';$('#vBPt').textContent='';$('#vRR').textContent='RR --';const el=$('#alarm');el.className='al';el.textContent='未装着（ECG Leads Off）';$('#sbPt').textContent=AGEN[pt.age]+' '+pt.wt+'kg';$('#sbClock').textContent=new Date().toTimeString().slice(0,8);return}
+  const c=isC()&&!cap(), C=cap();
+  $('#vHR').textContent=c?'---':String(C?dev.paceRate:(pt.rhythm==='af'?pt.hr+Math.round((Math.random()-.5)*14):pt.hr));
+  $('#vSP').textContent=(pt.spo2on&&perf()&&!pt.cpr)?String(pt.spo2):'---';
+  $('#vCO').innerHTML=pt.capno?esc(etNow())+'<small> mmHg</small>':'---';
+  $('#vRR').textContent='RR '+(pt.capno?(pt.cpr?cprRR():pt.rr):'--');
+  $('#vBP').textContent=measuring?'Cuff '+cuffP():(nibp?(nibp.ok?nibp.s+'/'+nibp.d:'Fail'):'---/---');
+  $('#vBPt').textContent=nibp&&nibp.ok?'('+Math.round((nibp.s+2*nibp.d)/3)+') '+nibp.tm:'';
+  const [lv,msg]=alarm(),el=$('#alarm');el.className='al'+(lv?' l'+lv:'');el.textContent=msg+(lv&&Date.now()<silenceUntil?'  Alarm Paused':'');
+  $('#sbPt').textContent=AGEN[pt.age]+' '+pt.wt+'kg';
+  $('#sbClock').textContent=new Date().toTimeString().slice(0,8);
+  const d=[];
+  if(dev.charging){const f=chgDur?Math.min(1,(Date.now()-chgT0)/chgDur):.5;d.push('<span class="chg">充電中 '+dev.energy+' J<span class="bar"><i style="width:'+Math.round(f*100)+'%"></i></span></span>')}
+  else if(dev.charged)d.push('<span class="rdy">'+dev.energy+' J 充電完了 — 通電ボタンを押してください</span>');
+  else d.push('<span>除細動 <b>'+dev.energy+' J</b> 選択</span>');
+  if(dev.sync)d.push('<span class="sync">SYNC</span>');
+  if(dev.pace)d.push('<span class="stat">ペーサー <b>'+dev.paceRate+' ppm</b> <b>'+dev.paceMa+' mA</b>'+(dev.pausePace?' 休止中':'')+'</span>');
+  if(pt.cpr)d.push('<span class="cprb">● 胸骨圧迫中</span>');
+  $('#dline').innerHTML=d.join('');
+  $('#eVal').firstChild.textContent=dev.energy+' J';
+  $('#eKg').textContent=pt.age!=='adult'?'≈ '+fmtN(dev.energy/pt.wt)+' J/kg':'';
+  $('#pRv').firstChild.textContent=dev.paceRate;$('#pMv').firstChild.textContent=dev.paceMa;
+  $('#bSync').classList.toggle('on',dev.sync);$('#bPace').classList.toggle('on',dev.pace);
+  $('#bShk').disabled=!dev.charged;$('#bShk').classList.toggle('ready',dev.charged);
+  $('#bChg').disabled=dev.charging||dev.charged;
+  $('#bNibp').classList.toggle('on',measuring);$('#bNibp').textContent=measuring?'測定中':'▶ 測定';$('#bNibp').disabled=measuring;
+  const sl=silenceUntil-Date.now();$('#silT').textContent=sl>0?mmss(sl/1000).slice(1):'';$('#bSil').classList.toggle('on',sl>0);
+  if(role==='inst')updInstToggles();
+}
+
+/* ---------- main loop ---------- */
+let lastF=performance.now(), alT=0, rdyT=0;
+function frame(now){
+  const dt=Math.min(.1,(now-lastF)/1000);lastF=now;
+  if(view==='home'){heroStep(dt);requestAnimationFrame(frame);return}
+  simT+=dt;genUntil(simT+2);
+  for(const b of vb){if(!b.bp&&b.t<=simT){b.bp=1;if(!(pt.cpr&&!perf())){const f=(pt.spo2on&&perf())?380+(pt.spo2-60)*13:660;tone(f,.07,.05);const h=$('#heart');h.classList.add('b');setTimeout(()=>h.classList.remove('b'),120)}if(dev.sync&&pendSync){pendSync=false;fireShock()}}}
+  if(pendSync&&simT-pendSyncT>2.5){pendSync=false;flash('Sync: No R-wave Detected');}
+  if(W>0)drawStep();prune();
+  if(view==='megacode'&&MC&&!MC.over)ccfTick(dt);
+  const [lv]=alarm();
+  const mute=view==='megacode'&&(!MC||MC.over);
+  if(lv&&!mute&&Date.now()>silenceUntil){alT-=dt;if(alT<=0){if(lv===2){for(let i=0;i<7;i++)almBell(987.8,i*.07,.2);alT=1.1}else{playYellow(ySel);alT=1.0}}}
+  if(dev.charged){rdyT-=dt;if(rdyT<=0){tone(1050,.12,.05,'square');rdyT=.7}}
+  requestAnimationFrame(frame);
+}
+setInterval(()=>{if(view!=='home')updNums()},250);
+
+/* ---------- device controls ---------- */
+let chgT0=0,chgDur=0,autoDis=null;
+let pendSync=false,pendSyncT=0,chgTimer=null;
+let devSnap=null,paceTm=null;
+function logDev(prev,cur,remote){
+  if(role!=='inst'||!prev)return;const who=remote?'（モニター端末）':'';const kg=pt.age!=='adult'?'（'+fmtN(cur.energy/pt.wt)+' J/kg）':'';
+  if(!prev.charging&&cur.charging)logI('i','充電開始 '+cur.energy+' J'+kg+(cur.sync?' 同期':'')+who);
+  if(prev.charged&&!cur.charged&&!cur.charging&&cur.shockSeq===prev.shockSeq)logI('i','充電を解除'+who);
+  if(prev.charging&&!cur.charging&&!cur.charged)logI('i','充電を中止'+who);
+  if(prev.sync!==cur.sync)logI('i','同期 '+(cur.sync?'ON':'OFF')+who);
+  if(prev.pace!==cur.pace)logI('i','ペーサー '+(cur.pace?'ON':'OFF')+who);
+  if(cur.pace&&(prev.paceRate!==cur.paceRate||prev.paceMa!==cur.paceMa||prev.pace!==cur.pace)){clearTimeout(paceTm);paceTm=setTimeout(()=>logI('i','ペーシング設定 '+dev.paceRate+' ppm '+dev.paceMa+' mA（'+(cap()?'捕捉あり':'捕捉なし')+'）'+who),1500)}
+  if((prev.nibpSeq||0)!==(cur.nibpSeq||0))logI('i','NIBP測定'+who);
+  if((prev.silSeq||0)!==(cur.silSeq||0))logI('i','アラーム消音'+who);
+}
+function devChanged(){dev.v++;logDev(devSnap,dev,false);devSnap={...dev};pushPresence();updNums();if(hooks.dev)hooks.dev()}
+function flash(m){const el=$('#alarm');el.className='al l1';el.textContent=m}
+function setE(d){let i=ENERGY.indexOf(dev.energy);if(i<0)i=ENERGY.findIndex(x=>x>=dev.energy);i=clamp(i+d,0,ENERGY.length-1);dev.energy=ENERGY[i];if(dev.charged||dev.charging)disarm(true);devChanged()}
+function disarm(silent){clearTimeout(chgTimer);dev.charging=false;dev.charged=false;pendSync=false;if(!silent)devChanged()}
+$('#eDn').addEventListener('click',()=>setE(-1));$('#eUp').addEventListener('click',()=>setE(1));
+$('#bChg').addEventListener('click',()=>{ac();const d=dev.energy>200?5:dev.energy>100?3.5:2.5;chgT0=Date.now();chgDur=d*1000;dev.charging=true;dev.charged=false;chargeSnd(d);devChanged();clearTimeout(chgTimer);chgTimer=setTimeout(()=>{dev.charging=false;dev.charged=true;rdyT=0;clearTimeout(autoDis);autoDis=setTimeout(()=>{if(dev.charged){disarm(false);flash('充電から60秒経過したため自動で解除しました')}},60000);devChanged()},d*1000)});
+$('#bDis').addEventListener('click',()=>disarm(false));$('#bDis2').addEventListener('click',()=>disarm(false));
+$('#bMore').addEventListener('click',()=>{const b=document.querySelector('.bezel');const on=!b.classList.contains('more');b.classList.toggle('more',on);$('#bMore').setAttribute('aria-expanded',on);$('#bMore').classList.toggle('on',on)});
+$('#bSync').addEventListener('click',()=>{dev.sync=!dev.sync;devChanged()});
+$('#bShk').addEventListener('click',()=>{if(!dev.charged)return;if(dev.sync){pendSync=true;pendSyncT=simT;flash('Sync: Waiting for R-wave')}else fireShock()});
+function fireShock(){dev.charged=false;dev.shockSeq++;dev.last={e:dev.energy,sync:dev.sync,wt:pt.wt};shockFx();devChanged();onShock(dev.last,true)}
+function shockFx(){shockT=simT;thump()}
+$('#bPace').addEventListener('click',()=>{dev.pace=!dev.pace;if(dev.pace)G.nP=simT+.1;devChanged()});
+$('#pRdn').addEventListener('click',()=>{dev.paceRate=clamp(dev.paceRate-10,30,180);devChanged()});
+$('#pRup').addEventListener('click',()=>{dev.paceRate=clamp(dev.paceRate+10,30,180);devChanged()});
+$('#pMdn').addEventListener('click',()=>{dev.paceMa=clamp(dev.paceMa-5,0,200);devChanged()});
+$('#pMup').addEventListener('click',()=>{dev.paceMa=clamp(dev.paceMa+5,0,200);devChanged()});
+const pz=v=>{if(!dev.pace||dev.pausePace===v)return;dev.pausePace=v;if(!v)G.nP=simT+.1;devChanged()};
+['pointerdown'].forEach(ev=>$('#bPause').addEventListener(ev,e=>{e.preventDefault();pz(true)}));['pointerup','pointerleave','pointercancel'].forEach(ev=>$('#bPause').addEventListener(ev,()=>pz(false)));
+$('#bPause').addEventListener('keydown',e=>{if(e.key===' '||e.key==='Enter')pz(true)});$('#bPause').addEventListener('keyup',()=>pz(false));
+$('#bNibp').addEventListener('click',()=>{dev.nibpSeq++;devChanged();measure()});
+$('#bSil').addEventListener('click',()=>{dev.silSeq=(dev.silSeq||0)+1;devChanged();silenceUntil=Date.now()<silenceUntil?0:Date.now()+120000;alT=0;updNums()});
+let measT0=0,measTop=160,measEnd=110;
+function measure(){if(measuring)return;measuring=true;measT0=Date.now();measTop=Math.max(140,pt.sys+30);measEnd=Math.max(20,pt.dia-15);cuffSnd();updNums();
+ setTimeout(()=>{measuring=false;const ok=perf()&&pt.sys>=40;nibp={ok,s:pt.sys,d:pt.dia,tm:new Date().toTimeString().slice(0,5)};tone(ok?990:440,.14,.07);updNums()},6500)}
+function cuffP(){const e=(Date.now()-measT0)/1000;if(e<2.4)return Math.round(measTop*e/2.4);const d=(e-2.4)/4;return Math.max(0,Math.round(measTop-(measTop-measEnd)*Math.min(1,Math.floor(d*9)/9)))}
+function cuffSnd(){if(!sound)return;const a=ac();if(!a)return;const t=a.currentTime;
+ const o=a.createOscillator(),lp=a.createBiquadFilter(),g=a.createGain();o.type='sawtooth';o.frequency.setValueAtTime(62,t);o.frequency.linearRampToValueAtTime(84,t+2.4);
+ lp.type='lowpass';lp.frequency.value=520;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(.09,t+.08);g.gain.setValueAtTime(.09,t+2.3);g.gain.linearRampToValueAtTime(0,t+2.45);
+ o.connect(lp).connect(g).connect(a.destination);o.start(t);o.stop(t+2.5);
+ const n=Math.floor(a.sampleRate*.04),buf=a.createBuffer(1,n,a.sampleRate),d=buf.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,2);
+ for(let k=0;k<9;k++){const w=t+2.55+k*.44,src=a.createBufferSource(),bp=a.createBiquadFilter(),gg=a.createGain();src.buffer=buf;bp.type='bandpass';bp.frequency.value=1800;bp.Q.value=1.2;gg.gain.value=.35;src.connect(bp).connect(gg).connect(a.destination);src.start(w)}
+ const hn=Math.floor(a.sampleRate*4),hb=a.createBuffer(1,hn,a.sampleRate),hd=hb.getChannelData(0);for(let i=0;i<hn;i++)hd[i]=(Math.random()*2-1);
+ const hs=a.createBufferSource(),hf=a.createBiquadFilter(),hg=a.createGain();hs.buffer=hb;hf.type='highpass';hf.frequency.value=3000;hg.gain.setValueAtTime(0,t+2.45);hg.gain.linearRampToValueAtTime(.012,t+2.6);hg.gain.linearRampToValueAtTime(0,t+6.4);
+ hs.connect(hf).connect(hg).connect(a.destination);hs.start(t+2.45)}
+function ok3(){return 3000}
+const hooks={dev:null,shock:null};
+function onShock(info,local){if(hooks.shock)hooks.shock(info,local)}
+
+/* ---------- pt application ---------- */
+function setPt(patch,push){
+  const prevR=pt.rhythm;pt={...pt,...patch};
+  if(pt.rhythm!==prevR)resetGen();
+  if(pt.nibpSeq!==nibpSeen){nibpSeen=pt.nibpSeq;measure()}
+  if(push!==false){pt.v++;pushPresence()}
+  updNums();
+}
+
+/* ---------- room ---------- */
+let roomNS=null,R=null,roomCode='';
+async function getRoom(){if(roomNS)return roomNS;try{if(window.claude&&window.claude.use)roomNS=await window.claude.use('room')}catch(e){roomNS=null}return roomNS}
+function setNet(t){const n=$('#net');n.hidden=!t;n.textContent=t}
+async function joinRoom(code){
+  roomCode=code;const ns=await getRoom();
+  if(!ns){setNet('1台で動作中');return}
+  try{if(R){await R.leave().catch(()=>{});R=null}R=await ns.join('rmd-'+code);setNet('接続済み');R.onPeers(onPeers,()=>setNet('接続が切れました'));R.onConnection(c=>setNet(c?'接続済み':'再接続中…'));pushPresence()}
+  catch(e){setNet('接続できません（1台で動作中）')}
+}
+function pushPresence(){if(!R)return;const p={role,dev};p.pt=role==='inst'?pt:null;R.presence(p).catch(()=>{})}
+function onPeers(ch){
+  let others=0,inst=false;
+  for(const p of ch.peers){
+    if(p.sameTab)continue;others++;const pr=p.presence||{};
+    if(role==='mon'&&pr.role==='inst'&&pr.pt&&typeof pr.pt==='object'){inst=true;if(pr.pt.v!==pt.v)applyRemotePt(pr.pt)}
+    if(pr.dev&&typeof pr.dev==='object'&&pr.dev.v>dev.v)applyRemoteDev(pr.dev);
+  }
+  if(role==='inst')$('#peerCt').textContent='接続中の端末 '+others+'台';
+  if(role==='mon')$('#monSt').textContent=inst?'指導者と接続中':'指導者を待っています…';
+}
+function num(x,d,a,b){x=Number(x);return Number.isFinite(x)?clamp(x,a,b):d}
+function applyRemotePt(q){
+  const p={rhythm:RH[q.rhythm]?q.rhythm:'nsr',hr:num(q.hr,80,8,320),pulse:!!q.pulse,spo2:num(q.spo2,98,0,100),etco2:num(q.etco2,35,0,99),rr:num(q.rr,14,0,80),sys:num(q.sys,120,0,300),dia:num(q.dia,70,0,200),cpr:!!q.cpr,ccr:110,capno:!!q.capno,spo2on:!!q.spo2on,paceThr:num(q.paceThr,60,0,200),pacePulse:!!q.pacePulse,airway:!!q.airway,poor:!!q.poor,age:AGEN[q.age]?q.age:'adult',wt:num(q.wt,70,1,200),nibpSeq:num(q.nibpSeq,0,0,1e9),v:q.v};
+  setPt(p,false);
+}
+function applyRemoteDev(q){
+  const seq=num(q.shockSeq,0,0,1e9);const newShock=seq>dev.shockSeq;
+  dev={energy:ENERGY.includes(q.energy)?q.energy:200,sync:!!q.sync,charging:!!q.charging,charged:!!q.charged,pace:!!q.pace,paceRate:num(q.paceRate,70,30,180),paceMa:num(q.paceMa,0,0,200),pausePace:!!q.pausePace,shockSeq:seq,last:q.last&&typeof q.last==='object'?{e:num(q.last.e,0,0,400),sync:!!q.last.sync,wt:num(q.last.wt,70,1,200)}:null,nibpSeq:num(q.nibpSeq,0,0,1e9),silSeq:num(q.silSeq,0,0,1e9),v:q.v};
+  logDev(devSnap,dev,true);devSnap={...dev};
+  if(dev.nibpSeq!==nibpSeenDev){nibpSeenDev=dev.nibpSeq;measure()}
+  if(newShock){shockFx();onShock(dev.last,false)}
+  updNums();if(hooks.dev)hooks.dev();
+}
+
+/* ---------- views ---------- */
+const EMBT=document.documentElement.matches('.embedded:not(.inset)');
+function show(v){
+  if(EMBT){const cur={study:'study',megacode:'megacode',instructor:'instructor',monitor:'link',home:'link'}[v];document.querySelectorAll('nav.dtabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.h===cur))}
+  view=v;$('#home').hidden=v!=='home';$('#app').hidden=v==='home';$('#backLnk').hidden=v==='home';
+  $('#instPanel').hidden=v!=='instructor';$('#instScenWrap').hidden=v!=='instructor';$('#monPanel').hidden=v!=='monitor';$('#megaPanel').hidden=v!=='megacode';$('#studyPanel').hidden=v!=='study';$('#app').classList.toggle('study',v==='study');$('#app').classList.toggle('monmode',v==='monitor');
+  $('#modePill').textContent={home:'ACLS / PALS',instructor:'指導者モード',monitor:'モニター端末',megacode:'自習メガコード',study:'勉強モード'}[v];
+  if(v!=='home')requestAnimationFrame(sizeCv);
+}
+function route(){
+  const h=location.hash.replace('#','');
+  if(R){R.leave().catch(()=>{});R=null;setNet('')}
+  hooks.dev=null;hooks.shock=null;
+  if(h==='instructor')startInst();
+  else if(h==='monitor')startMon();
+  else if(h==='megacode')startMega();
+  else if(h==='study')startStudy();
+  else if(EMBT&&h!=='link'){location.replace('#study')}
+  else show('home');
+}
+window.addEventListener('hashchange',route);window.__dfb={route,EMBT,get view(){return view}};
+$('#goInst').addEventListener('click',()=>{location.hash='instructor'});
+$('#goMega').addEventListener('click',()=>{location.hash='megacode'});
+$('#goStudy').addEventListener('click',()=>{location.hash='study'});
+$('#goMon').addEventListener('click',()=>{const c=$('#codeIn').value.replace(/\D/g,'');if(c.length!==4){$('#codeIn').focus();return}monCode=c;try{localStorage.setItem('rmdCode',c)}catch(e){}location.hash='monitor'});
+try{const c=localStorage.getItem('rmdCode');if(c)$('#codeIn').value=c}catch(e){}
+
+/* ---------- monitor mode ---------- */
+function startMon(){
+  role='mon';show('monitor');let c=monCode;try{c=c||localStorage.getItem('rmdCode')||''}catch(e){}
+  if(!/^\d{4}$/.test(c)){location.hash='';return}
+  $('#monCode').textContent=c;pt={...BASE,v:-1};dev={...dev,v:0};resetGen();joinRoom(c);updNums();
+}
+
+/* ---------- instructor mode ---------- */
+let ilog=[],codeStart=0,codeRun=false,cycEnd=0,lastEpi=0,instBuilt=false;
+const SLD=[['hr','HR',8,300],['spo2','SpO2',50,100],['etco2','EtCO2',0,80],['rr','RR',0,60],['sys','収縮期血圧',0,250],['dia','拡張期血圧',0,150],['paceThr','捕捉閾値 mA',0,200]];
+const PRE=[['ROSC',{rhythm:'nsr',hr:100,pulse:true,spo2:94,etco2:40,rr:12,sys:100,dia:60,cpr:false,spo2on:true,capno:true}],['VF・CPR中',{rhythm:'vfc',pulse:false,cpr:true,etco2:14,spo2on:true}],['PEA',{rhythm:'idio',hr:34,pulse:false}],['心静止',{rhythm:'asys',pulse:false}],['不安定な徐脈',{rhythm:'chb',hr:32,pulse:true,sys:74,dia:40,spo2:93}],['不安定なSVT',{rhythm:'svt',hr:210,pulse:true,sys:78,dia:46}],['正常に戻す',{rhythm:'nsr',hr:78,pulse:true,spo2:98,etco2:36,rr:14,sys:122,dia:72,cpr:false,spo2on:true,capno:true}]];
+const RESP={rosc:PRE[0][1],nsr:{rhythm:'nsr',hr:90,pulse:true},vfc:{rhythm:'vfc',pulse:false},vff:{rhythm:'vff',pulse:false},asys:{rhythm:'asys',pulse:false},pea:{rhythm:'idio',hr:34,pulse:false}};
+const DRUGS=['epi','amio','lido','atro','aden','mg','ca','fluid'];
+function logI(cls,txt){const t=codeRun||codeStart?mmss((Date.now()-codeStart)/1000):new Date().toTimeString().slice(0,5);ilog.unshift({t,cls,txt});renderLast('#iLast',ilog.slice(0,3));if(/モニター端末/.test(txt))toast(cls,txt);$('#iLog').innerHTML=ilog.map(l=>'<div><time>'+esc(l.t)+'</time><span class="'+l.cls+'">'+esc(l.txt)+'</span></div>').join('')}
+function buildInst(){
+  if(instBuilt)return;instBuilt=true;
+  $('#rhyBtns').innerHTML=RGROUP.map(([g,ks])=>'<div class="cat">'+g+'</div><div class="btns">'+ks.map(k=>'<button data-r="'+k+'">'+RH[k].n+'</button>').join('')+'</div>').join('');
+  $('#rhyBtns').addEventListener('click',e=>{const b=e.target.closest('button[data-r]');if(!b)return;const k=b.dataset.r,p={rhythm:k,pulse:!RH[k].c};if(RH[k].hr)p.hr=RH[k].hr;setPt(p);syncSliders();logI('i','リズム → '+RH[k].n)});
+  $('#sliders').innerHTML=SLD.map(([k,l,a,b])=>'<div class="sl"><label for="s_'+k+'">'+l+'</label><input type="range" id="s_'+k+'" min="'+a+'" max="'+b+'" data-k="'+k+'"><output id="o_'+k+'"></output></div>').join('');
+  $('#sliders').addEventListener('input',e=>{const k=e.target.dataset.k;if(!k)return;const v=Number(e.target.value);$('#o_'+k).textContent=v;if(trDur()===0)setPt({[k]:v})});
+  $('#sliders').addEventListener('change',e=>{const k=e.target.dataset.k;if(!k)return;const v=Number(e.target.value);if(trDur()>0)startTr({[k]:v});logI('i',SLD.find(s=>s[0]===k)[1]+' → '+v+(trDur()?'（'+trLabel()+'）':''))});
+  $('#trSt').addEventListener('click',()=>{TR=null;$('#trSt').hidden=true;syncSliders()});
+  $('#preBtns').innerHTML=PRE.map((p,i)=>'<button data-p="'+i+'">'+p[0]+'</button>').join('');
+  $('#preBtns').addEventListener('click',e=>{const b=e.target.closest('button[data-p]');if(!b)return;const p=PRE[b.dataset.p];applyGradual(p[1]);logI('i','プリセット: '+p[0]+(trDur()?'（'+trLabel()+'）':''))});
+  const tg=(id,k,lb)=>$(id).addEventListener('click',()=>{setPt({[k]:!pt[k]});logI('i',lb+(pt[k]?' ON':' OFF'))});
+  tg('#tPulse','pulse','脈拍');tg('#tAir','airway','高度な気道確保');tg('#tPoor','poor','圧迫の質が低い');tg('#tCpr','cpr','CPR');tg('#tCap','capno','カプノ');tg('#tSpo','spo2on','SpO2プローブ');tg('#tPP','pacePulse','ペーシングで脈が触れる');
+  $('#age').addEventListener('change',e=>{const a=e.target.value,w={adult:70,child:20,infant:5}[a];$('#wt').value=w;setPt({age:a,wt:w});renderDrugs()});
+  $('#wt').addEventListener('change',e=>{setPt({wt:clamp(Number(e.target.value)||10,1,200)});renderDrugs()});
+  $('#bpNow').addEventListener('click',()=>{setPt({nibpSeq:pt.nibpSeq+1})});
+  $('#newCode').addEventListener('click',()=>{newRoom()});
+  $('#codeSS').addEventListener('click',()=>{if(!codeRun){if(!codeStart)codeStart=Date.now();codeRun=true;logI('i','蘇生開始')}else{codeRun=false;logI('i','蘇生記録を停止')}$('#codeSS').textContent=codeRun?'停止':'再開'});
+  $('#codeRst').addEventListener('click',()=>{codeRun=false;codeStart=0;cycEnd=0;lastEpi=0;ilog=[];$('#iLog').innerHTML='';renderLast('#iLast',[]);$('#codeSS').textContent='蘇生開始';renderDrugs()});
+  $('#cycBtn').addEventListener('click',()=>{cycEnd=Date.now()+120000;logI('i','CPRサイクル開始')});
+  $('#drugBtns').addEventListener('click',e=>{const b=e.target.closest('button[data-d]');if(!b)return;const d=b.dataset.d,n=ilog.filter(l=>l.d===d).length,ds=doseOf(d,pt,n);logI('g',DNAME[d]+' '+ds.txt);ilog[0].d=d;if(d==='epi')lastEpi=Date.now();renderDrugs()});
+  $('#logCopy').addEventListener('click',()=>{const txt=ilog.slice().reverse().map(l=>l.t+'  '+l.txt).join('\n');try{navigator.clipboard.writeText(txt).then(()=>{$('#copied').hidden=false;setTimeout(()=>$('#copied').hidden=true,1500)}).catch(()=>{})}catch(e){}});
+  setInterval(()=>{if(view!=='instructor')return;
+    $('#vCode').textContent=codeStart?mmss(((codeRun?Date.now():Date.now())-codeStart)/1000):'00:00';
+    const cl=cycEnd?(cycEnd-Date.now())/1000:120;$('#vCyc').textContent=cycEnd?(cl>0?Math.floor(cl/60)+':'+String(Math.floor(cl%60)).padStart(2,'0'):'交代・確認'):'2:00';$('#tmCyc').className='tm'+(cycEnd&&cl<=15?(cl<=0?' hot':' warn'):'');
+    if(cycEnd&&cl<=0&&cl>-0.5){[0,.25,.5].forEach(w=>tone(1200,.15,.06,'sine',w))}
+    const es=lastEpi?(Date.now()-lastEpi)/1000:0;$('#vEpi').textContent=lastEpi?mmss(es):'--:--';$('#tmEpi').className='tm'+(lastEpi&&es>=180?(es>=300?' hot':' warn'):'');
+  },500);
+}
+function renderDrugs(){$('#drugBtns').innerHTML=DRUGS.map(d=>{const n=ilog.filter(l=>l.d===d).length;return '<button data-d="'+d+'">'+DNAME[d]+' <small style="color:var(--mute)">'+esc(doseOf(d,pt,n).txt)+'</small></button>'}).join('')}
+const NUMK=['hr','spo2','etco2','rr','sys','dia'];let TR=null;
+const trDur=()=>Number(($('#trDur')||{}).value||0);
+const trLabel=()=>$('#trDur').selectedOptions[0].textContent;
+function startTr(to){const from={};for(const k of Object.keys(to))from[k]=pt[k];const keep=TR?TR.to:{};TR={from:{...(TR?TR.cur:{}),...from},to:{...keep,...to},cur:{},t0:Date.now(),dur:trDur()*1000};for(const k of Object.keys(TR.to))if(!(k in TR.from))TR.from[k]=pt[k]}
+function applyGradual(p){const now={},num={};for(const [k,v] of Object.entries(p)){if(NUMK.includes(k)&&trDur()>0&&k!=='hr')num[k]=v;else if(NUMK.includes(k)&&trDur()>0&&k==='hr'&&!(p.rhythm&&p.rhythm!==pt.rhythm))num[k]=v;else now[k]=v}now.nibpSeq=pt.nibpSeq+(Object.keys(num).length?0:1);setPt(now);if(Object.keys(num).length)startTr(num);syncSliders()}
+setInterval(()=>{if(!TR||role!=='inst')return;const f=Math.min(1,(Date.now()-TR.t0)/TR.dur),patch={};for(const k of Object.keys(TR.to)){patch[k]=Math.round(TR.from[k]+(TR.to[k]-TR.from[k])*f);TR.cur[k]=patch[k]}setPt(patch);for(const k of Object.keys(patch)){const o=$('#o_'+k);if(o)o.textContent=patch[k]}const st=$('#trSt');st.hidden=false;st.textContent='変化中 '+Math.round(f*TR.dur/1000)+' / '+Math.round(TR.dur/1000)+'秒（押すと止める）';if(f>=1){TR=null;st.hidden=true;syncSliders()}},250);
+function syncSliders(){for(const [k] of SLD){const s=$('#s_'+k);if(s){s.value=pt[k];$('#o_'+k).textContent=pt[k]}}$('#age').value=pt.age;$('#wt').value=pt.wt}
+function updInstToggles(){[['#tPulse','pulse'],['#tAir','airway'],['#tPoor','poor'],['#tCpr','cpr'],['#tCap','capno'],['#tSpo','spo2on'],['#tPP','pacePulse']].forEach(([id,k])=>$(id).classList.toggle('on',!!pt[k]));document.querySelectorAll('#rhyBtns button').forEach(b=>b.classList.toggle('on',b.dataset.r===pt.rhythm))}
+function newRoom(){const c=String(Math.floor(1000+Math.random()*9000));$('#roomCode').textContent=c;try{localStorage.setItem('rmdInst',c)}catch(e){}joinRoom(c)}
+function startInst(){
+  role='inst';devSnap={...dev};pt.off=false;pt.quiet=false;show('instructor');buildInst();renderInstScen();
+  if(pt.v<0)pt={...BASE};
+  syncSliders();renderDrugs();resetGen();
+  let c='';try{c=localStorage.getItem('rmdInst')||''}catch(e){}
+  if(/^\d{4}$/.test(c)){$('#roomCode').textContent=c;joinRoom(c)}else newRoom();
+  hooks.shock=(info,local)=>{if(!info)return;const kg=pt.age!=='adult'?' ('+fmtN(info.e/pt.wt)+' J/kg)':'';logI('x','ショック '+info.e+'J'+kg+(info.sync?' 同期':'')+(local?'':'（モニター端末から）'));const r=$('#resp').value;if(r!=='none'&&RESP[r])setTimeout(()=>{setPt({...RESP[r],cpr:false,nibpSeq:pt.nibpSeq+(r==='rosc'?1:0)});syncSliders();logI('i','ショック後の変化 → '+$('#resp').selectedOptions[0].textContent)},2000)};
+  hooks.dev=null;
+  updNums();
+}
+
+/* ---------- doses ---------- */
+const DNAME={epi:'アドレナリン',amio:'アミオダロン',lido:'リドカイン',atro:'アトロピン',aden:'アデノシン',mg:'硫酸Mg',ca:'Ca製剤',fluid:'輸液ボーラス'};
+function doseOf(d,p,n){
+  const ped=p.age!=='adult',w=p.wt;let v,u='mg',rule;
+  switch(d){
+    case 'epi':v=ped?Math.min(.01*w,1):1;rule=ped?'0.01 mg/kg（最大1 mg）3〜5分毎':'1 mg 3〜5分毎';break;
+    case 'amio':v=ped?Math.min(5*w,300):(n?150:300);rule=ped?'5 mg/kg（最大300 mg）':(n?'2回目 150 mg':'初回 300 mg');break;
+    case 'lido':v=ped?Math.min(w,100):(n?Math.round(w*.6/5)*5:Math.round(w*1.4/10)*10);rule=ped?'1 mg/kg':(n?'追加 0.5〜0.75 mg/kg':'1〜1.5 mg/kg');break;
+    case 'atro':v=ped?Math.min(.02*w,.5):1;rule=ped?'0.02 mg/kg（単回最大0.5 mg）':'1 mg 3〜5分毎（総量3 mg）';break;
+    case 'aden':v=ped?(n?Math.min(.2*w,12):Math.min(.1*w,6)):(n?12:6);rule=ped?(n?'2回目 0.2 mg/kg（最大12 mg）':'初回 0.1 mg/kg（最大6 mg）'):(n?'2回目 12 mg':'初回 6 mg')+' 急速静注＋後押し';break;
+    case 'mg':if(ped){v=Math.min(50*w,2000)}else{v=2;u='g'}rule=ped?'25〜50 mg/kg（最大2 g）':'1〜2 g';break;
+    case 'ca':u='mL';v=ped?Math.min(Math.round(.7*w*10)/10,20):20;rule=ped?'8.5%グルコン酸Ca 約0.7 mL/kg（≒60 mg/kg、最大20 mL）をゆっくり静注':'8.5%グルコン酸Ca（カルチコール）10〜20 mL を数分かけて静注。心電図が改善しなければ反復';break;
+    case 'fluid':u='mL';v=ped?20*w:500;rule=ped?'等張晶質液 20 mL/kg':'等張晶質液 500〜1000 mL';break;
+  }
+  return {v,u,rule,txt:fmtN(v)+' '+u};
+}
+
+/* ---------- megacode ---------- */
+const ACT={us:'エコー（心臓・肺）',abg:'血液ガス・電解質',exam:'身体診察',needle:'胸腔の減圧（穿刺・ドレナージ）',pericard:'心嚢穿刺',blood:'輸血・止血',lysis:'血栓溶解薬',qcpr:'圧迫の質を見直す・交代',cpr:'胸骨圧迫を開始',check:'2分経過・リズム確認',pulse:'脈拍確認',bvm:'酸素・BVM換気',airway:'高度な気道確保',iv:'IV/IO確保',vagal:'迷走神経刺激',drip:'血管作動薬の持続投与',post:'ROSC後ケア・安定化へ'};
+const BASIC=['cpr','pulse','bvm','iv','airway','qcpr','vagal'];
+const SC=[
+{id:'avf',t:'成人 VF/無脈性VT',age:'adult',wt:70,sub:'救急外来の待合で倒れた62歳男性',
+ story:'62歳男性。救急外来の待合で突然倒れた。反応なし、正常な呼吸なし、頸動脈触知せず。パッド装着済みで、いま圧迫を中断してリズムを見ています。',
+ pt:{rhythm:'vfc',pulse:false,cpr:false,capno:false,spo2on:true},
+ points:['ショック後はリズム・脈を確認せず、すぐ圧迫を再開','アドレナリン1 mgは2回目のショック後から3〜5分毎','アミオダロン300 mg（次は150 mg）またはリドカインは3回目のショック後','エネルギーは機種推奨（二相性120〜200 J）、不明なら最大','EtCO2の急上昇はROSCのサイン'],
+ n:{
+  s0:{say:'モニターを確認してください。',hint:'VFです。充電→ショック。成人二相性は120〜200 J（機種推奨）。充電中の圧迫は良い対応です。',ok:{shock:['s1','defib']},fine:['cpr','bvm','iv'],bad:{epi:'ショック適応リズムでは、まず早期除細動です。',check:'リズムはすでに見えています。VFです。',pulse:'VFで脈拍確認に時間を使わず、すぐショックを。'}},
+  s1:{pt:{cpr:false},say:'ショック実施。次は？',hint:'ショック後は直ちに胸骨圧迫を再開します。',ok:{cpr:['s2']},bad:{check:'ショック後はリズム確認をせず、直ちに圧迫を再開します。',pulse:'ショック後は脈拍確認をせず、直ちに圧迫を再開します。',shock:'連続ショックではなく、まずCPR 2分。'}},
+  s2:{pt:{cpr:true,capno:true,etco2:14,rr:10},say:'CPR中（2分サイクル）。EtCO2 14 mmHg。',hint:'IV/IO確保や気道管理をしながら、2分間のCPRを続けます。',advance:'s3',fine:['iv','bvm','airway','cpr'],bad:{epi:'ショック適応リズムでは、アドレナリンは2回目のショック後が目安です。',amio:'アミオダロンは3回目のショック後（難治性VF/pVT）です。',shock:'CPR中です。2分後のリズムチェックで判断します。'}},
+  s3:{pt:{cpr:false},say:'2分経過。圧迫を中断してリズムチェック。',hint:'VFが続いています。2回目のショックを。',ok:{shock:['s4','defib']},fine:['cpr'],bad:{pulse:'VFで脈拍確認は不要です。',epi:'まずショック。アドレナリンはショック後のCPR中に。'}},
+  s4:{pt:{cpr:false},say:'2回目のショック実施。',hint:'すぐ圧迫再開。',ok:{cpr:['s5']},bad:{check:'ショック後は直ちに圧迫を再開します。',pulse:'ショック後は直ちに圧迫を再開します。'}},
+  s5:{pt:{cpr:true,etco2:16},say:'CPR中。',hint:'2回目のショック後なのでアドレナリン1 mgのタイミングです。',need:['epi'],needMsg:'2回目のショック後のアドレナリン',advance:'s6',fine:['iv','bvm','airway','cpr'],bad:{amio:'アミオダロンは3回目のショック後です。'}},
+  s6:{pt:{cpr:false},say:'2分経過。リズムチェック。',hint:'VFが続いています。3回目のショックを。',ok:{shock:['s7','defib']},fine:['cpr'],bad:{pulse:'VFで脈拍確認は不要です。'}},
+  s7:{pt:{cpr:false},say:'3回目のショック実施。',hint:'すぐ圧迫再開。',ok:{cpr:['s8']},bad:{check:'ショック後は直ちに圧迫を再開します。',pulse:'ショック後は直ちに圧迫を再開します。'}},
+  s8:{pt:{cpr:true,etco2:18,poor:true},say:'CPR中。圧迫している研修医の額に汗が光っています。',hint:'EtCO2が低い＝圧迫の質が落ちています。交代を。あわせて難治性VFにアミオダロン300 mg（またはリドカイン）を。',need:[['amio','lido'],'qcpr'],needMsg:'抗不整脈薬の投与と、圧迫の質の見直し',advance:'s9',fine:['iv','bvm','airway','epi','cpr']},
+  s9:{pt:{cpr:false,rhythm:'nsr',hr:96,pulse:true,etco2:38},say:'2分経過。リズムチェック：組織化された調律。EtCO2が38 mmHgに上昇。',hint:'組織化された調律なので、脈拍確認を。',ok:{pulse:['s10']},bad:{shock:'組織化された調律です。ショック適応ではありません。',cpr:'まず脈拍確認（10秒以内）を。',epi:'まず脈拍を確認してください。'}},
+  s10:{pt:{spo2on:true,spo2:93,sys:92,dia:58,rr:12},bp:1,say:'頸動脈を触知。ROSCです。',hint:'ROSC後ケア（12誘導、SpO2 92〜98%、血圧管理、体温管理）へ。',ok:{post:['end']},fine:['bvm','airway','iv','pulse'],bad:{epi:'ROSC後にボーラスのアドレナリンは使いません。低血圧には持続投与を検討。',cpr:'脈拍があります。圧迫は不要です。',shock:'ROSCしています。ショックは不要です。'}}
+ }},
+{id:'abr',t:'成人 不安定な徐脈',age:'adult',wt:65,sub:'失神した70歳男性',
+ story:'70歳男性、めまいと失神で来院。冷汗あり、意識はややぼんやり。脈は触れます。',
+ pt:{rhythm:'chb',hr:34,pulse:true,spo2:94,sys:78,dia:42,capno:false,paceThr:65},
+ points:['症状のある徐脈はまずアトロピン1 mg（3〜5分毎、総量3 mg）。日本では0.5 mgずつ使う施設も多い','III度AVBではアトロピンが効かないことが多い','無効なら経皮ペーシング、またはアドレナリン・ドパミンの持続投与','ペーシングは電気的捕捉（幅広いQRS）と機械的捕捉（脈）の両方を確認'],
+ n:{
+  s0:{bp:1,say:'HR 34、血圧78/42。次の一手は？',hint:'不安定な徐脈。まずアトロピン1 mg。III度AVBなら最初からペーシングも可。',ok:{atro:['s1'],pace:['s3','cap'],drip:['s4']},fine:['iv','bvm','pulse'],bad:{shock:'徐脈に電気ショックは不適切です。',epi:'心停止用量のアドレナリン静注は不適切。持続投与（2〜10 μg/分）は選択肢です。',cpr:'脈拍があります。圧迫は不要です。',aden:'徐脈にアデノシンは禁忌です。'}},
+  s1:{pt:{sys:76,dia:40},bp:1,say:'アトロピン投与。心拍数は34のまま、血圧76/40。',hint:'アトロピンは無効。経皮ペーシング（またはアドレナリン・ドパミンの持続投与）へ。',ok:{pace:['s3','cap'],drip:['s4']},fine:['atro','iv','bvm','pulse'],bad:{shock:'徐脈に電気ショックは不適切です。',cpr:'脈拍があります。'}},
+  s3:{say:'電気的捕捉を確認。次は？',hint:'機械的捕捉（大腿動脈で脈）を確認しましょう。',ok:{pulse:['s4']},fine:['iv','bvm'],bad:{shock:'不要です。'}},
+  s4:{pt:{sys:104,dia:62,spo2:97},bp:1,say:'循環が改善。血圧104/62。',hint:'鎮静・鎮痛、原因検索、経静脈ペーシングの手配へ。',ok:{post:['end']},fine:['pulse','iv','bvm','drip']}
+ }},
+{id:'asvt',t:'成人 不安定な頻拍（SVT）',age:'adult',wt:58,sub:'動悸と胸痛の45歳女性',
+ story:'45歳女性、突然の動悸と胸痛。顔面蒼白、意識もうろう。脈は触れます。',
+ pt:{rhythm:'svt',hr:200,pulse:true,spo2:95,sys:80,dia:50,capno:false},
+ points:['不安定な頻拍は同期下電気的除細動','2025年版：エネルギーは機種推奨、不明なら最大','規則的な狭いQRSなら、遅れない範囲でアデノシンを検討','非同期だとR on TでVFを誘発する危険'],
+ n:{
+  s0:{bp:1,say:'HR 200の規則的な狭いQRS頻拍。血圧80/50、意識もうろう。',hint:'不安定なので同期ON→充電→ショック。可能なら鎮静。',ok:{shock:['s1','sync']},fine:['iv','bvm','aden','vagal','pulse'],bad:{cpr:'脈拍があります。',amio:'不安定な頻拍ではまず同期下電気的除細動です。',epi:'不要です。'}},
+  s1:{pt:{rhythm:'nsr',hr:96,sys:112,dia:70,spo2:98},bp:1,say:'洞調律に復帰。血圧112/70。',hint:'12誘導、再発予防と原因検索へ。',ok:{post:['end']},fine:['pulse','iv','bvm']}
+ }},
+{id:'pbr',t:'小児 低酸素性徐脈',age:'child',wt:12,sub:'呼吸が苦しそうな2歳児',
+ story:'2歳男児（12 kg）。RSV細気管支炎で呼吸状態が悪化し、ぐったり。チアノーゼあり。',
+ pt:{rhythm:'sbrad',hr:54,pulse:true,spo2:72,sys:62,dia:30,capno:false,etco2:55},
+ points:['小児の徐脈の多くは低酸素。まず酸素化と換気','酸素化・換気をしてもHR<60で循環不全ならCPR開始','アドレナリン0.01 mg/kg（0.1 mg/mL製剤で0.1 mL/kg）','アトロピンは迷走神経緊張や原発性AVBのとき'],
+ n:{
+  s0:{bp:1,say:'HR 54、SpO2 72%、呼吸は浅く弱い。',hint:'まず気道を開いてBVMで換気・酸素投与。',ok:{bvm:['s1']},fine:['pulse','iv'],bad:{atro:'まず酸素化と換気。低酸素性徐脈では換気が最優先です。',epi:'まず酸素化と換気です。',pace:'まず酸素化と換気です。',cpr:'まず換気。それでもHR<60で循環不全ならCPRです。'}},
+  s1:{pt:{spo2:80,hr:50},say:'BVM換気中。SpO2 80%に上昇するも、HR 50、末梢冷感、CRT 4秒。',hint:'換気してもHR<60で循環不全→CPR開始。',ok:{cpr:['s2']},fine:['iv','pulse','bvm'],bad:{atro:'HR<60で循環不全が続くならまずCPRです。',epi:'先にCPRを開始します。'}},
+  s2:{pt:{cpr:true,capno:true,etco2:22,rr:20},say:'CPR＋換気中。',hint:'アドレナリン0.01 mg/kg = 0.12 mgを。',need:['epi'],needMsg:'アドレナリン',advance:'s3',fine:['iv','bvm','airway','cpr'],bad:{atro:'迷走神経緊張や原発性AVBではないので、アドレナリンが先です。'}},
+  s3:{pt:{cpr:false,rhythm:'stach',hr:128,spo2:93,sys:88,dia:50,etco2:42},bp:1,say:'2分後、HR 128、SpO2 93%。末梢が温かくなってきました。',hint:'HR≥60で循環改善。圧迫は中止し、呼吸管理の継続へ。',ok:{post:['end']},fine:['pulse','bvm','airway','iv'],bad:{cpr:'HR≥60で循環が改善しています。圧迫は中止します。',epi:'循環が改善しています。追加は不要です。'}}
+ }},
+{id:'pvf',t:'小児 VF（Torsades）',age:'child',wt:25,sub:'運動中に倒れた8歳女児',
+ story:'8歳女児（25 kg）、QT延長症候群の既往。体育の授業中に倒れ、救急外来到着時CPR中。',
+ pt:{rhythm:'tdp',pulse:false,cpr:false,capno:false,spo2on:true},
+ points:['小児の除細動：初回2 J/kg、2回目4 J/kg、以降4 J/kg以上（最大10 J/kgまたは成人量）','アドレナリン0.01 mg/kg（最大1 mg）','難治性VF：アミオダロン5 mg/kgまたはリドカイン1 mg/kg','Torsadesには硫酸Mg 25〜50 mg/kg（最大2 g）'],
+ n:{
+  s0:{say:'圧迫を中断してリズムを確認。',hint:'無脈性Torsades→VFとして除細動。初回2 J/kg = 50 J。',ok:{shock:['s1','defib']},fine:['cpr','bvm','iv'],bad:{epi:'まず早期除細動。',pulse:'すぐショックを。',mg:'Mgは有効ですが、まず除細動です。'}},
+  s1:{pt:{cpr:false},say:'ショック実施。',hint:'すぐ圧迫再開。',ok:{cpr:['s2']},bad:{check:'ショック後は直ちに圧迫を再開します。',pulse:'ショック後は直ちに圧迫を再開します。'}},
+  s2:{pt:{cpr:true,capno:true,etco2:15,rr:20,rhythm:'vfc'},say:'CPR中。',hint:'IO確保などをしながら、2分間のCPRを続けます。',advance:'s3',fine:['iv','bvm','airway','cpr'],bad:{epi:'ショック適応リズムでは2回目のショック後が目安です。',amio:'抗不整脈薬は3回目のショック後です。'}},
+  s3:{pt:{cpr:false},say:'2分経過。リズムチェック：VF。',hint:'2回目は4 J/kg = 100 J。',ok:{shock:['s4','defib']},fine:['cpr'],bad:{pulse:'VFで脈拍確認は不要です。'}},
+  s4:{pt:{cpr:false},say:'2回目のショック実施。',hint:'すぐ圧迫再開。',ok:{cpr:['s5']},bad:{check:'ショック後は直ちに圧迫を再開します。',pulse:'ショック後は直ちに圧迫を再開します。'}},
+  s5:{pt:{cpr:true,etco2:17},say:'CPR中。',hint:'アドレナリン0.01 mg/kg = 0.25 mg。',need:['epi'],needMsg:'アドレナリン',advance:'s6',fine:['iv','bvm','airway','cpr','mg']},
+  s6:{pt:{cpr:false,rhythm:'tdp'},say:'2分経過。リズムチェック：Torsadesが再発。',hint:'3回目は4 J/kg以上（最大10 J/kgまたは成人量）。',ok:{shock:['s7','defib']},fine:['cpr'],bad:{pulse:'無脈性の多形性VTです。ショックを。'}},
+  s7:{pt:{rhythm:'vfc',cpr:false},say:'3回目のショック実施。',hint:'すぐ圧迫再開。',ok:{cpr:['s8']},bad:{check:'ショック後は直ちに圧迫を再開します。',pulse:'ショック後は直ちに圧迫を再開します。'}},
+  s8:{pt:{cpr:true,etco2:18},say:'CPR中。QT延長症候群、Torsades…',hint:'硫酸Mg 25〜50 mg/kg。アミオダロン5 mg/kg（QT延長に注意）やリドカイン1 mg/kgも選択肢。',need:[['mg','lido','amio']],needMsg:'難治性VF/Torsadesへの薬剤',advance:'s9',fine:['iv','bvm','airway','epi','cpr','mg','lido','amio']},
+  s9:{pt:{cpr:false,rhythm:'nsr',hr:118,pulse:true,etco2:40},say:'2分経過。組織化された調律、EtCO2 40 mmHg。',hint:'脈拍確認を。',ok:{pulse:['s10']},bad:{shock:'組織化された調律です。',cpr:'まず脈拍確認を。'}},
+  s10:{pt:{spo2on:true,spo2:95,sys:96,dia:56,rr:22},bp:1,say:'脈拍触知。ROSCです。',hint:'ROSC後ケアへ（低血圧・低酸素を避け、体温管理）。',ok:{post:['end']},fine:['pulse','bvm','airway','iv'],bad:{cpr:'脈拍があります。'}}
+ }},
+{id:'isvt',t:'乳児 SVT',age:'infant',wt:5,sub:'哺乳不良の生後3か月',
+ story:'生後3か月（5 kg）。半日前から哺乳不良で不機嫌。意識は保たれ、CRT 2秒、血圧78/48。',
+ pt:{rhythm:'svt',hr:260,pulse:true,spo2:96,sys:78,dia:48,capno:false},
+ points:['乳児のSVTはHR>220が目安、P波なし、RR一定','循環が保たれていれば迷走神経刺激（顔面の氷水）→アデノシン','アデノシン初回0.1 mg/kg（最大6 mg）、2回目0.2 mg/kg（最大12 mg）、急速静注＋後押し','不安定なら同期下電気的除細動 0.5〜1 J/kg、次は2 J/kg'],
+ n:{
+  s0:{bp:1,say:'HR 260の規則的な狭いQRS頻拍。循環は保たれています。',hint:'まず迷走神経刺激（顔面に氷水）、IV確保。',ok:{vagal:['s1'],aden:['s2']},fine:['iv','bvm','pulse'],bad:{cpr:'脈拍があります。',amio:'まずは迷走神経刺激・アデノシンです。',shock:'循環が保たれていれば、まず迷走神経刺激・アデノシンです。',epi:'不要です。'}},
+  s1:{say:'氷水で迷走神経刺激。変化なし。',hint:'アデノシン0.1 mg/kg = 0.5 mgを急速静注。',ok:{aden:['s2']},fine:['iv','vagal','bvm'],bad:{cpr:'脈拍があります。',shock:'循環が保たれていれば、まずアデノシンです。'}},
+  s2:{say:'アデノシン投与後、一瞬止まったが再びSVT。',hint:'2回目は0.2 mg/kg = 1 mg。',ok:{aden:['s3'],shock:['s3','sync']},fine:['iv','bvm'],bad:{cpr:'脈拍があります。'}},
+  s3:{pt:{rhythm:'nsr',hr:140,sys:82,dia:50},bp:1,say:'洞調律に復帰。HR 140。',hint:'12誘導、専門医へ。',ok:{post:['end']},fine:['pulse','iv']}
+ }}
+,
+{id:'aasy',t:'成人 心静止→細かいVF',age:'adult',wt:60,sub:'自宅で倒れていた80歳女性',
+ story:'80歳女性。家族が倒れているのを発見し、救急搬送。到着時、反応なし・呼吸なし・脈なし。モニター装着直後です。',
+ pt:{rhythm:'asys',pulse:false,cpr:false,capno:false,spo2on:true},
+ points:['心静止はショック非適応。圧迫とアドレナリン（できるだけ早く）','平坦に見えたら、誘導・感度・リード外れを確認（細かいVFを見逃さない）','リズムチェックのたびに、ショック適応かを判断し直す','ショック適応リズムに変われば、その時点からショックのアルゴリズムへ'],
+ n:{
+  s0:{say:'モニターはほぼ平坦です。',hint:'心静止。すぐ圧迫開始。',ok:{cpr:['s1']},fine:['pulse','bvm','iv'],bad:{shock:'心静止はショック非適応です。',atro:'心静止にアトロピンは推奨されません。',pace:'心静止にペーシングは推奨されません。'}},
+  s1:{pt:{cpr:true,capno:true,etco2:10,rr:10},say:'CPR中。',hint:'非ショック適応リズムでは、アドレナリンをできるだけ早く。',need:['epi'],needMsg:'非ショック適応リズムでの早期アドレナリン',advance:'s2',fine:['iv','bvm','airway','cpr'],bad:{shock:'心静止はショック非適応です。',atro:'心静止にアトロピンは推奨されません。',amio:'心静止に抗不整脈薬は使いません。'}},
+  s2:{pt:{cpr:false,rhythm:'vff'},say:'2分経過。リズムチェック：細かく揺れる基線。',hint:'細かいVFです。ショック適応。',ok:{shock:['s3','defib']},fine:['cpr'],bad:{pulse:'VFで脈拍確認は不要です。ショックを。',epi:'まずショック。前回のアドレナリンからまだ3分未満です。'}},
+  s3:{pt:{cpr:false},say:'ショック実施。',hint:'すぐ圧迫再開。',ok:{cpr:['s4']},bad:{check:'ショック後は直ちに圧迫を再開します。',pulse:'ショック後は直ちに圧迫を再開します。'}},
+  s4:{pt:{cpr:true,etco2:14},say:'CPR中。',hint:'前回のアドレナリンから3〜5分。2回目を考慮。',advance:'s5',fine:['iv','bvm','airway','epi','cpr'],bad:{amio:'抗不整脈薬は3回目のショック後です。'}},
+  s5:{pt:{cpr:false,rhythm:'nsr',hr:88,pulse:true,etco2:36},say:'2分経過。組織化された調律、EtCO2 36 mmHg。',hint:'脈拍確認を。',ok:{pulse:['s6']},bad:{shock:'組織化された調律です。',cpr:'まず脈拍確認を。'}},
+  s6:{pt:{spo2on:true,spo2:91,sys:86,dia:50,rr:12},bp:1,say:'脈拍触知。ROSCです。',hint:'ROSC後ケアへ（SpO2 92〜98%、収縮期血圧≥90、12誘導）。',ok:{post:['end']},fine:['pulse','bvm','airway','iv','fluid'],bad:{cpr:'脈拍があります。',epi:'ROSC後のボーラス投与は不要です。'}}
+ }},
+{id:'avtp',t:'成人 脈ありVT（不安定）',age:'adult',wt:75,sub:'動悸と胸痛の58歳男性',
+ story:'58歳男性、陳旧性心筋梗塞あり。動悸と胸痛、冷汗。意識は朦朧、脈は触れます。',
+ pt:{rhythm:'vt',hr:170,pulse:true,spo2:94,sys:76,dia:42,capno:false},
+ points:['脈ありVTで不安定なら同期下電気的除細動','2025年版：エネルギーは機種推奨、不明なら最大','安定していれば抗不整脈薬（アミオダロン150 mg/10分。日本の添付文書では125 mg/10分）と専門医相談','脈がなければ（pVT）非同期の除細動'],
+ n:{
+  s0:{bp:1,say:'HR 170の幅広いQRS頻拍。血圧76/42、意識朦朧。',hint:'まず脈拍確認。脈があって不安定なら同期下電気的除細動。',ok:{pulse:['s1'],shock:['s2','sync',100]},fine:['iv','bvm'],bad:{cpr:'まず脈拍を確認。',epi:'不要です。',atro:'頻拍にアトロピンは不適切です。'}},
+  s1:{say:'頸動脈触知あり。脈ありVT、不安定です。',hint:'同期ON→充電→ショック。可能なら鎮静。',ok:{shock:['s2','sync',100]},fine:['iv','bvm','amio'],bad:{cpr:'脈拍があります。',aden:'不安定なら同期下電気的除細動を優先します。',epi:'不要です。'}},
+  s2:{pt:{rhythm:'nsr',hr:92,sys:108,dia:66,spo2:97},bp:1,say:'洞調律に復帰。血圧108/66。',hint:'再発予防（アミオダロンなど）と12誘導、循環器コンサルトへ。',ok:{post:['end']},fine:['pulse','iv','amio','bvm']}
+ }},
+{id:'aaf',t:'成人 頻脈性AF（不安定）',age:'adult',wt:62,sub:'動悸と胸痛の72歳女性',
+ story:'72歳女性。数時間前からの動悸、来院時に胸痛と冷汗。脈は触れます。',
+ pt:{rhythm:'af',hr:165,pulse:true,spo2:95,sys:82,dia:50,capno:false},
+ points:['不規則な狭いQRS頻拍＝AF。アデノシンは無効','不安定なら同期下電気的除細動','2025年版：AF/心房粗動の同期は200 J以上（機種推奨、不明なら最大）','安定していればレートコントロールと抗凝固を検討'],
+ n:{
+  s0:{bp:1,say:'不規則な狭いQRS頻拍、HR 160前後。血圧82/50、胸痛あり。',hint:'不安定。同期ON、200 J以上で。',ok:{shock:['s1','sync',200]},fine:['iv','bvm','pulse'],bad:{aden:'AFは不規則な頻拍なのでアデノシンは無効です。',cpr:'脈拍があります。',vagal:'AFに迷走神経刺激は無効です。',amio:'不安定ならまず同期下電気的除細動です。'}},
+  s1:{pt:{rhythm:'nsr',hr:84,sys:110,dia:68,spo2:97},bp:1,say:'洞調律に復帰。血圧110/68。',hint:'12誘導、抗凝固の検討、原因検索へ。',ok:{post:['end']},fine:['pulse','iv','bvm']}
+ }},
+{id:'pasy',t:'小児 心停止（溺水）',age:'child',wt:16,sub:'プールで溺れた4歳男児',
+ story:'4歳男児（16 kg）。プールで溺れているのを発見され、救急搬送。CPRを受けながら到着しました。',
+ pt:{rhythm:'asys',pulse:false,cpr:false,capno:false,spo2on:true},
+ points:['小児の心停止は呼吸原性が多い。換気を重視（2人法なら15:2）','アドレナリン0.01 mg/kg（最大1 mg）をできるだけ早く、3〜5分毎','静脈路が難しければ骨髄路（IO）','溺水では低体温・低酸素を原因として考える'],
+ n:{
+  s0:{say:'反応なし、呼吸なし。モニターは平坦です。',hint:'すぐ圧迫と換気を開始。',ok:{cpr:['s1']},fine:['pulse','bvm'],bad:{shock:'心静止はショック非適応です。',atro:'心静止にアトロピンは推奨されません。'}},
+  s1:{pt:{cpr:true,capno:true,etco2:12,rr:20},say:'CPR＋換気中。',hint:'IOを確保して、アドレナリン0.01 mg/kg = 0.16 mg。',need:['epi'],needMsg:'アドレナリン',advance:'s2',fine:['iv','bvm','airway','cpr'],bad:{shock:'心静止はショック非適応です。',amio:'心静止に抗不整脈薬は使いません。'}},
+  s2:{pt:{cpr:false},say:'2分経過。リズムは平坦のまま。',hint:'圧迫を再開。原因（低酸素・低体温）への対応も。',ok:{cpr:['s3']},fine:['pulse'],bad:{shock:'心静止はショック非適応です。'}},
+  s3:{pt:{cpr:true,etco2:16,poor:true},say:'CPR中。体温34.0℃。EtCO2が下がってきました。',hint:'前回から3〜5分でアドレナリン2回目。高度な気道確保も考慮。',need:['epi','qcpr'],needMsg:'3〜5分毎のアドレナリンと、圧迫の質の見直し',advance:'s4',fine:['iv','bvm','airway','cpr','fluid']},
+  s4:{pt:{cpr:false,rhythm:'sbrad',hr:92,pulse:true,etco2:38},say:'2分経過。組織化された調律、EtCO2 38 mmHg。',hint:'脈拍確認を。',ok:{pulse:['s5']},bad:{shock:'組織化された調律です。',cpr:'まず脈拍確認を。'}},
+  s5:{pt:{spo2on:true,spo2:90,sys:84,dia:48,rr:22,hr:110,rhythm:'stach'},bp:1,say:'脈拍触知。ROSCです。',hint:'ROSC後ケアへ（換気・酸素化、復温、低血圧を避ける）。',ok:{post:['end']},fine:['pulse','bvm','airway','iv','fluid'],bad:{cpr:'脈拍があります。'}}
+ }},
+{id:'phyp',t:'小児 循環血液量減少性ショック',age:'child',wt:9,sub:'嘔吐と下痢でぐったりした1歳児',
+ story:'1歳女児（9 kg）。3日前から嘔吐と下痢。ぐったりして、手足が冷たく、CRT 4秒。',
+ pt:{rhythm:'stach',hr:185,pulse:true,spo2:97,sys:68,dia:38,capno:false},
+ points:['洞性頻脈は代償のサイン。電気ショックやアデノシンの適応ではない','低血圧を伴えば低血圧性ショック。すぐIV/IO','等張晶質液20 mL/kgを急速投与し、1回ごとに再評価','肝腫大・ラ音など溢水徴候が出たら中止'],
+ n:{
+  s0:{bp:1,say:'HR 185、血圧68/38、CRT 4秒。P波のある規則的な頻拍。',hint:'まず酸素とIV/IO確保。',ok:{iv:['s1']},fine:['bvm','pulse'],bad:{shock:'洞性頻脈です。電気的除細動は適応外です。',aden:'洞性頻脈にアデノシンは無効です。',cpr:'脈拍があります。',epi:'まず輸液です。',fluid:'まず静脈路（IV/IO）の確保を。'}},
+  s1:{say:'IO確保。次は？',hint:'等張晶質液20 mL/kg = 180 mLを急速投与。',ok:{fluid:['s2']},fine:['bvm','pulse'],bad:{shock:'洞性頻脈です。',aden:'洞性頻脈にアデノシンは無効です。',drip:'まず輸液負荷です。'}},
+  s2:{pt:{hr:168,sys:74,dia:42},bp:1,say:'1回目の輸液後、HR 168、血圧74/42、CRT 3秒。',hint:'再評価して改善不十分。溢水徴候なし→もう1回20 mL/kg。',ok:{fluid:['s3']},fine:['bvm','pulse'],bad:{shock:'洞性頻脈です。',aden:'洞性頻脈にアデノシンは無効です。'}},
+  s3:{pt:{hr:142,sys:88,dia:52},bp:1,say:'2回目の輸液後、HR 142、血圧88/52、CRT 2秒。',hint:'改善。電解質・血糖の確認と維持輸液へ。',ok:{post:['end']},fine:['pulse','bvm']}
+ }}
+];
+let MC=null;
+function buildMega(){
+  renderScenList();
+  $('#aBasic').innerHTML=BASIC.map(a=>'<button data-a="'+a+'">'+ACT[a]+'</button>').join('');
+  $('#aDrug').innerHTML='<div class="cat" style="grid-column:1/-1;margin:0">静注・ボーラス（押すと用量を選択）</div>'+DRUGS.map(d=>'<button data-g="'+d+'">'+DNAME[d]+'</button>').join('')+'<div class="cat" style="grid-column:1/-1;margin:6px 0 0">持続投与</div><button data-a="drip">血管作動薬</button>';
+  $('#aHT').innerHTML='<div class="cat" style="grid-column:1/-1;margin:0">検査</div>'+Object.keys(EXAM).map(a=>'<button data-a="'+a+'">'+EXAM[a]+'</button>').join('')+'<div class="cat" style="grid-column:1/-1;margin:6px 0 0">治療（原因の解除）</div>'+Object.keys(PROC).map(a=>'<button data-a="'+a+'">'+PROC[a]+'</button>').join('');
+  $('#htSel').innerHTML='<option value="">疑う原因を選ぶ</option>'+HT.map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('');
+}
+let megaBuilt=false;
+function startMega(){
+  role='solo';show('megacode');if(!megaBuilt){megaBuilt=true;buildMega();bindMega()}
+  $('#mSel').hidden=false;$('#mRun').hidden=true;$('#mRes').hidden=true;$('#mEdit').hidden=true;$('#mBrief').hidden=true;MC=null;
+  pt={...BASE,off:true};nibp=null;resetGen();dev.pace=false;dev.paceMa=0;dev.sync=false;disarm(true);
+  if(guideNext){guideNext=false;$('#guideChk').checked=true}
+  hooks.shock=(info)=>{if(MC)act('shock',info)};
+  hooks.dev=()=>{if(!MC)return;const s=JSON.stringify([dev.pace,dev.paceRate,dev.paceMa]);if(s!==MC.paceKey){MC.paceKey=s;if(dev.pace)act('pace',{on:true,rate:dev.paceRate,ma:dev.paceMa,cap:cap()})}};
+  updNums();
+}
+function bindMega(){
+  $('#scenList').addEventListener('click',e=>{const c=e.target.closest('[data-dup]');if(c){openEditor(dupScen(SC[c.dataset.dup]));return}const b=e.target.closest('button[data-s]');if(b)runScen(SC[b.dataset.s])});
+  $('#custList').addEventListener('click',custClick);
+  $('#edNew').addEventListener('click',()=>openEditor(newScen()));
+  $('#edImp').addEventListener('click',()=>{$('#impBox').hidden=!$('#impBox').hidden});
+  $('#impGo').addEventListener('click',()=>{let o=null;try{o=sanScen(JSON.parse($('#impTxt').value))}catch(e){o=null}const m=$('#impMsg');m.hidden=false;if(!o){m.textContent='読み込めませんでした';return}o.id=newId();m.textContent='読み込みました';$('#impTxt').value='';$('#impBox').hidden=true;openEditor(o)});
+  $('#aBasic').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a)});
+  $('#aDrug').addEventListener('click',e=>{const b=e.target.closest('button[data-g]');if(b){askDose(b.dataset.g);return}const c=e.target.closest('button[data-a]');if(c)act(c.dataset.a)});
+  $('#mTabs').addEventListener('click',e=>{const b=e.target.closest('[data-tab]');if(!b)return;document.querySelectorAll('#mTabs [data-tab]').forEach(x=>{const on=x===b;x.classList.toggle('on',on);x.setAttribute('aria-selected',on);$('#'+x.dataset.tab).hidden=!on})});
+  $('#aHT').addEventListener('click',e=>{const b=e.target.closest('button[data-a]');if(b)act(b.dataset.a)});
+  $('#htGo').addEventListener('click',()=>{const v=$('#htSel').value;if(v){chooseCause(v);$('#htSel').value=''}});
+  $('#doseOpt').addEventListener('click',e=>{const b=e.target.closest('button[data-v]');if(!b)return;$('#doseBox').classList.remove('show');act(b.dataset.d,{v:Number(b.dataset.v)})});
+  $('#mHint').addEventListener('click',()=>{if(!MC)return;const n=MC.sc.n[MC.cur];MC.score-=2;fb('i','ヒント: '+n.hint);updScore()});
+  $('#mQuit').addEventListener('click',()=>{if(MC&&MC.sc.testing){const sc=MC.sc;MC=null;startMega();openEditor(decomp(sc));return}startMega()});
+  $('#mAdv').addEventListener('click',()=>act('check'));
+  setInterval(()=>{if(MC&&!MC.over&&!MC.brief)updCyc()},250);
+  $('#bStart').addEventListener('click',()=>{ac();beginScen()});
+  $('#bBack').addEventListener('click',()=>startMega());
+  $('#rndAll').addEventListener('click',()=>{const f=$('#rndAge').value;const pool=SC.concat(CUST).filter(x=>!f||(f==='adult'?x.age==='adult':x.age!=='adult'));if(pool.length)runScen(pool[Math.floor(Math.random()*pool.length)])});
+}
+function runScen(sc){
+  if(sc.variants)sc=resolveVariant(sc);
+  MC={sc,guide:$('#guideChk').checked,ever:new Set(),cur:null,hadArrest:sc.pt&&sc.pt.pulse===false,found:new Set(),finds:[],causeTried:new Set(),causeOK:new Set(),inRosc:false,roscDone:false,score:100,t0:Date.now(),off:0,cyc:null,epiT:null,arT:0,cT:0,pause:0,pauses:[],first:true,log:[],cnt:{},shocks:0,syncs:0,done:new Set(),over:false,paceKey:''};
+  dev.pace=false;dev.paceMa=0;dev.paceRate=70;dev.sync=false;dev.energy=sc.age==='adult'?200:ENERGY.reduce((a,b)=>Math.abs(b-sc.wt*2)<Math.abs(a-sc.wt*2)?b:a);disarm(true);dev.v++;
+  pt={...BASE,age:sc.age,wt:sc.wt,off:true};nibp=null;resetGen();MC.brief=true;
+  $('#mBrief').hidden=false;$('#bTitle').textContent=sc.custom?sc.t:sc.sub;$('#bStory').textContent=sc.story;$('#bAge').textContent=AGEN[sc.age];$('#bWt').textContent=sc.wt+' kg';
+  $('#bNote').textContent=sc.age==='adult'?'準備ができたら開始してください。開始と同時に時間の計測が始まります。':'小児は体重から薬剤の用量とショックのエネルギーを計算します。準備ができたら開始してください。';
+  $('#mSel').hidden=true;$('#mRes').hidden=true;$('#mRun').hidden=true;$('#mFb').innerHTML='';$('#mLast').innerHTML='';$('#mFind').hidden=true;$('#mFind').innerHTML='';$('#mRosc').hidden=true;$('#mActs').hidden=false;$('#mCyc').hidden=false;document.querySelector('#mTabs [data-tab="tB"]').click();
+  $('#mTag').textContent=AGEN[sc.age]+' '+sc.wt+'kg';$('#mTag').className='tag'+(sc.age!=='adult'?' p':'');$('#mTitle').textContent=sc.custom?sc.t:sc.sub;$('#mStory').textContent=sc.story;
+  updNums();$('#mBrief').scrollIntoView({behavior:'smooth',block:'nearest'});
+}
+function beginScen(){if(!MC||!MC.brief)return;const sc=MC.sc;$('#htRow').hidden=!(sc.cause&&sc.cause.length);MC.brief=false;MC.t0=Date.now();
+  pt={...BASE,age:sc.age,wt:sc.wt,...sc.pt};resetGen();$('#mBrief').hidden=true;$('#mRun').hidden=false;
+  goNode(sc.start||Object.keys(sc.n)[0]);updScore();$('#app').scrollIntoView({behavior:'smooth',block:'start'})}
+function goNode(id){
+  if(id==='end'){if(!MC.roscDone&&(MC.hadArrest||needCauseQ())){startRosc();return}finish();return}
+  MC.cur=id;MC.done=new Set();const n=MC.sc.n[id];if(n.pt&&n.pt.pulse===false)MC.hadArrest=true;
+  const patch={...(n.pt||{})};if(n.bp)patch.nibpSeq=pt.nibpSeq+1;
+  setPt(patch,false);
+  $('#mSay').textContent=n.say;
+  $('#mGuide').hidden=!MC.guide||!n.hint;if(MC.guide)$('#mGuide').textContent='ヒント：'+(n.hint||'');
+  const okk=n.ok?Object.keys(n.ok):[];if(okk.length===1&&okk[0]==='post'&&n.ok.post[0]==='end'){const cur=id;$('#mActs').hidden=true;$('#mCyc').hidden=true;setTimeout(()=>{if(MC&&!MC.over&&MC.cur===cur)goNode('end')},2200)}
+  if(pt.cpr){if(MC.cyc==null)MC.cyc=simNow()}else MC.cyc=null;
+  updCyc();
+}
+function ccfTick(dt){
+  const arrest=!pt.pulse;
+  if(arrest){if(MC.first&&!pt.cpr){MC.pause+=dt;return}MC.arT+=dt;if(pt.cpr){MC.cT+=dt;endPause(true)}else MC.pause+=dt}else endPause(false);
+}
+function endPause(judge){if(MC.pause<=0)return;const p=MC.pause;MC.pause=0;if(MC.first){MC.first=false;return}MC.pauses.push(p);if(judge&&p>10)miss('胸骨圧迫の中断が'+Math.round(p)+'秒ありました。中断は10秒以内に。',3)}
+function ccf(){return MC.arT>0?Math.round(MC.cT/MC.arT*100):null}
+function simNow(){return (Date.now()-MC.t0)/1000+MC.off}
+function updCyc(){if(!MC)return;const now=simNow();$('#mClock').textContent=mmss(now).replace(/^0/,'');
+  const on=pt.cpr&&MC.cyc!=null,el=on?now-MC.cyc:0;
+  const arrest=!pt.pulse,box=$('#mCyc');box.classList.toggle('con',on);box.classList.toggle('coff',!on&&arrest);
+  $('#mCycLbl').innerHTML=on?'<span class="dot"></span>胸骨圧迫中':(arrest?'<span class="sq"></span>圧迫を中断中 '+Math.floor(MC.pause)+'秒':'胸骨圧迫なし（脈あり）');
+  const cb=document.querySelector('#aBasic [data-a="cpr"]');if(cb){cb.textContent=on?'胸骨圧迫中':'胸骨圧迫を開始';cb.classList.toggle('on',on);cb.setAttribute('aria-pressed',on)}
+  if(MC.lastCpr!==undefined&&MC.lastCpr!==on&&!MC.brief)toast(on?'g':'x',on?'胸骨圧迫を開始しました':'胸骨圧迫を中断しました');MC.lastCpr=on;$('#mCycT').textContent=on?mmss(Math.min(el,120)).replace(/^0/,'')+' / 2:00':'';
+  $('#mCycBar').style.width=on?Math.min(100,el/1.2)+'%':'0';
+  $('#mAdv').hidden=!on;$('#mAdv').disabled=!on;document.querySelector('#mCyc .bar').hidden=!on;
+  const m=['ショック '+(MC.shocks+MC.syncs)+'回'];if(ccf()!=null&&MC.arT>5)m.push('CCF '+ccf()+'%');if(MC.epiT!=null)m.push('前回アドレナリンから '+mmss(now-MC.epiT).replace(/^0/,''));const ed=Object.keys(MC.cnt).filter(k=>DNAME[k]).map(k=>DNAME[k]+'×'+MC.cnt[k]);if(ed.length)m.push(ed.join(' '));$('#mMeta').textContent=m.join('　・　')}
+function fb(cls,txt){const t=mmss(simNow());MC.log.push({t,cls,txt});const d=document.createElement('div');d.className=cls==='g'?'':'';d.innerHTML='<span style="color:var(--mute);font-family:Oxanium">'+t+'</span> <span class="'+cls+'" style="color:'+(cls==='g'?'var(--ok)':cls==='x'?'#ff8d8d':'var(--spo)')+'">'+esc(txt)+'</span>';$('#mFb').prepend(d);renderLast('#mLast',MC.log.slice(-3).reverse());toast(cls,txt)}
+let toastTm=null;function toast(cls,txt){const el=$('#toast');el.className=cls;el.textContent=txt;clearTimeout(toastTm);toastTm=setTimeout(()=>el.classList.add('hide'),cls==='x'?6000:3500)}
+function renderLast(sel,arr){const el=$(sel);if(el)el.innerHTML=arr.map(l=>'<div class="'+l.cls+'"><time>'+esc(l.t)+'</time>'+esc(l.txt)+'</div>').join('')}
+function updScore(){$('#mScore').textContent=MC.guide?'ガイド':Math.max(0,MC.score)}
+function miss(t,p){if(!MC.guide)MC.score-=p||5;fb('x','✗ '+t);updScore()}
+function label(a,pl){if(a==='shock')return 'ショック '+pl.e+'J'+(pl.sync?'（同期）':'')+(MC.sc.age!=='adult'?' ≈'+fmtN(pl.e/MC.sc.wt)+' J/kg':'');if(a==='pace')return 'ペーシング '+pl.rate+'ppm '+pl.ma+'mA';if(DNAME[a])return DNAME[a]+(pl&&pl.v!=null?' '+fmtN(pl.v)+' '+doseOf(a,pt,MC.cnt[a]||0).u:'');return ACT[a]||a}
+function askDose(d){
+  if(!MC||MC.over)return;const ds=doseOf(d,pt,MC.cnt[d]||0);
+  let opts=[ds.v,ds.v*10,ds.v/10];if(d==='ca'||d==='fluid')opts=[ds.v,ds.v*5,ds.v/5];
+  opts=opts.sort(()=>Math.random()-.5);
+  $('#doseQ').innerHTML='<b>'+DNAME[d]+'</b> の用量は？（'+AGEN[pt.age]+' '+pt.wt+'kg）';
+  $('#doseOpt').innerHTML=opts.map(v=>'<button data-d="'+d+'" data-v="'+v+'">'+fmtN(v)+' '+ds.u+'</button>').join('')+'<button data-cancel>やめる</button>';
+  $('#doseOpt').querySelector('[data-cancel]').addEventListener('click',()=>$('#doseBox').classList.remove('show'));
+  $('#doseBox').classList.add('show');
+}
+function chkDose(a,pl){const ds=doseOf(a,pt,MC.cnt[a]||0);if(!pl||Math.abs(pl.v-ds.v)>ds.v*.02)return '用量が違います。正しくは '+ds.txt+'（'+ds.rule+'）';return null}
+function chk(kind,a,pl,mn){
+  const ped=MC.sc.age!=='adult',w=MC.sc.wt;
+  if(kind==='defib'){const n=MC.shocks,j=pl.e/w;
+    if(!ped){if(pl.e<120)return '成人の初回は二相性120〜200 J（機種推奨、不明なら最大）。'+pl.e+' Jは低すぎます。';return null}
+    if(n===0&&(j<1.5||j>3))return '初回は2 J/kg（'+fmtN(2*w)+' J前後）。今は'+fmtN(j)+' J/kg。';
+    if(n===1&&(j<3||j>5.5))return '2回目は4 J/kg（'+fmtN(4*w)+' J前後）。今は'+fmtN(j)+' J/kg。';
+    if(n>=2&&(j<3.5||j>10.5||pl.e>360))return '3回目以降は4 J/kg以上（最大10 J/kgまたは成人量）。今は'+fmtN(j)+' J/kg。';return null}
+  if(kind==='sync'){if(!pl.sync)return '同期がOFFでした。頻拍の電気的除細動は同期で（R on TでVF誘発の危険）。';const n=MC.syncs,j=pl.e/w;
+    if(!ped){if(pl.e<(mn||50))return pl.e+' Jは低すぎます。'+(mn>=200?'2025年版ではAF/心房粗動の同期は200 J以上（機種推奨、不明なら最大）。':'2025年版では機種推奨エネルギー、不明なら最大で。');return null}
+    if(n===0&&(j<.4||j>1.2))return '初回は0.5〜1 J/kg（'+fmtN(.5*w)+'〜'+fmtN(w)+' J）。';
+    if(n>0&&(j<1.5||j>2.5))return '2回目以降は2 J/kg（'+fmtN(2*w)+' J）。';return null}
+  if(kind==='cap'){if(!pl.cap)return 'wait';if(pl.rate<60||pl.rate>100)return 'ペーシングレートは60〜80/分程度に。';return null}
+  if(DNAME[a])return chkDose(a,pl);
+  return null;
+}
+function needOK(n){return (n.need||[]).filter(q=>{const any=Array.isArray(q)?q:[q];return !any.some(a=>MC.done.has(a)||(n.ever&&MC.ever.has(a)))})}
+function act(a,pl){
+  if(!MC||MC.over||MC.inRosc||MC.brief)return;const n=MC.sc.n[MC.cur];if(!n)return;
+  if(EXAM[a]){showFind(a);const inOk=(n.ok&&n.ok[a])||(n.need||[]).flat().includes(a);if(!inOk)return}
+  if(a==='pace'&&MC.paced)return;
+  if(a==='pace'&&!pl.cap){if((n.ok&&n.ok.pace)){if(!MC.capMsg){MC.capMsg=1;fb('i','ペーサーON：電気的捕捉なし。捕捉するまで出力（mA）を上げてください。')}}else if(!n.bad||!n.bad.pace)miss('今はペーシングの適応ではありません。',3);else miss(n.bad.pace);return}
+  if(a==='qcpr'&&!(n.ok&&n.ok.qcpr)&&!(n.need||[]).flat().includes('qcpr')&&!(n.fine||[]).includes('qcpr')){if(!pt.cpr){fb('i','いまは圧迫していません。');return}if(pt.poor){setPt({poor:false},false);fb('g','✓ 圧迫の質を見直し・交代（EtCO2が上昇）');return}fb('i','圧迫の質は保たれています（2分ごとの交代は良い習慣です）。');return}
+  if(a==='cpr'){if(pt.cpr&&!(n.ok&&n.ok.cpr)){fb('i','圧迫は継続中です。');return}}
+  if(a==='shock'&&pt.cpr){setPt({cpr:false},false);fb('i','ショックの直前に圧迫を中断しました（安全確認）。')}
+  const lb=label(a,pl);
+  const drug=!!DNAME[a];
+  const vent=()=>{if(a==='qcpr'&&pt.poor){setPt({poor:false},false);fb('i','圧迫の深さとテンポを修正し、交代しました。EtCO2が上昇します。')}
+  if(a==='airway')setPt({airway:true,capno:true},false);else if(a==='bvm'&&!pt.capno)setPt({capno:true},false)};
+  const countUp=()=>{vent();MC.ever.add(a);if(drug)MC.cnt[a]=(MC.cnt[a]||0)+1;if(a==='epi')MC.epiT=simNow();if(a==='shock'){if(pl.sync)MC.syncs++;else MC.shocks++}};
+  if(n.ok&&n.ok[a]){
+    const [nx,ck,mn]=n.ok[a];const err=ck?chk(ck,a,pl,mn):(drug?chkDose(a,pl):null);
+    if(err==='wait')return;
+    if(err){miss(lb+'：'+err);if(a==='shock')countUp();return}
+    countUp();fb('g','✓ '+lb);if(a==='pace')MC.paced=true;
+    if(a==='cpr'){setPt({cpr:true},false);MC.cyc=simNow()}
+    goNode(nx);return;
+  }
+  if(a==='check'&&n.advance){if(MC.cyc!=null){const j=Math.max(0,120-(simNow()-MC.cyc));MC.off+=j;if(!pt.pulse){MC.arT+=j;MC.cT+=j}}MC.cyc=null;const m=needOK(n);if(m.length)miss('必要な処置がないまま2分が経過：'+(n.needMsg||''),8);else fb('g','✓ 2分経過');goNode(n.advance);return}
+  const needs=(n.need||[]).flat();
+  if(needs.includes(a)||(n.fine||[]).includes(a)){
+    if(drug){const err=chkDose(a,pl);if(err){miss(lb+'：'+err);return}}
+    countUp();MC.done.add(a);fb('g','✓ '+lb);if(a==='cpr'){setPt({cpr:true},false);if(MC.cyc==null)MC.cyc=simNow();updCyc()}if(a==='epi')MC.lastEpi=Date.now();return;
+  }
+  if(n.bad&&n.bad[a]){if(a==='shock')countUp();miss(lb+'：'+n.bad[a]);return}
+  if(a==='shock'){countUp();miss(lb+'：今は電気ショックの適応ではありません。');return}
+  miss(lb+'：今は優先度が低い／不適切な操作です。',3);
+}
+function ccfHtml(){if(MC.arT<5)return '';const c=ccf(),mx=MC.pauses.length?Math.max(...MC.pauses):0,ov=MC.pauses.filter(p=>p>10).length;
+  return '<div class="cyc" style="margin-top:12px;grid-template-columns:repeat(3,minmax(0,1fr))"><div class="cclk"><div class="k">CCF（圧迫している割合）</div><div class="v" style="color:'+(c>=80?'var(--ok)':c>=60?'var(--co2)':'var(--red)')+'">'+c+'%</div></div><div class="cclk"><div class="k">最長の中断</div><div class="v">'+Math.round(mx)+'秒</div></div><div class="cclk"><div class="k">10秒を超えた中断</div><div class="v">'+ov+'回</div></div></div><p style="font-size:13px;color:var(--mute);margin:6px 0 0">CCFは心停止中の時間のうち胸骨圧迫をしていた割合です。60%以上が必須、80%以上が目標です。最初の評価までの時間と、ROSC後の時間は含めていません。</p>'}
+function finish(){
+  if(!MC.roscDone&&MC.sc.cause&&MC.sc.cause.length&&!MC.causeOK.size)miss('原因（H&T）を推定していません。正解：'+MC.sc.cause.map(c=>HTN[c]).join('・')+(MC.sc.causeNote?'（'+MC.sc.causeNote+'）':''),5);
+  MC.over=true;$('#mGuide').hidden=true;if(!MC.sc.testing&&!MC.guide)recordResult();const sc=MC.sc,sec=(Date.now()-MC.t0)/1000,simS=simNow(),s=Math.max(0,MC.score);
+  const bad=MC.log.filter(l=>l.cls==='x');
+  $('#mRun').hidden=true;const r=$('#mRes');r.hidden=false;
+  r.innerHTML='<div class="cat">'+esc(sc.t)+'</div><h2>'+(MC.guide?'ガイド付き（採点なし）':s+' 点')+'</h2><p style="color:var(--mute);margin:0">コード経過 '+mmss(simS)+'（実時間 '+mmss(sec)+'）　ミス '+bad.length+'件　'+(MC.guide?'':s>=90?'メガコード合格レベルです。':s>=70?'流れは掴めています。ミスを振り返りましょう。':'アルゴリズムをもう一度確認しましょう。')+'</p>'
+   +ccfHtml()+(MC.roscDone?(MC.hadArrest?'<p style="margin:8px 0 0">ROSC後ケア <b>'+MC.rok+' / '+MC.rset.filter(q=>!q[3]).length+'</b> 正解</p>':''):'')+(MC.sc.cause&&MC.sc.cause.length?'<p style="margin:4px 0 0">原因（H&amp;T）：'+esc(MC.sc.cause.map(c=>HTN[c]).join('・'))+(MC.sc.causeNote?'（'+esc(MC.sc.causeNote)+'）':'')+'　'+(MC.causeOK.size?'<span style="color:var(--ok)">推定できました</span>':'<span style="color:#ff8d8d">推定できていません</span>')+'</p>':'')+'<div class="cols" style="margin-top:12px"><div><h3>この症例のポイント</h3><ul>'+sc.points.map(p=>'<li>'+esc(p)+'</li>').join('')+'</ul></div><div><h3>振り返り</h3>'+(bad.length?'<ul>'+bad.map(b=>'<li>'+esc(b.t)+' '+esc(b.txt.replace(/^✗ /,''))+'</li>').join('')+'</ul>':'<p>ミスなし。</p>')+'</div></div>'
+   +'<div class="log">'+MC.log.map(l=>'<div><time>'+esc(l.t)+'</time><span class="'+l.cls+'">'+esc(l.txt)+'</span></div>').join('')+'</div>'
+   +'<div class="row" style="margin-top:12px"><button class="go" id="again">もう一度</button><button id="others">ほかの症例</button></div>';
+  $('#again').addEventListener('click',()=>runScen(sc.base||sc));$('#others').addEventListener('click',()=>startMega());
+}
+
+/* ---------- H&T（原因検索）と ROSC後ケア ---------- */
+const HT=[['hypoxia','低酸素'],['hypovolemia','循環血液量減少'],['acidosis','アシドーシス'],['k','高K血症・低K血症'],['hypothermia','低体温'],['tension','緊張性気胸'],['tamponade','心タンポナーデ'],['toxin','中毒'],['coronary','冠動脈の血栓（ACS）'],['pe','肺血栓塞栓症']];
+const HTN=Object.fromEntries(HT);
+const EXAM={us:'エコー（心臓・肺）',abg:'血液ガス・電解質',exam:'身体診察'};
+const PROC={needle:'胸腔の減圧（穿刺・ドレナージ）',pericard:'心嚢穿刺',blood:'輸血・止血',lysis:'血栓溶解薬'};
+const SCX={
+ avf:{cause:['coronary'],find:{us:'心筋が細かく震えている（VF）。心嚢液なし、右室拡大なし。両側でlung slidingあり。',abg:'pH 7.16、PaCO2 54、HCO3 18、K 4.1、乳酸 7.4、血糖 182。',exam:'気管偏位なし、呼吸音の左右差なし、頸静脈怒張なし。家族の話では、朝から胸が苦しいと言っていた。'}},
+ abr:{cause:['coronary'],find:{us:'左室下壁の壁運動低下。心嚢液なし。',abg:'pH 7.33、K 4.4、乳酸 3.2。',exam:'冷汗、末梢冷感。頸静脈怒張あり、肺野清。'}},
+ asvt:{find:{us:'過収縮。心嚢液なし。',abg:'pH 7.38、K 3.9。',exam:'冷汗あり。呼吸音清。'}},
+ pbr:{cause:['hypoxia'],find:{us:'心収縮は弱いが心嚢液なし。両肺にBラインが散在。',abg:'pH 7.12、PaCO2 78、PaO2 38、K 4.8、血糖 96。',exam:'陥没呼吸、呻吟、両側で呼気性喘鳴と湿性ラ音。'}},
+ pvf:{cause:['toxin'],find:{us:'VFで心筋が細かく震えている。心嚢液なし。',abg:'pH 7.22、K 3.1、Mg 1.4、血糖 140。',exam:'外傷なし。母親から：QT延長症候群で内服中、最近かぜ薬を飲み始めた。'},causeNote:'QT延長（薬剤性の増悪）と低K・低Mgの関与'},
+ isvt:{find:{us:'過収縮だが心嚢液なし。',abg:'pH 7.35、K 4.6、血糖 88。',exam:'大泉門平坦、四肢末梢やや冷たい。'}},
+ aasy:{cause:['hypoxia'],find:{us:'壁運動なし。心嚢液なし、右室拡大なし。',abg:'pH 6.98、PaCO2 88、PaO2 41、K 5.2。',exam:'口腔内に食物残渣が多量。家族の話では夕食中に倒れていた。'},causeNote:'食物による窒息（低酸素）'},
+ avtp:{cause:['coronary'],find:{us:'前壁中隔の菲薄化と無収縮（陳旧性梗塞）。心嚢液なし。',abg:'pH 7.31、K 3.4、Mg 1.6。',exam:'冷汗、意識朦朧。前胸部に古い手術痕なし。'}},
+ aaf:{find:{us:'左房拡大、左室収縮は軽度低下。心嚢液なし。',abg:'pH 7.36、K 4.0。',exam:'冷汗、四肢冷感。'}},
+ pasy:{cause:['hypoxia','hypothermia'],find:{us:'壁運動なし。心嚢液なし。',abg:'pH 6.92、PaCO2 92、PaO2 30、K 4.6、血糖 210。',exam:'深部体温34.0℃。口と鼻から泡沫状の分泌物。'}},
+ phyp:{cause:['hypovolemia'],find:{us:'下大静脈は虚脱、心臓は過収縮。心嚢液なし。',abg:'pH 7.21、HCO3 12、Na 131、K 3.3、血糖 92、乳酸 4.8。',exam:'大泉門陥凹、口腔粘膜乾燥、CRT 4秒、四肢冷感。'}}
+};
+/* PEA（原因ランダム）: 毎回ちがう原因が選ばれる */
+const PEA_NODES={
+  s0:{say:'反応なし。モニターには波形があります。',hint:'波形があっても循環しているとは限りません。脈拍確認を。',ok:{pulse:['s1'],cpr:['s2']},fine:['bvm','iv','us','exam','abg'],bad:{shock:'組織化された調律での非同期ショックは不適切です。',atro:'まず脈拍確認を。',pace:'まず脈拍確認を。'}},
+  s1:{say:'頸動脈触知せず。PEAです。',hint:'すぐ圧迫開始。',ok:{cpr:['s2']},fine:['us','exam','abg'],bad:{shock:'PEAはショック非適応です。',atro:'PEAにアトロピンは推奨されません。',pace:'PEAにペーシングは推奨されません。'}},
+  s2:{pt:{cpr:true,capno:true,etco2:11,rr:10},say:'CPR中。',hint:'ショック非適応リズムでは、アドレナリンをできるだけ早く。並行して原因（H&T）を探しましょう。',need:['epi'],needMsg:'非ショック適応リズムでの早期アドレナリン',advance:'s3',fine:['iv','bvm','airway','cpr','us','exam','abg','$fix'],bad:{shock:'PEAはショック非適応です。',atro:'PEAにアトロピンは推奨されません。',pace:'PEAにペーシングは推奨されません。'}},
+  s3:{pt:{cpr:false},say:'2分経過。リズムは変わらず、脈なし。',hint:'圧迫を再開し、原因を探して治療しましょう。',ok:{cpr:['s4']},fine:['pulse','us','exam','abg'],bad:{shock:'PEAはショック非適応です。'}},
+  s4:{pt:{cpr:true},say:'CPR中。原因は何でしょう？',hint:'$fixHint',need:['$fix'],ever:1,needMsg:'$fixMsg',advance:'s5',fine:['iv','bvm','airway','epi','cpr','us','exam','abg','$fix'],bad:{shock:'PEAはショック非適応です。'}},
+  s5:{pt:{cpr:false,pulse:true,etco2:33},say:'2分経過。リズムが変わり、EtCO2が33 mmHgに上昇。',hint:'脈拍確認を。',ok:{pulse:['s6']},bad:{shock:'ショック非適応です。',cpr:'まず脈拍確認を。'}},
+  s6:{pt:{spo2:92,sys:90,dia:52,rr:14},bp:1,say:'脈拍触知。ROSCです。',hint:'原因の治療を続けながらROSC後ケアへ。',ok:{post:['end']},fine:['pulse','bvm','airway','iv','us','abg','exam','$fix'],bad:{cpr:'脈拍があります。',epi:'ROSC後のボーラス投与は不要です。'}}
+};
+const PEA_V={
+ k:{cause:['k'],story:'68歳女性。維持透析中で、数日前から体調が悪かった。来院後、診察中に反応がなくなりました。',pt:{rhythm:'idio',hr:34},rosc:{rhythm:'junc',hr:72},fix:'ca',fixMsg:'高K血症へのCa製剤',fixHint:'血液ガスで電解質を確認。高K血症ならCa製剤を。',
+   find:{us:'壁運動はほとんどなし。心嚢液なし、右室拡大なし。',abg:'pH 7.04、PaCO2 46、HCO3 11、K 7.9 mEq/L、Hb 9.8。',exam:'左前腕にシャントあり（スリル触知）。気管偏位なし、呼吸音の左右差なし。'}},
+ tension:{cause:['tension'],story:'45歳男性、バイク事故。搬送中に急に反応がなくなりました。右胸部に打撲痕。',pt:{rhythm:'stach',hr:128},rosc:{rhythm:'stach',hr:118},fix:'needle',fixMsg:'緊張性気胸の減圧',fixHint:'身体診察かエコーで胸を確認。緊張性気胸なら画像を待たずに減圧。',
+   find:{us:'右側でlung slidingなし。心嚢液なし。心臓は過収縮。',abg:'pH 7.18、PaCO2 58、Hb 11.2、K 4.3。',exam:'気管が左へ偏位。右呼吸音消失、右胸郭の膨隆と皮下気腫。頸静脈怒張。'}},
+ tamponade:{cause:['tamponade'],story:'72歳男性。2日前にカテーテル治療（PCI）を受けた。胸痛と息苦しさを訴えたあと、反応がなくなりました。',pt:{rhythm:'stach',hr:122},rosc:{rhythm:'stach',hr:110},fix:'pericard',fixMsg:'心タンポナーデの心嚢穿刺',fixHint:'心エコーで心臓のまわりを確認。タンポナーデなら心嚢穿刺。',
+   find:{us:'全周性の心嚢液貯留。右室が拡張期に虚脱している。',abg:'pH 7.21、PaCO2 44、Hb 12.0、K 4.2。',exam:'頸静脈怒張。気管偏位なし、呼吸音の左右差なし。'}},
+ bleed:{cause:['hypovolemia'],story:'58歳男性。吐血を繰り返して来院し、待合で反応がなくなりました。',pt:{rhythm:'stach',hr:136},rosc:{rhythm:'stach',hr:124},fix:'blood',fixMsg:'出血への輸血・止血',fixHint:'エコーと血液ガスで循環血液量を評価。出血なら大量輸血と止血の手配を。',
+   find:{us:'下大静脈は虚脱し、左室は内腔が消えるほど過収縮。心嚢液なし。',abg:'pH 7.12、HCO3 13、Hb 5.1、乳酸 9.2、K 4.6。',exam:'口のまわりと床に大量の吐血。眼瞼結膜は蒼白。'}},
+ pe:{cause:['pe'],story:'60歳女性。人工膝関節置換術の5日後、トイレで倒れているのを発見されました。',pt:{rhythm:'stach',hr:118},rosc:{rhythm:'stach',hr:112},fix:'lysis',fixMsg:'肺血栓塞栓症への血栓溶解',fixHint:'心エコーで右室を確認。肺血栓塞栓症が強く疑われれば血栓溶解を。',
+   find:{us:'右室が著明に拡大し、左室はD字型に圧排されている。心嚢液なし。',abg:'pH 7.19、PaO2 48、PaCO2 31、K 4.0。',exam:'左下腿の腫脹と圧痛。呼吸音の左右差なし、気管偏位なし。'}},
+ hypoxia:{cause:['hypoxia'],story:'82歳男性。施設で食事中にむせ込み、そのまま反応がなくなりました。',pt:{rhythm:'sbrad',hr:38},rosc:{rhythm:'stach',hr:104},fix:'airway',fixMsg:'異物の除去と気道確保・酸素化',fixHint:'身体診察で口の中と胸の動きを確認。異物を除去して高度な気道確保を。',
+   find:{us:'壁運動は弱い。心嚢液なし、右室拡大なし。',abg:'pH 6.98、PaO2 35、PaCO2 82、K 5.0。',exam:'口の中に食物の塊。換気しても胸郭がほとんど上がらない。'}}
+};
+const PEA_SC={id:'apea',t:'成人 PEA（原因はランダム）',age:'adult',wt:62,sub:'急に反応がなくなった成人',
+ story:'',pt:{rhythm:'stach',hr:120,pulse:false,cpr:false,capno:false,spo2on:true},
+ points:['PEA/心静止はショック非適応。アドレナリンはできるだけ早く','QRSが速く狭いPEAは、循環血液量減少・緊張性気胸・タンポナーデ・肺血栓塞栓症などの機械的な原因を疑う','QRSが遅く幅広いPEAは、高K血症・アシドーシス・低酸素などの代謝性の原因を疑う','エコー・血液ガス・身体診察で原因を絞り、原因に応じた治療を行う'],
+ variants:PEA_V,n:PEA_NODES};
+const TR_V={
+ tension:PEA_V.tension,
+ tamponade:{cause:['tamponade'],story:'29歳男性。左前胸部を刃物で刺されて搬送。到着直前に反応がなくなりました。',pt:{rhythm:'stach',hr:126},rosc:{rhythm:'stach',hr:116},fix:'pericard',fixMsg:'心タンポナーデの解除（心嚢穿刺・開胸）',fixHint:'心エコーで心嚢液を確認。タンポナーデなら心嚢穿刺（または開胸）。',
+   find:{us:'心嚢液貯留と右室の拡張期虚脱。両側でlung slidingあり。',abg:'pH 7.20、Hb 11.0、K 4.1。',exam:'左第4肋間胸骨左縁に刺創。頸静脈怒張。呼吸音の左右差なし。'}},
+ bleed:{cause:['hypovolemia'],story:'51歳男性。高所から墜落。骨盤の動揺があり、搬送中に反応がなくなりました。',pt:{rhythm:'stach',hr:140},rosc:{rhythm:'stach',hr:128},fix:'blood',fixMsg:'出血への輸血・止血',fixHint:'エコーで腹腔内と下大静脈を確認。出血なら大量輸血、骨盤固定と止血の手配を。',
+   find:{us:'モリソン窩とダグラス窩に液体貯留。下大静脈は虚脱。心嚢液なし、両側lung slidingあり。',abg:'pH 7.08、Hb 6.0、乳酸 10.4、K 4.5。',exam:'骨盤の動揺と下腹部の膨隆。呼吸音の左右差なし、気管偏位なし。'}}
+};
+const TR_SC={id:'atpx',t:'成人 外傷性心停止（原因はランダム）',age:'adult',wt:68,sub:'外傷で反応がなくなった成人',
+ story:'',pt:{rhythm:'stach',hr:128,pulse:false,cpr:false,capno:false,spo2on:true},
+ points:['外傷性心停止では、可逆的な原因の解除（減圧・心嚢穿刺・止血と輸血）を最優先','速い狭いQRSのPEAは機械的な原因を疑う','緊張性気胸は身体所見とエコーで診断し、画像を待たずに減圧','原因が解除できれば、すぐに自己心拍が戻ることがある'],
+ variants:TR_V,n:PEA_NODES};
+function resolveVariant(sc){
+  if(!sc.variants)return sc;const keys=Object.keys(sc.variants),v=sc.variants[keys[Math.floor(Math.random()*keys.length)]];
+  const sub=x=>typeof x==='string'?(x==='$fix'?v.fix:x==='$fixMsg'?v.fixMsg:x==='$fixHint'?v.fixHint:x):Array.isArray(x)?x.map(sub):x&&typeof x==='object'?Object.fromEntries(Object.entries(x).map(([k,y])=>[sub(k),sub(y)])):x;
+  const c=sub(JSON.parse(JSON.stringify({...sc,variants:null})));
+  c.story=v.story;c.pt={...c.pt,...v.pt};if(v.age)c.age=v.age;if(v.wt)c.wt=v.wt;c.cause=v.cause.slice();c.find={...v.find};c.base=sc;
+  const last=Object.keys(c.n).find(id=>c.n[id].pt&&c.n[id].pt.pulse===true);if(last)c.n[last].pt={...c.n[last].pt,...v.rosc};
+  return c;
+}
+SC.splice(1,0,PEA_SC);SC.push(TR_SC);
+for(const s of SC)Object.assign(s,SCX[s.id]||{});
+/* 選択画面に出す「波形」と分類（原因は出さない） */
+const RLAB={avf:['VF','arrest-s'],pvf:['多形性VT（Torsades）','arrest-s'],apea:['PEA','arrest-n'],atpx:['PEA（外傷）','arrest-n'],aasy:['心静止','arrest-n'],pasy:['心静止','arrest-n'],
+ abr:['徐脈','brady'],pbr:['徐脈','brady'],asvt:['狭いQRSの頻拍','tachy'],isvt:['狭いQRSの頻拍','tachy'],avtp:['幅広いQRSの頻拍（脈あり）','tachy'],aaf:['不規則な頻拍','tachy'],phyp:['洞性頻脈・ショック','tachy']};
+const RGRP=[['arrest-s','心停止：ショック適応'],['arrest-n','心停止：ショック非適応'],['brady','徐脈'],['tachy','頻拍・ショック']];
+for(const s of SC){const r=RLAB[s.id];if(r){s.rl=r[0];s.grp=r[1]}}
+/* ---------- 追加症例 ---------- */
+const NODE_END=(pt,say,hint)=>({pt,bp:1,say,hint,ok:{post:['end']},fine:['pulse','iv','bvm','us','abg','exam']});
+SC.push(
+{id:'asvts',t:'成人 安定した頻拍（SVT）',age:'adult',wt:55,sub:'突然の動悸の32歳女性',
+ story:'32歳女性。30分前から突然の動悸。意識ははっきりしていて、胸痛や息苦しさはありません。脈は触れます。',
+ pt:{rhythm:'svt',hr:182,pulse:true,spo2:98,sys:118,dia:72,capno:false},
+ find:{us:'過収縮。心嚢液なし。',abg:'pH 7.40、K 4.0、血糖 102。',exam:'冷汗なし、呼吸音清、四肢は温かい。'},
+ points:['安定した規則的な狭いQRS頻拍：迷走神経刺激（修正バルサルバ法）→アデノシン6 mg→12 mg（日本ではATP 10 mg→20 mgを使う）','アデノシンは肘より中枢の静脈から急速静注し、すぐ生食で後押し','投与時に数秒止まったような波形になることを、あらかじめ患者に伝えておく','不安定になったら同期下電気的除細動。洞調律に戻ったら12誘導でWPWなどを確認'],
+ n:{
+  s0:{bp:1,say:'HR 182の規則的な狭いQRS頻拍。血圧118/72、意識清明。',hint:'安定しています。まず迷走神経刺激（修正バルサルバ法）を。',ok:{vagal:['s1'],aden:['s2']},fine:['iv','pulse','bvm','us','abg','exam'],bad:{shock:'安定した頻拍です。まず迷走神経刺激・アデノシンを。',cpr:'脈拍があります。',amio:'規則的な狭いQRS頻拍では、まず迷走神経刺激・アデノシンです。',atro:'頻拍にアトロピンは不適切です。'}},
+  s1:{say:'修正バルサルバ法を試みたが変化なし。',hint:'アデノシン6 mgを急速静注し、生食で後押し。',ok:{aden:['s2']},fine:['iv','vagal','pulse'],bad:{shock:'安定しています。次はアデノシンです。',cpr:'脈拍があります。'}},
+  s2:{say:'アデノシン投与。一瞬止まったが、再びSVTに戻りました。',hint:'2回目は12 mg。',ok:{aden:['s3']},fine:['iv','pulse'],bad:{shock:'安定しています。アデノシン12 mgを。',cpr:'脈拍があります。'}},
+  s3:NODE_END({rhythm:'nsr',hr:88,sys:120,dia:74},'洞調律に復帰。HR 88。','12誘導でデルタ波などを確認し、再発時の対応を説明します。')
+ }},
+{id:'abrk',t:'成人 高K血症による徐脈',age:'adult',wt:60,sub:'脱力が続く74歳男性',
+ story:'74歳男性。慢性腎臓病で通院中。数時間前から手足に力が入らず、家族に連れられて来院。脈は触れます。',
+ pt:{rhythm:'idio',hr:38,pulse:true,spo2:95,sys:82,dia:46,capno:false,paceThr:150},cause:['k'],
+ find:{us:'左室の動きはやや弱い。心嚢液なし。',abg:'pH 7.22、HCO3 15、K 8.1 mEq/L、BUN 98、Cr 6.4、血糖 120。',exam:'意識はややぼんやり。浮腫あり。気管偏位なし、呼吸音の左右差なし。'},
+ points:['幅広いQRSの徐脈では高K血症を考え、すぐに血液ガスでKを確認','心電図変化のある高K血症ではCa製剤で心筋の膜を安定させる（効果は30〜60分ほど。心停止中の有効性ははっきりしていない）','Kを下げる治療（インスリン＋ブドウ糖、β刺激薬吸入、透析）を並行して行う','高K血症ではアトロピンやペーシングが効きにくいことがある'],
+ n:{
+  s0:{bp:1,say:'幅広いQRSの徐脈、HR 38。血圧82/46、ぼんやりしている。',hint:'徐脈の原因を探しましょう。血液ガスで電解質を。高K血症ならCa製剤。',ok:{ca:['s1']},fine:['atro','iv','abg','us','exam','bvm','pace','drip','pulse'],bad:{shock:'徐脈に電気ショックは不適切です。',cpr:'脈拍があります。',aden:'徐脈にアデノシンは禁忌です。',epi:'心停止用量のアドレナリン静注は不適切です。'}},
+  s1:NODE_END({rhythm:'junc',hr:58,sys:96,dia:54},'Ca製剤投与後、QRS幅が狭くなり心拍数58。血圧96/54。','Ca製剤は一時しのぎ。インスリン＋ブドウ糖、緊急透析の手配を。')
+ }},
+{id:'avf2',t:'成人 VF（ROSC後の再細動）',age:'adult',wt:80,sub:'マラソンのゴール直後に倒れた55歳男性',
+ story:'55歳男性。マラソン大会のゴール直後に倒れ、救護所でCPRを受けながら搬送。到着時、圧迫を中断してリズムを見ています。',
+ pt:{rhythm:'vfc',pulse:false,cpr:false,capno:false,spo2on:true},cause:['coronary'],
+ find:{us:'VFで心筋が細かく震えている。心嚢液なし。',abg:'pH 7.12、PaCO2 50、K 4.6、乳酸 9.8。',exam:'外傷なし。妻の話では、最近、坂道で胸が締めつけられると言っていた。'},
+ points:['ROSC直後は再びVFになりやすい。パッドは貼ったまま、モニターから目を離さない','再細動には、前回成功したエネルギー（または上げて）で除細動','ROSC後の再細動予防に、抗不整脈薬（アミオダロン・リドカイン）を考慮','運動中の心停止はACSや心筋症を考え、早めに12誘導'],
+ n:{
+  s0:{say:'モニターを確認してください。',hint:'VF。充電→通電。',ok:{shock:['s1','defib']},fine:['cpr','bvm','iv'],bad:{epi:'まず早期除細動です。',pulse:'VFで脈拍確認は不要です。'}},
+  s1:{pt:{cpr:false},say:'ショック実施。',hint:'すぐ圧迫再開。',ok:{cpr:['s2']},bad:{check:'ショック後は直ちに圧迫を再開します。',pulse:'ショック後は直ちに圧迫を再開します。'}},
+  s2:{pt:{cpr:true,capno:true,etco2:15,rr:10},say:'CPR中。',hint:'IV/IO確保と気道管理をしながら2分間のCPRを。',advance:'s3',fine:['iv','bvm','airway','cpr','us','abg','exam']},
+  s3:{pt:{cpr:false,rhythm:'nsr',hr:104,pulse:true,etco2:39},say:'2分経過。組織化された調律、EtCO2 39 mmHg。',hint:'脈拍確認を。',ok:{pulse:['s4']},bad:{shock:'組織化された調律です。',cpr:'まず脈拍確認を。'}},
+  s4:{pt:{sys:98,dia:60,spo2:92,rr:12},bp:1,say:'脈拍触知。ROSC。気道と換気を整えています。',hint:'ROSC直後です。換気・気道・ライン確保をしながらモニターを見守りましょう。',ok:{bvm:['s5'],airway:['s5'],iv:['s5'],abg:['s5'],us:['s5'],exam:['s5']},fine:['pulse'],bad:{cpr:'脈拍があります。',epi:'ROSC後のボーラス投与は不要です。'}},
+  s5:{pt:{rhythm:'vfc',pulse:false},say:'突然アラーム！ VFが再発しました。',hint:'再細動。すぐに除細動（前回成功したエネルギーか、それ以上）。',ok:{shock:['s6','defib']},fine:['cpr'],bad:{pulse:'VFで脈拍確認は不要です。',epi:'まず除細動です。'}},
+  s6:{pt:{cpr:false},say:'ショック実施。',hint:'すぐ圧迫再開。',ok:{cpr:['s7']},bad:{pulse:'ショック後は直ちに圧迫を再開します。'}},
+  s7:{pt:{cpr:true,etco2:20},say:'CPR中。',hint:'再細動の予防に抗不整脈薬（アミオダロン300 mgまたはリドカイン）を考慮。',advance:'s8',fine:['iv','bvm','airway','cpr','amio','lido','epi','us','abg','exam']},
+  s8:{pt:{cpr:false,rhythm:'nsr',hr:98,pulse:true,etco2:37},say:'2分経過。組織化された調律、EtCO2 37 mmHg。',hint:'脈拍確認を。',ok:{pulse:['s9']},bad:{shock:'組織化された調律です。',cpr:'まず脈拍確認を。'}},
+  s9:NODE_END({spo2:94,sys:102,dia:62,rr:12},'脈拍触知。再びROSCです。','12誘導（STEMIなら緊急CAG）とROSC後ケアへ。')
+ }},
+{id:'asep',t:'成人 敗血症性ショック',age:'adult',wt:65,sub:'発熱でぐったりした78歳女性',
+ story:'78歳女性。2日前から発熱と排尿時の痛み。今朝からぐったりして、家族に連れられて来院。手足は温かい。',
+ pt:{rhythm:'stach',hr:128,pulse:true,spo2:93,sys:76,dia:38,capno:false},
+ find:{us:'下大静脈は細く呼吸性変動が大きい。左室は過収縮。心嚢液なし。',abg:'pH 7.28、HCO3 16、乳酸 5.6、K 3.8、血糖 168。',exam:'体温39.2℃。右肋骨脊柱角に叩打痛。呼吸音の左右差なし。'},
+ points:['ショックの洞性頻脈は代償。電気ショック・アデノシン・抗不整脈薬は不要','敗血症性ショック：晶質液を急速投与し、反応を見ながら繰り返す','輸液をしても平均血圧65未満なら血管収縮薬（第一選択はノルアドレナリン）','血液培養をとり、1時間以内に抗菌薬'],
+ n:{
+  s0:{bp:1,say:'HR 128、P波のある規則的な頻拍。血圧76/38、体温39.2℃。',hint:'洞性頻脈はショックへの代償です。まずIV確保。',ok:{iv:['s1']},fine:['bvm','pulse','abg','us','exam'],bad:{shock:'洞性頻脈です。電気的除細動は適応外です。',aden:'洞性頻脈にアデノシンは無効です。',amio:'洞性頻脈に抗不整脈薬は使いません。原因の治療を。',fluid:'まず静脈路の確保を。'}},
+  s1:{say:'IV確保。次は？',hint:'晶質液を急速投与（成人では30 mL/kgを目安）。',ok:{fluid:['s2']},fine:['bvm','pulse','abg','us','exam'],bad:{shock:'洞性頻脈です。',aden:'洞性頻脈にアデノシンは無効です。',drip:'まず輸液負荷です。'}},
+  s2:{pt:{hr:118,sys:84,dia:44},bp:1,say:'輸液後も血圧84/44（平均血圧57）。',hint:'輸液を続けても平均血圧65未満なら、血管収縮薬（ノルアドレナリン）を開始。',ok:{drip:['s3']},fine:['fluid','bvm','pulse','abg','us','exam'],bad:{shock:'洞性頻脈です。',aden:'洞性頻脈にアデノシンは無効です。'}},
+  s3:NODE_END({hr:104,sys:102,dia:58},'血管収縮薬を開始。血圧102/58（平均血圧73）。','血液培養と抗菌薬、感染源の検索（尿・画像）へ。')
+ }},
+{id:'psvtu',t:'小児 不安定な頻拍（SVT）',age:'child',wt:18,sub:'動悸と腹痛でぐったりした5歳男児',
+ story:'5歳男児（18 kg）。半日前から動悸と腹痛を訴え、ぐったりしている。顔色が悪く、手足が冷たい。脈は触れます。',
+ pt:{rhythm:'svt',hr:230,pulse:true,spo2:95,sys:68,dia:40,capno:false},
+ find:{us:'左室の動きが低下。心嚢液なし。',abg:'pH 7.26、乳酸 4.2、K 4.1、血糖 90。',exam:'CRT 4秒、四肢冷感、肝臓を右肋骨下に3 cm触知。'},
+ points:['小児の不安定なSVT：同期下電気的除細動 0.5〜1 J/kg、効かなければ2 J/kg','静脈路がすでにあれば、アデノシン（0.1 mg/kg）を先に試してもよい','ショックの前に同期をONにし、R波にマーカーが出ているか確認（ショック後に同期がOFFに戻る機種もある）','洞調律に戻ったら12誘導でWPWを確認'],
+ n:{
+  s0:{bp:1,say:'HR 230の規則的な狭いQRS頻拍。血圧68/40、意識はもうろう。',hint:'不安定なSVT。同期ON、0.5〜1 J/kg（9〜18 J）で。',ok:{shock:['s1','sync']},fine:['iv','bvm','pulse','aden','us','exam'],bad:{cpr:'脈拍があります。',amio:'不安定なSVTではまず同期下電気的除細動です。',vagal:'不安定なので、迷走神経刺激で時間を使わず電気的除細動を。'}},
+  s1:{say:'同期下電気的除細動を実施。SVTが続いています。',hint:'2回目は2 J/kg（36 J前後）。同期がONか確認。',ok:{shock:['s2','sync']},fine:['iv','bvm','pulse','aden'],bad:{cpr:'脈拍があります。'}},
+  s2:NODE_END({rhythm:'nsr',hr:118,sys:88,dia:52,spo2:98},'洞調律に復帰。HR 118、血圧88/52。','12誘導でWPWを確認し、小児循環器へ。')
+ }}
+);
+/* 小児 PEA（原因ランダム） */
+const PPEA_V={
+ hypoxia:{cause:['hypoxia'],age:'child',wt:10,story:'1歳男児（10 kg）。ブドウを食べていてむせ込み、ぐったりして呼びかけに反応しなくなりました。',pt:{rhythm:'sbrad',hr:42},rosc:{rhythm:'stach',hr:138},fix:'airway',fixMsg:'異物の除去と気道確保・酸素化',fixHint:'身体診察で口の中と胸の動きを確認。異物を除去して気道確保を。',
+   find:{us:'心臓の動きは弱い。心嚢液なし。',abg:'pH 6.95、PaO2 30、PaCO2 88、K 5.1。',exam:'口の中にブドウの皮。換気しても胸がほとんど上がらない。'}},
+ hypovolemia:{cause:['hypovolemia'],age:'infant',wt:8,story:'生後8か月（8 kg）。3日前から嘔吐と下痢が続き、ぐったりして呼びかけに反応しなくなりました。',pt:{rhythm:'stach',hr:168},rosc:{rhythm:'stach',hr:150},fix:'fluid',fixMsg:'循環血液量減少への輸液ボーラス',fixHint:'エコーと身体診察で循環血液量を評価。脱水なら20 mL/kgの輸液を急速投与。',
+   find:{us:'下大静脈は虚脱し、心臓は小さく過収縮。心嚢液なし。',abg:'pH 7.05、HCO3 9、Na 128、K 3.4、血糖 48。',exam:'大泉門の陥凹、皮膚の張りの低下、口の中が乾いている。'}},
+ tension:{cause:['tension'],age:'child',wt:14,story:'3歳女児（14 kg）。肺炎で人工呼吸中、急にSpO2が下がり、脈が触れなくなりました。',pt:{rhythm:'stach',hr:150},rosc:{rhythm:'stach',hr:140},fix:'needle',fixMsg:'緊張性気胸の減圧',fixHint:'身体診察かエコーで胸を確認。緊張性気胸なら減圧を。',
+   find:{us:'左側でlung slidingなし。心嚢液なし。',abg:'pH 7.10、PaCO2 72、PaO2 40、K 4.5。',exam:'気管が右へ偏位し、左の呼吸音が消失。換気バッグが急に硬くなった。'}}
+};
+SC.push({id:'ppea',t:'小児 PEA（原因はランダム）',age:'child',wt:12,sub:'急に反応がなくなった子ども',story:'',
+ pt:{rhythm:'stach',hr:150,pulse:false,cpr:false,capno:false,spo2on:true},
+ points:['小児の心停止は呼吸原性が多い。換気と酸素化を最優先に','アドレナリン0.01 mg/kg（最大1 mg）をできるだけ早く、3〜5分毎','原因（低酸素・循環血液量減少・緊張性気胸など）をエコーと身体診察で探して治療','輸液ボーラスは20 mL/kgを急速に。投与ごとに再評価'],
+ variants:PPEA_V,n:PEA_NODES});
+Object.assign(RLAB,{asvts:['狭いQRSの頻拍','tachy'],abrk:['幅広いQRSの徐脈','brady'],avf2:['VF','arrest-s'],asep:['洞性頻脈・ショック','tachy'],psvtu:['狭いQRSの頻拍','tachy'],ppea:['PEA','arrest-n']});
+for(const s of SC){const r=RLAB[s.id];if(r){s.rl=r[0];s.grp=r[1]}}
+
+function findText(k){const sc=MC.sc,n=sc.n[MC.cur]||{};const f=(n.find&&n.find[k])||(sc.find&&sc.find[k]);if(f)return f;
+  const arrest=!pt.pulse;
+  if(k==='us')return arrest?'有効な壁運動なし。心嚢液なし、右室拡大なし。両側でlung slidingあり。':'心収縮は保たれている。心嚢液なし、右室拡大なし。';
+  if(k==='abg')return arrest?'pH 7.15、PaCO2 52、HCO3 17、K 4.3、乳酸 7.0、血糖 150。':'pH 7.36、PaCO2 40、K 4.1、乳酸 1.8、血糖 110。';
+  return '気管偏位なし、呼吸音の左右差なし、頸静脈怒張なし、明らかな外傷なし。'}
+function showFind(k){const t=findText(k);MC.found.add(k);fb('i','【'+EXAM[k]+'】'+t);const box=$('#mFind');box.hidden=false;MC.finds=[[EXAM[k],t]].concat(MC.finds.filter(x=>x[0]!==EXAM[k])).slice(0,3);box.innerHTML=MC.finds.map(x=>'<div><b>'+esc(x[0])+'</b>　'+esc(x[1])+'</div>').join('')}
+function chooseCause(c){if(!MC||MC.over||MC.inRosc||!HTN[c])return;const sc=MC.sc,ok=(sc.cause||[]).includes(c);
+  if(MC.causeTried.has(c)){fb('i','「'+HTN[c]+'」はすでに選んでいます。');return}MC.causeTried.add(c);
+  if(ok){MC.causeOK.add(c);fb('g','✓ 原因の推定：'+HTN[c]+'（所見と一致）');}
+  else if(!sc.cause||!sc.cause.length){fb('i','この症例では特定の可逆的原因は設定されていません。');}
+  else miss('原因の推定「'+HTN[c]+'」は所見と合いません。',2)}
+/* ROSC後ケア */
+const RQA=[
+ ['酸素化の目標は？',[['SpO2 92〜98%',1],['SpO2 100%を保つ',0],['SpO2 85〜88%',0]],'高濃度酸素の続けすぎも低酸素も避け、SpO2 92〜98%を目標にします。'],
+ ['血圧の目標は？',[['収縮期90 mmHg以上かつ平均血圧65 mmHg以上',1],['収縮期140 mmHg以上',0],['平均血圧50 mmHg以上で十分',0]],'低血圧を避けます（収縮期≥90、MAP≥65）。必要なら輸液と昇圧薬を使います。'],
+ ['換気の目標は？',[['PaCO2 35〜45 mmHg（正常範囲）',1],['過換気でPaCO2 25〜30 mmHg',0],['PaCO2 55〜60 mmHgまで許容',0]],'過換気は脳血流を減らします。正常なPaCO2を目標にします。'],
+ ['次に必ず行うことは？',[['12誘導心電図（STEMIなら緊急冠動脈造影）',1],['頭部CTだけ撮って経過観察',0],['ROSCしたので一般病棟へ',0]],'ROSC後はすぐ12誘導心電図をとり、STEMIや心原性が疑わしければ緊急CAGを検討します。'],
+ ['体温管理は？',[['32〜37.5℃で管理し、発熱を防ぐ',1],['積極的に温めて38℃台にする',0],['体温管理は不要',0]],'昏睡が続く場合は、32〜37.5℃の体温管理と発熱予防を行います。']];
+const RQP=[
+ ['酸素化の目標は？',[['SpO2 94〜99%',1],['SpO2 100%を保つ',0],['SpO2 85〜88%',0]],'小児では低酸素も高酸素も避け、SpO2 94〜99%を目標にします。'],
+ ['血圧の目標は？',[['年齢の5パーセンタイル以上（低血圧を避ける）',1],['成人と同じ収縮期90以上なら何歳でも十分',0],['血圧は気にせず心拍数だけ見る',0]],'年齢の5パーセンタイル未満の低血圧を避けます。輸液と血管作動薬を使います。'],
+ ['換気の目標は？',[['PaCO2 35〜45 mmHg（正常範囲）',1],['過換気でPaCO2 25〜30 mmHg',0],['PaCO2 60 mmHgまで許容',0]],'原因に応じて調整しつつ、基本は正常なPaCO2を目標にします。'],
+ ['あわせて確認することは？',[['血糖・電解質と原因検索',1],['確認は翌朝でよい',0],['胸部X線だけで十分',0]],'低血糖や電解質異常は予後を悪くします。原因検索も続けます。'],
+ ['体温管理は？',[['発熱を避け、32〜37.5℃で厳密に管理',1],['積極的に温めて38℃台にする',0],['体温管理は不要',0]],'小児でも発熱を避け、体温を持続的にモニターします。']];
+function needCauseQ(){return !!(MC.sc.cause&&MC.sc.cause.length&&!MC.causeOK.size)}
+function causeQ(){const right=MC.sc.cause[0],others=HT.map(x=>x[0]).filter(k=>!MC.sc.cause.includes(k)).sort(()=>Math.random()-.5).slice(0,3);
+  return ['この患者の原因として最も考えられるのは？',[[HTN[right],1,right]].concat(others.map(k=>[HTN[k],0,k])),'所見から考えると「'+MC.sc.cause.map(c=>HTN[c]).join('・')+'」です'+(MC.sc.causeNote?'（'+MC.sc.causeNote+'）':'')+'。',1]}
+function startRosc(){MC.inRosc=true;$('#mActs').hidden=true;$('#mCyc').hidden=true;MC.rq=0;MC.rok=0;MC.rset=[];
+  if(needCauseQ())MC.rset.push(causeQ());if(MC.hadArrest)MC.rset=MC.rset.concat(MC.sc.age==='adult'?RQA:RQP);
+  $('#mSay').textContent=MC.hadArrest?'ROSCしました。原因とROSC後ケアを確認します。':'安定しました。最後に原因を確認します。';renderRosc()}
+function renderRosc(){const b=$('#mRosc');b.hidden=false;const q=MC.rset[MC.rq];
+  const opts=q[1].map((o,i)=>[o,i]).sort(()=>Math.random()-.5);
+  b.innerHTML='<div class="cat">'+(q[3]?'原因の確認':'ROSC後ケア')+' '+(MC.rq+1)+' / '+MC.rset.length+'</div><b>'+esc(q[0])+'</b><div class="btns" style="margin-top:8px;flex-direction:column">'+opts.map(([o,i])=>'<button data-rq="'+i+'" style="text-align:left">'+esc(o[0])+'</button>').join('')+'</div>';b.scrollIntoView({block:'nearest'})}
+$('#mRosc')&&$('#mRosc').addEventListener('click',e=>{const bt=e.target.closest('[data-rq]');if(!bt||!MC||!MC.inRosc)return;const q=MC.rset[MC.rq],o=q[1][Number(bt.dataset.rq)];
+  if(q[3]){if(o[1]){MC.causeOK.add(o[2]);fb('g','✓ 原因：'+o[0])}else miss('原因「'+o[0]+'」は所見と合いません。'+q[2],5)}
+  else if(o[1]){MC.rok++;fb('g','✓ ROSC後ケア：'+o[0])}else miss('ROSC後ケア「'+o[0]+'」：'+q[2],3);
+  MC.rq++;if(MC.rq>=MC.rset.length){MC.inRosc=false;MC.roscDone=true;$('#mRosc').hidden=true;finish()}else renderRosc()});
+
+/* ---------- custom scenarios (editor + storage) ---------- */
+const ACTS_ALL=['us','abg','exam','needle','pericard','blood','lysis','qcpr','cpr','pulse','bvm','airway','iv','vagal','drip','post','epi','amio','lido','atro','aden','mg','ca','fluid','shock','pace','check'];
+const OKOPT=['us','abg','exam','needle','pericard','blood','lysis','qcpr','cpr','pulse','bvm','airway','iv','vagal','drip','post','epi','amio','lido','atro','aden','mg','ca','fluid','shock:defib','shock:sync','pace'];
+function actLabel(a){return a==='shock'?'電気ショック':a==='shock:defib'?'除細動（非同期）':a==='shock:sync'?'同期電気ショック':a==='pace'?'ペーシング（捕捉したら正解）':a==='check'?'2分経過':ACT[a]||DNAME[a]||a}
+const PTF=[['rhythm','リズム','sel'],['hr','HR','num',8,300],['pulse','脈拍','bool'],['cpr','CPR中','bool'],['spo2on','SpO2プローブ','bool'],['spo2','SpO2','num',0,100],['sys','収縮期血圧','num',0,300],['dia','拡張期血圧','num',0,200],['capno','カプノ','bool'],['etco2','EtCO2','num',0,99],['rr','RR','num',0,80],['paceThr','捕捉閾値mA','num',0,200],['airway','高度な気道確保','bool'],['poor','圧迫の質が低い','bool']];
+let CUST=[],custSrc='',dbNS=null,ED=null,delArm='';
+const sStr=(x,n)=>typeof x==='string'?x.replace(/[\u0000-\u0008\u000b-\u001f]/g,'').slice(0,n):'';
+const isNode=x=>typeof x==='string'&&/^s\d{1,3}$/.test(x);
+function sanPt(o){const r={};if(!o||typeof o!=='object')return r;for(const [k,,t,a,b] of PTF){if(!(k in o))continue;const v=o[k];if(t==='sel'){if(typeof v==='string'&&RH[v])r[k]=v}else if(t==='bool')r[k]=!!v;else{const x=Number(v);if(Number.isFinite(x))r[k]=clamp(Math.round(x),a,b)}}return r}
+function sanScen(o){
+  if(!o||typeof o!=='object'||!o.n||typeof o.n!=='object')return null;
+  const sc={id:typeof o.id==='string'&&/^c[a-z0-9]{4,20}$/.test(o.id)?o.id:newId(),custom:true,t:sStr(o.t,60)||'無題の症例',sub:sStr(o.sub,80),story:sStr(o.story,600),
+    age:AGEN[o.age]?o.age:'adult',wt:clamp(Number(o.wt)||70,1,150),pt:sanPt(o.pt),points:(Array.isArray(o.points)?o.points:[]).slice(0,12).map(x=>sStr(x,200)).filter(Boolean),n:{},
+    cause:(Array.isArray(o.cause)?o.cause:[]).filter(c=>typeof c==='string'&&HTN[c]).slice(0,4),causeNote:sStr(o.causeNote,120),find:{}};
+  if(o.find&&typeof o.find==='object')for(const k of ['us','abg','exam']){const t=sStr(o.find[k],300);if(t)sc.find[k]=t}
+  const ids=Object.keys(o.n).filter(isNode).slice(0,40);const ok=x=>x==='end'||ids.includes(x);
+  for(const id of ids){const q=o.n[id];if(!q||typeof q!=='object')continue;const n={say:sStr(q.say,300),hint:sStr(q.hint,300)};
+    const p=sanPt(q.pt);if(Object.keys(p).length)n.pt=p;if(q.bp)n.bp=1;
+    if(ok(q.advance)){n.advance=q.advance;if(Array.isArray(q.need)){const nd=q.need.slice(0,8).map(x=>Array.isArray(x)?x.filter(a=>ACTS_ALL.includes(a)).slice(0,8):(ACTS_ALL.includes(x)?x:null)).filter(x=>x&&(!Array.isArray(x)||x.length));if(nd.length)n.need=nd}n.needMsg=sStr(q.needMsg,120)}
+    if(q.ok&&typeof q.ok==='object'){const O={};for(const [a,v] of Object.entries(q.ok)){if(!ACTS_ALL.includes(a)||!Array.isArray(v)||!ok(v[0]))continue;const e=[v[0]];if(['defib','sync','cap'].includes(v[1]))e.push(v[1]);if(v[1]==='sync'&&Number(v[2])>0)e.push(clamp(Number(v[2]),1,360));O[a]=e}if(Object.keys(O).length)n.ok=O}
+    if(Array.isArray(q.fine))n.fine=q.fine.filter(a=>ACTS_ALL.includes(a)).slice(0,20);
+    if(q.bad&&typeof q.bad==='object'){const B={};for(const [a,m] of Object.entries(q.bad))if(ACTS_ALL.includes(a))B[a]=sStr(m,200)||'不適切な操作です。';if(Object.keys(B).length)n.bad=B}
+    sc.n[id]=n}
+  if(!Object.keys(sc.n).length)return null;
+  sc.start=isNode(o.start)&&sc.n[o.start]?o.start:Object.keys(sc.n)[0];
+  return sc;
+}
+function newId(){return 'c'+Date.now().toString(36)+Math.random().toString(36).slice(2,6)}
+function newScen(){return {id:newId(),custom:true,cause:[],causeNote:'',find:{},t:'',sub:'',story:'',age:'adult',wt:70,pt:{rhythm:'nsr',hr:80,pulse:true,cpr:false,spo2on:true,spo2:98,sys:120,dia:70,capno:false},points:[],steps:[{id:'s0',kind:'act',say:'',hint:'',pt:{},bp:false,ok:[{a:'pulse',next:'end',mn:''}],need:[],needAny:false,needMsg:'',adv:'end',fine:[],bad:[]}]}}
+function decomp(sc){
+  const ids=Object.keys(sc.n);
+  return {id:sc.custom?sc.id:newId(),custom:true,t:sc.t,sub:sc.sub||'',story:sc.story||'',age:sc.age,wt:sc.wt,pt:{...(sc.pt||{})},points:[...(sc.points||[])],cause:[...(sc.cause||[])],causeNote:sc.causeNote||'',find:{...(sc.find||{})},
+    steps:ids.map(id=>{const n=sc.n[id],need=(n.need||[]);const any=need.some(Array.isArray);
+      return {id,kind:n.advance?'cyc':'act',say:n.say||'',hint:n.hint||'',pt:{...(n.pt||{})},bp:!!n.bp,
+        ok:Object.entries(n.ok||{}).map(([a,v])=>({a:a==='shock'?(v[1]==='sync'?'shock:sync':'shock:defib'):a,next:v[0],mn:v[2]||''})),
+        need:any?need.flat():need.slice(),needAny:any,needMsg:n.needMsg||'',adv:n.advance||'end',fine:[...(n.fine||[])],bad:Object.entries(n.bad||{}).map(([a,m])=>({a,msg:m}))}})}
+}
+function dupScen(sc){const e=decomp(resolveVariant(sc));e.t=sc.t+'（改）';return e}
+function compile(E){
+  const n={};
+  for(const st of E.steps){const q={say:st.say,hint:st.hint};if(Object.keys(st.pt).length)q.pt={...st.pt};if(st.bp)q.bp=1;
+    if(st.kind==='cyc'){q.advance=st.adv;if(st.need.length)q.need=st.needAny?[st.need.slice()]:st.need.slice();q.needMsg=st.needMsg}
+    else{const O={};for(const r of st.ok){if(!r.a)continue;if(r.a==='shock:defib')O.shock=[r.next,'defib'];else if(r.a==='shock:sync')O.shock=r.mn?[r.next,'sync',Number(r.mn)]:[r.next,'sync'];else if(r.a==='pace')O.pace=[r.next,'cap'];else O[r.a]=[r.next]}q.ok=O}
+    if(st.fine.length)q.fine=st.fine.slice();
+    if(st.bad.length){q.bad={};for(const b of st.bad)if(b.a)q.bad[b.a]=b.msg||'この場面では不適切です。'}
+    n[st.id]=q}
+  return sanScen({id:E.id,t:E.t,sub:E.sub,story:E.story,age:E.age,wt:E.wt,pt:E.pt,points:E.points,cause:E.cause,causeNote:E.causeNote,find:E.find,n,start:E.steps[0]&&E.steps[0].id});
+}
+
+/* storage: shared db if available, else this device */
+function loadLocal(){try{const a=JSON.parse(localStorage.getItem('rmdScen')||'[]');return Array.isArray(a)?a.map(sanScen).filter(Boolean):[]}catch(e){return []}}
+function saveLocal(){try{localStorage.setItem('rmdScen',JSON.stringify(CUST))}catch(e){}}
+async function initStore(){
+  CUST=loadLocal();custSrc='（この端末に保存）';renderScenList();
+  try{if(window.claude&&window.claude.use)dbNS=await window.claude.use('db')}catch(e){dbNS=null}
+  if(!dbNS)return;
+  let got=false;const tm=setTimeout(()=>{if(!got){custSrc='（共有の保存先につながらないため、この端末に保存しています）';renderScenList()}},10000);
+  dbNS.collection('scen').onSnapshot(q=>{got=true;clearTimeout(tm);
+    const arr=[];for(const d of q.docs){const v=d.data();if(!v||typeof v.json!=='string')continue;try{const sc=sanScen(JSON.parse(v.json));if(sc){sc.id=d.id;arr.push(sc)}}catch(e){}}
+    CUST=arr;custSrc='（共有：この道場を開く全員が使えます）';renderScenList();renderInstScen()},
+   ()=>{clearTimeout(tm);dbNS=null;custSrc='（この端末に保存）';CUST=loadLocal();renderScenList()});
+}
+async function storeScen(sc){
+  if(dbNS){try{await dbNS.doc('scen/'+sc.id).set({title:sc.t,json:JSON.stringify(sc),updatedAt:Date.now()});return '共有の一覧に保存しました'}catch(e){if(e&&e.code==='invalid_argument'){}else return '保存に失敗しました（'+(e&&e.code||'error')+'）'}}
+  const i=CUST.findIndex(x=>x.id===sc.id);if(i>=0)CUST[i]=sc;else CUST.push(sc);saveLocal();renderScenList();return dbNS?'共有の一覧に保存する権限がないため、この端末に保存しました':'この端末に保存しました';
+}
+async function removeScen(id){
+  if(dbNS){try{await dbNS.doc('scen/'+id).delete();return}catch(e){}}
+  CUST=CUST.filter(x=>x.id!==id);saveLocal();renderScenList();
+}
+
+/* lists */
+function cardHtml(s,attr,ops,ov){const r=ST.s[s.id];return '<div class="cst"><button '+attr+' style="width:100%"><b><span class="tag'+(s.age!=='adult'?' p':'')+'">'+AGEN[s.age]+'</span>'+esc(s.custom?s.t:(s.rl||s.t))+'</b><span>'+esc(s.custom?(s.sub||''):s.sub+(s.variants?'（毎回ちがう原因）':''))+'</span>'+(r?'<span style="color:'+(r.best>=90?'var(--ok)':r.best>=70?'var(--co2)':'#ff8d8d')+'">最高 '+r.best+'点・'+r.n+'回</span>':'')+'</button>'+(ops?'<div class="ops'+(ov?' ov':'')+'">'+ops+'</div>':'')+'</div>'}
+function renderScenList(){
+  if(!$('#scenList'))return;
+  $('#scenList').innerHTML=RGRP.map(([g,l])=>{const it=SC.map((s,i)=>[s,i]).filter(([s])=>s.grp===g);return it.length?'<div class="cat" style="grid-column:1/-1;margin-top:6px">'+l+'</div>'+it.map(([s,i])=>cardHtml(s,'data-s="'+i+'"','<button data-dup="'+i+'" aria-label="複製して編集">複製</button>',1)).join(''):''}).join('');
+  $('#custSrc').textContent=custSrc;
+  $('#custList').innerHTML=CUST.length?CUST.map(s=>cardHtml(s,'data-c="'+esc(s.id)+'"','<button data-e="'+esc(s.id)+'">編集</button><button data-x="'+esc(s.id)+'">'+(delArm===s.id?'もう一度押すと削除':'削除')+'</button><button data-o="'+esc(s.id)+'">書き出し</button>')).join(''):'<p style="color:var(--mute);margin:0;font-size:14px">まだありません。「＋ 症例を作る」か、組み込み症例の「複製して編集」から作れます。</p>';
+}
+function custClick(e){
+  const g=(k)=>{const b=e.target.closest('[data-'+k+']');return b?CUST.find(x=>x.id===b.dataset[k]):null};
+  let s;
+  if((s=g('e'))){openEditor(decomp(s));return}
+  if((s=g('x'))){if(delArm===s.id){delArm='';removeScen(s.id)}else{delArm=s.id;renderScenList()}return}
+  if((s=g('o'))){const t=JSON.stringify(s);try{navigator.clipboard.writeText(t).catch(()=>{})}catch(er){}$('#impBox').hidden=false;$('#impTxt').value=t;$('#impMsg').hidden=false;$('#impMsg').textContent='コピーしました（他の人は「読み込み」に貼り付け）';return}
+  if((s=g('c'))){runScen(s)}
+}
+
+/* editor */
+function openEditor(E){ED=E;$('#mSel').hidden=true;$('#mRun').hidden=true;$('#mRes').hidden=true;$('#mEdit').hidden=false;renderEditor();$('#mEdit').scrollIntoView({block:'start'})}
+function selOpts(list,cur,lab,blank){return (blank!=null?'<option value="">'+blank+'</option>':'')+list.map(v=>'<option value="'+v+'"'+(v===cur?' selected':'')+'>'+esc(lab(v))+'</option>').join('')}
+function stepName(i){return 'ステップ '+(i+1)}
+function nextOpts(cur){return ED.steps.map((s,i)=>'<option value="'+s.id+'"'+(s.id===cur?' selected':'')+'>'+stepName(i)+'</option>').join('')+'<option value="end"'+(cur==='end'?' selected':'')+'>終了（結果へ）</option>'}
+function ptFields(p,scope,init){
+  return '<div class="ptg">'+PTF.map(([k,l,t,a,b])=>{const v=p[k];const da='data-pt="'+scope+'" data-k="'+k+'"';
+    if(t==='sel')return '<div><label>'+l+'</label><select '+da+'>'+(init?'':'<option value="">変化なし</option>')+Object.keys(RH).map(r=>'<option value="'+r+'"'+(r===v?' selected':'')+'>'+RH[r].n+'</option>').join('')+'</select></div>';
+    if(t==='bool')return '<div><label>'+l+'</label><select '+da+'>'+(init?'':'<option value=""'+(v==null?' selected':'')+'>変化なし</option>')+'<option value="1"'+(v===true?' selected':'')+'>あり</option><option value="0"'+(v===false?' selected':'')+'>なし</option></select></div>';
+    return '<div><label>'+l+'</label><input type="number" '+da+' min="'+a+'" max="'+b+'" value="'+(v==null?'':v)+'" placeholder="'+(init?'':'変化なし')+'"></div>'}).join('')+'</div>';
+}
+function chips(sel,attr){return '<div class="chips">'+ACTS_ALL.filter(a=>a!=='check').map(a=>'<button type="button" '+attr+' data-a="'+a+'" class="'+(sel.includes(a)?'on':'')+'">'+esc(actLabel(a))+'</button>').join('')+'</div>'}
+function renderEditor(){
+  const E=ED;let h='<div class="ed"><h3>症例エディタ</h3>';
+  h+='<label>タイトル</label><input type="text" data-f="t" maxlength="60" value="'+esc(E.t)+'" placeholder="例：成人 VF（研修医向け）">';
+  h+='<div class="g3"><div><label>対象</label><select data-f="age">'+selOpts(['adult','child','infant'],E.age,v=>AGEN[v])+'</select></div><div><label>体重 kg</label><input type="number" data-f="wt" min="1" max="150" value="'+E.wt+'"></div><div><label>短い説明</label><input type="text" data-f="sub" maxlength="80" value="'+esc(E.sub)+'"></div></div>';
+  h+='<label>導入文（症例の説明）</label><textarea data-f="story" maxlength="600">'+esc(E.story)+'</textarea>';
+  h+='<label>振り返りのポイント（1行に1つ）</label><textarea data-f="points">'+esc(E.points.join('\n'))+'</textarea>';
+  h+='<div class="cat" style="margin-top:12px">可逆的な原因（H&amp;T、正解になるもの）</div><div class="chips">'+HT.map(([k,l])=>'<button type="button" data-cause="'+k+'" class="'+(E.cause.includes(k)?'on':'')+'">'+l+'</button>').join('')+'</div>';
+  h+='<label>原因の補足（振り返りに表示）</label><input type="text" data-f="causeNote" maxlength="120" value="'+esc(E.causeNote)+'">';
+  h+=['us','abg','exam'].map(k=>'<label>所見：'+EXAM[k]+'（空欄なら標準の所見）</label><textarea data-find="'+k+'" maxlength="300">'+esc(E.find[k]||'')+'</textarea>').join('');
+  h+='<div class="cat" style="margin-top:12px">開始時のモニター</div>'+ptFields(E.pt,'init',true);
+  E.steps.forEach((st,i)=>{
+    h+='<div class="stp" data-i="'+i+'"><div class="row" style="justify-content:space-between"><h4>'+stepName(i)+'</h4><div class="row"><button class="sm" data-mv="-1" aria-label="上へ">↑</button><button class="sm" data-mv="1" aria-label="下へ">↓</button><button class="sm" data-del aria-label="削除">×</button></div></div>';
+    h+='<label>種類</label><select data-s="kind"><option value="act"'+(st.kind==='act'?' selected':'')+'>正解の操作を待つ</option><option value="cyc"'+(st.kind==='cyc'?' selected':'')+'>CPR 2分サイクル（「2分後へ」で進む）</option></select>';
+    h+='<label>表示するメッセージ</label><textarea data-s="say" maxlength="300">'+esc(st.say)+'</textarea>';
+    h+='<label>ヒント</label><input type="text" data-s="hint" maxlength="300" value="'+esc(st.hint)+'">';
+    h+='<details'+(Object.keys(st.pt).length?' open':'')+'><summary style="margin-top:8px;cursor:pointer">このステップでのモニター変化</summary>'+ptFields(st.pt,st.id,false)+'<label class="row" style="gap:8px"><input type="checkbox" data-s="bp"'+(st.bp?' checked':'')+'> 開始時にNIBPを測定する</label></details>';
+    if(st.kind==='act'){
+      h+='<div class="cat">正解の操作 → 次のステップ</div>';
+      st.ok.forEach((r,j)=>{h+='<div class="okr" data-j="'+j+'"><select data-ok="a">'+selOpts(OKOPT,r.a,actLabel,'操作を選ぶ')+'</select><span class="arw">→</span><select data-ok="next">'+nextOpts(r.next)+'</select><button class="sm" data-okdel aria-label="削除">×</button>'+(r.a==='shock:sync'?'<input class="mn" type="number" data-ok="mn" min="0" max="360" value="'+esc(r.mn)+'" placeholder="成人の最低エネルギー J（空欄なら50 J）">':'')+'</div>'});
+      h+='<button data-okadd>＋ 正解の操作を追加</button>';
+    }else{
+      h+='<div class="cat">2分の間に必須の操作</div>'+chips(st.need,'data-need');
+      h+='<label class="row" style="gap:8px"><input type="checkbox" data-s="needAny"'+(st.needAny?' checked':'')+'> どれか1つでよい（例：アミオダロンかリドカイン）</label>';
+      h+='<label>未実施のときの指摘</label><input type="text" data-s="needMsg" maxlength="120" value="'+esc(st.needMsg)+'">';
+      h+='<label>2分後の行き先</label><select data-s="adv">'+nextOpts(st.adv)+'</select>';
+    }
+    h+='<div class="cat">許容する操作（減点なし）</div>'+chips(st.fine,'data-fine');
+    h+='<div class="cat">誤りとする操作と指摘</div>';
+    st.bad.forEach((b,j)=>{h+='<div class="okr" data-j="'+j+'"><select data-bad="a">'+selOpts(ACTS_ALL,b.a,actLabel,'操作を選ぶ')+'</select><span class="arw"></span><input type="text" data-bad="msg" maxlength="200" value="'+esc(b.msg)+'" placeholder="指摘する文"><button class="sm" data-baddel aria-label="削除">×</button></div>'});
+    h+='<button data-badadd>＋ 誤りを追加</button><p style="font-size:13px;color:var(--mute);margin:6px 0 0">どこにも入れていない操作は「優先度が低い」として小さく減点されます。</p></div>';
+  });
+  h+='<button style="margin-top:12px" data-stepadd>＋ ステップを追加</button>';
+  h+='<div class="edbar"><button class="go" data-save>保存</button><button data-test>テストプレイ</button><button data-close>閉じる</button><span class="pill" id="edMsg" hidden></span></div></div>';
+  $('#mEdit').innerHTML=h;
+}
+function edMsg(t){const m=$('#edMsg');if(m){m.hidden=false;m.textContent=t}}
+function stepOf(el){const c=el.closest('.stp');return c?ED.steps[Number(c.dataset.i)]:null}
+function edInput(e){
+  const el=e.target,E=ED;if(!E)return;
+  if(el.dataset.find){const t=el.value.trim();if(t)E.find[el.dataset.find]=t;else delete E.find[el.dataset.find];return}
+  if(el.dataset.f){const k=el.dataset.f;if(k==='wt')E.wt=clamp(Number(el.value)||1,1,150);else if(k==='points')E.points=el.value.split('\n').map(x=>x.trim()).filter(Boolean);else E[k]=el.value;return}
+  if(el.dataset.pt){const p=el.dataset.pt==='init'?E.pt:(stepOf(el)||{}).pt;if(!p)return;const k=el.dataset.k,f=PTF.find(x=>x[0]===k);
+    if(el.value===''){delete p[k];return}
+    p[k]=f[2]==='bool'?el.value==='1':f[2]==='num'?clamp(Number(el.value),f[3],f[4]):el.value;return}
+  const st=stepOf(el);if(!st)return;
+  if(el.dataset.s){const k=el.dataset.s;if(el.type==='checkbox')st[k]=el.checked;else st[k]=el.value;if(k==='kind')renderEditor();return}
+  const row=el.closest('.okr');
+  if(el.dataset.ok&&row){const r=st.ok[Number(row.dataset.j)];r[el.dataset.ok]=el.value;if(el.dataset.ok==='a'&&e.type==='change')renderEditor();return}
+  if(el.dataset.bad&&row){st.bad[Number(row.dataset.j)][el.dataset.bad]=el.value;return}
+}
+function edClick(e){
+  const b=e.target.closest('button');if(!b||!ED)return;const st=stepOf(b),E=ED;
+  if(b.dataset.cause){const c=b.dataset.cause,i=E.cause.indexOf(c);if(i>=0)E.cause.splice(i,1);else E.cause.push(c);b.classList.toggle('on',i<0);return}
+  if(b.hasAttribute('data-need')||b.hasAttribute('data-fine')){const arr=b.hasAttribute('data-need')?st.need:st.fine,a=b.dataset.a,i=arr.indexOf(a);if(i>=0)arr.splice(i,1);else arr.push(a);b.classList.toggle('on',i<0);return}
+  if(b.hasAttribute('data-okadd')){st.ok.push({a:'',next:'end',mn:''});renderEditor();return}
+  if(b.hasAttribute('data-okdel')){st.ok.splice(Number(b.closest('.okr').dataset.j),1);renderEditor();return}
+  if(b.hasAttribute('data-badadd')){st.bad.push({a:'',msg:''});renderEditor();return}
+  if(b.hasAttribute('data-baddel')){st.bad.splice(Number(b.closest('.okr').dataset.j),1);renderEditor();return}
+  if(b.hasAttribute('data-stepadd')){if(E.steps.length>=40){edMsg('ステップは40個までです');return}let k=0;while(E.steps.some(s=>s.id==='s'+k))k++;const prev=E.steps[E.steps.length-1];const ns={id:'s'+k,kind:'act',say:'',hint:'',pt:{},bp:false,ok:[{a:'',next:'end',mn:''}],need:[],needAny:false,needMsg:'',adv:'end',fine:[],bad:[]};
+    if(prev){for(const r of prev.ok)if(r.next==='end')r.next=ns.id;if(prev.kind==='cyc'&&prev.adv==='end')prev.adv=ns.id}E.steps.push(ns);renderEditor();return}
+  if(b.hasAttribute('data-del')){if(E.steps.length<=1){edMsg('ステップは1つ以上必要です');return}const id=st.id;E.steps=E.steps.filter(s=>s!==st);for(const s of E.steps){for(const r of s.ok)if(r.next===id)r.next='end';if(s.adv===id)s.adv='end'}renderEditor();return}
+  if(b.dataset.mv){const i=E.steps.indexOf(st),j=i+Number(b.dataset.mv);if(j<0||j>=E.steps.length)return;[E.steps[i],E.steps[j]]=[E.steps[j],E.steps[i]];renderEditor();return}
+  if(b.hasAttribute('data-save')){const sc=compile(E);if(!sc){edMsg('内容が足りません');return}const warn=checkScen(E);storeScen(sc).then(m=>edMsg(m+(warn?' ／ '+warn:'')));return}
+  if(b.hasAttribute('data-test')){const sc=compile(E);if(!sc){edMsg('内容が足りません');return}sc.testing=true;$('#mEdit').hidden=true;runScen(sc);return}
+  if(b.hasAttribute('data-close')){ED=null;startMega();return}
+}
+function checkScen(E){const w=[];E.steps.forEach((s,i)=>{if(s.kind==='act'&&!s.ok.some(r=>r.a))w.push(stepName(i)+'に正解の操作がありません')});if(!E.t)w.push('タイトルが空です');return w.slice(0,2).join('、')}
+
+/* instructor: run a scenario step by step */
+let IS={i:-1,id:''};
+function allScen(){return SC.map((s,i)=>({key:'b'+i,s})).concat(CUST.map(s=>({key:'c'+s.id,s})))}
+function renderInstScen(){
+  const w=$('#instScenWrap');if(!w||role!=='inst')return;const all=allScen();const cur=all.find(x=>x.key===IS.id);
+  let h='<div class="card"><h3>シナリオで進行</h3><select id="isSel" aria-label="シナリオ"><option value="">手動で操作する</option>'+all.map(x=>'<option value="'+esc(x.key)+'"'+(x.key===IS.id?' selected':'')+'>'+esc(x.s.t)+(x.s.custom?'（自作）':'')+'</option>').join('')+'</select>';
+  if(cur){const sc=IS.sc||cur.s,ids=Object.keys(sc.n);h+=(sc.base?'<p style="margin:8px 0 0">今回の原因：<b>'+esc((sc.cause||[]).map(c=>HTN[c]).join('・'))+'</b>（受講者には見せないでください）</p>':'')+'<p style="color:var(--mute);font-size:14px;margin:8px 0">'+esc(sc.story)+'</p><div class="istep">'+ids.map((id,i)=>{const n=sc.n[id];const exp=n.advance?'2分サイクル'+(n.need?'（必須：'+n.need.flat().map(actLabel).join('・')+'）':''):Object.keys(n.ok||{}).map(a=>actLabel(a)).join('／');return '<button data-is="'+i+'" class="'+(i===IS.i?'on':'')+'"><b>'+(i+1)+'.</b> '+esc(n.say)+'<br><small style="color:var(--mute)">期待：'+esc(exp||'—')+'</small></button>'}).join('')+'</div>'}
+  w.innerHTML=h+'</div>';
+}
+function applyInstStep(i){
+  const x=allScen().find(y=>y.key===IS.id);if(!x)return;const sc=IS.sc||x.s,ids=Object.keys(sc.n);
+  let p={...BASE,age:sc.age,wt:sc.wt,...(sc.pt||{})};for(let k=0;k<=i;k++)p={...p,...(sc.n[ids[k]].pt||{})};
+  const bp=!!sc.n[ids[i]].bp;delete p.v;p.nibpSeq=pt.nibpSeq+(bp?1:0);setPt(p);syncSliders();renderDrugs();IS.i=i;renderInstScen();logI('i','シナリオ '+(i+1)+': '+sc.n[ids[i]].say);
+}
+$('#instScenWrap').addEventListener('change',e=>{if(e.target.id==='isSel'){IS={id:e.target.value,i:-1,sc:null};const x=allScen().find(y=>y.key===IS.id);if(x&&x.s.variants)IS.sc=resolveVariant(x.s);renderInstScen();if(IS.id)applyInstStep(0)}});
+$('#instScenWrap').addEventListener('click',e=>{const b=e.target.closest('[data-is]');if(b)applyInstStep(Number(b.dataset.is))});
+$('#mEdit').addEventListener('input',edInput);$('#mEdit').addEventListener('change',edInput);$('#mEdit').addEventListener('click',edClick);
+initStore();
+
+/* ---------- 成績の保存（本人だけが見られる） ---------- */
+
+const TAGS=[[/J\/kg|Jは低|二相性|エネルギー/,'ショックのエネルギー'],[/同期/,'同期の使い方'],[/用量/,'薬剤の用量'],[/ショック後/,'ショック後すぐの圧迫再開'],[/アドレナリン/,'アドレナリンのタイミング'],[/アミオダロン|抗不整脈|リドカイン/,'抗不整脈薬'],[/中断/,'圧迫の中断'],[/ROSC後ケア/,'ROSC後ケア'],[/原因|H&T/,'原因検索（H&T）'],[/脈拍/,'脈拍確認'],[/換気|酸素化/,'換気・酸素化'],[/ペーシング|ペーサー/,'ペーシング']];
+function tagOf(t){for(const [re,l] of TAGS)if(re.test(t))return l;return 'その他の判断'}
+function sanST(o){const r={s:{},err:{}};if(!o||typeof o!=='object')return r;
+  if(o.s&&typeof o.s==='object')for(const [k,v] of Object.entries(o.s).slice(0,200)){if(!v||typeof v!=='object')continue;r.s[sStr(k,40)]={best:clamp(Number(v.best)||0,0,100),last:clamp(Number(v.last)||0,0,100),n:clamp(Number(v.n)||0,0,1e5)}}
+  if(o.err&&typeof o.err==='object')for(const [k,v] of Object.entries(o.err).slice(0,40))r.err[sStr(k,40)]=clamp(Number(v)||0,0,1e6);return r}
+async function initStats(){
+  try{ST=sanST(JSON.parse(localStorage.getItem('rmdStats')||'null'))}catch(e){}
+  renderStats();
+  try{const u=window.claude&&window.claude.use?await window.claude.use('user'):null;const d=window.claude&&window.claude.use?await window.claude.use('db'):null;
+    const id=u&&u.id?await u.id():null;if(!d||!id)return;stRef=d.doc('data/users/'+id+'/stats');
+    const g=await stRef.get();if(g.exists){const v=g.data();if(v&&typeof v.json==='string'){try{const rem=sanST(JSON.parse(v.json));mergeST(rem);renderStats();saveStats()}catch(e){}}}
+  }catch(e){stRef=null}
+}
+function mergeST(o){for(const [k,v] of Object.entries(o.s)){const c=ST.s[k];ST.s[k]=c?{best:Math.max(c.best,v.best),last:c.n>=v.n?c.last:v.last,n:Math.max(c.n,v.n)}:v}for(const [k,v] of Object.entries(o.err))ST.err[k]=Math.max(ST.err[k]||0,v)}
+let stSaving=false,stAgain=false;
+async function saveStats(){try{localStorage.setItem('rmdStats',JSON.stringify(ST))}catch(e){}if(!stRef)return;if(stSaving){stAgain=true;return}stSaving=true;try{await stRef.set({json:JSON.stringify(ST),updatedAt:Date.now()})}catch(e){}stSaving=false;if(stAgain){stAgain=false;saveStats()}}
+function recordResult(){
+  const key=(MC.sc.base||MC.sc).id;if(!key)return;const s=Math.max(0,MC.score),c=ST.s[key]||{best:0,last:0,n:0};
+  ST.s[key]={best:Math.max(c.best,s),last:s,n:c.n+1};
+  for(const l of MC.log)if(l.cls==='x'){const t=tagOf(l.txt);ST.err[t]=(ST.err[t]||0)+1}
+  saveStats();renderStats();
+}
+function scenStat(sc){return ST.s[sc.id]}
+function renderStats(){
+  const b=$('#statBox');if(!b)return;const errs=Object.entries(ST.err).sort((a,b)=>b[1]-a[1]).slice(0,3);const played=Object.keys(ST.s).length;
+  b.innerHTML=played?'<div class="row" style="justify-content:space-between;align-items:flex-start"><div><b>苦手な項目</b>'+(errs.length?'<ol style="margin:4px 0 0;padding-left:1.3em">'+errs.map(([k,v])=>'<li>'+esc(k)+' <span style="color:var(--mute)">'+v+'回</span></li>').join('')+'</ol>':'<p style="margin:4px 0 0;color:var(--mute)">まだミスの記録はありません。</p>')+'</div><div class="row"><button class="go" id="weakGo">苦手な症例から出題</button><button id="stReset">'+(stArm?'もう一度押すと消去':'記録を消す')+'</button></div></div><p style="font-size:13px;color:var(--mute);margin:6px 0 0">遊んだ症例 '+played+' / '+SC.length+'。記録は本人だけが見られます。</p>'
+   :'<p style="margin:0;color:var(--mute);font-size:14px">症例を遊ぶと、ここに苦手な項目が出ます。</p>';
+  renderScenList();
+}
+let stArm=false;
+function pickWeak(){const un=SC.filter(s=>!ST.s[s.id]);if(un.length)return un[Math.floor(Math.random()*un.length)];return SC.slice().sort((a,b)=>(ST.s[a.id].best-ST.s[b.id].best)||(ST.s[a.id].last-ST.s[b.id].last))[0]}
+$('#statBox').addEventListener('click',e=>{if(e.target.id==='weakGo'){runScen(pickWeak());return}if(e.target.id==='stReset'){if(stArm){stArm=false;ST={s:{},err:{}};saveStats()}else stArm=true;renderStats()}});
+initStats();
+
+/* ---------- 勉強モード ---------- */
+const DEX={
+ nsr:['P波がQRSの前に1つずつあり、PR間隔は0.12〜0.20秒で一定。心拍数60〜100。','基準の波形。ほかの波形と見比べるときの出発点にします。'],
+ stach:['洞調律の形のまま心拍数が100を超える。P波はQRSの前にある。','発熱・脱水・出血・疼痛・低酸素などへの反応。原因を治療します。電気ショックやアデノシンの適応ではありません。'],
+ sbrad:['洞調律の形のまま心拍数が60未満。','症状や循環不全がなければ経過観察。あればアトロピン1 mg（小児は0.02 mg/kg）、無効なら経皮ペーシングや血管作動薬。小児ではまず低酸素を疑い、換気を優先します。'],
+ avb1:['PR間隔が0.20秒を超えて延長しているが一定。QRSの脱落はない。','多くは経過観察。薬剤（β遮断薬など）の影響を確認します。'],
+ wenck:['PR間隔がだんだん延びていき、P波のあとのQRSが1つ抜ける。これを繰り返す。','房室結節のレベルのブロックで、多くは良性。症状があればアトロピンが効きやすい。'],
+ mob2:['PR間隔は一定のまま、突然QRSが抜ける。','His束より下のブロックで、完全房室ブロックに進みやすい。症状があればペーシングの準備を。'],
+ chb:['P波とQRSがそれぞれ独立したリズムで出ている（房室解離）。補充調律は遅く、幅広いことが多い。','アトロピンは効きにくい。経皮ペーシング、または血管作動薬の持続投与。経静脈ペーシングを手配します。'],
+ junc:['P波がない（または逆向き）。狭いQRSが40〜60/分で規則的に出る。','洞結節が働いていないときの補充調律。原因（薬剤・虚血・高K血症など）を探します。'],
+ idio:['P波がなく、幅広いQRSが20〜40/分でゆっくり出る。','脈が触れなければPEA。脈があっても高K血症や虚血を考えます。'],
+ af:['RR間隔がまったく不規則。P波がなく、基線が細かく揺れている。','不安定なら同期下電気的除細動（2025年版：200 J以上、または機種推奨）。安定ならレートコントロールと抗凝固。アデノシンは無効です。'],
+ afl:['II誘導で鋸の歯のような規則的なF波（約300/分）。2:1伝導なら心室は150前後。','不安定なら同期下電気的除細動。心拍数150前後の規則的な狭いQRS頻拍を見たら、粗動を疑います。'],
+ svt:['規則的な狭いQRS頻拍。P波は見えないことが多い。成人で150以上、小児で180以上、乳児で220以上が目安。','安定：迷走神経刺激→アデノシン（成人6→12 mg、小児0.1→0.2 mg/kg）。不安定：同期下電気的除細動（小児0.5〜1→2 J/kg）。'],
+ vt:['規則的な幅広いQRS頻拍。P波は見えない。','脈なし：除細動。脈ありで不安定：同期下電気的除細動。安定：抗不整脈薬（アミオダロン150 mg/10分など）と専門医への相談。'],
+ tdp:['QRSの向きと振幅が、軸のまわりでねじれるように変わる多形性VT。','QT延長が背景にある。脈がなければ非同期の除細動。硫酸Mg（成人1〜2 g、小児25〜50 mg/kg）。QTを延ばす薬剤を中止します。'],
+ vfc:['不規則で振幅の大きい波。QRSもT波も区別できない。','直ちに除細動（成人二相性120〜200 J、小児2→4 J/kg）。ショック後はすぐに圧迫を再開します。'],
+ vff:['振幅の小さい不規則な波。心静止と見間違えやすい。','ショック適応。平坦に見えたら感度を上げ、別の誘導でも確認します。'],
+ asys:['ほぼ平坦な線。','ショック非適応。リード外れ・感度・誘導を確認（フラットラインプロトコル）したうえで、圧迫とアドレナリンを。可逆的な原因を探します。']
+};
+let SQ={score:0,n:0,cur:null,done:false},sTab='dex';
+function studyShow(k){const r=RH[k];setPt({...BASE,rhythm:k,hr:r.hr||80,pulse:!r.c,cpr:false,spo2on:true,capno:true,quiet:true,nibpSeq:pt.nibpSeq},false);resetGen()}
+function renderDex(){
+  $('#dexList').innerHTML=RGROUP.map(([g,ks])=>'<div class="cat">'+g+'</div><div class="btns">'+ks.map(k=>'<button data-dex="'+k+'" class="'+(pt.rhythm===k&&sTab==='dex'?'on':'')+'">'+RH[k].n+'</button>').join('')+'</div>').join('');
+}
+function showDex(k){studyShow(k);const d=DEX[k];$('#dexInfo').hidden=false;$('#dexInfo').innerHTML='<h3 style="margin:0 0 6px">'+esc(RH[k].n)+'</h3><p style="margin:0 0 6px"><b>見え方</b>　'+esc(d[0])+'</p><p style="margin:0"><b>対応</b>　'+esc(d[1])+'</p>';renderDex()}
+const QPOOL=Object.keys(DEX);
+const QSIM={vfc:['vff','tdp','afl'],vff:['asys','vfc','af'],asys:['vff','idio','junc'],tdp:['vfc','vt','afl'],vt:['svt','tdp','idio'],svt:['stach','afl','af'],afl:['svt','af','stach'],af:['afl','stach','svt'],stach:['svt','afl','nsr'],sbrad:['junc','avb1','chb'],avb1:['nsr','wenck','sbrad'],wenck:['mob2','avb1','chb'],mob2:['wenck','chb','avb1'],chb:['mob2','idio','wenck'],junc:['sbrad','idio','chb'],idio:['chb','junc','vt'],nsr:['avb1','stach','sbrad']};
+function nextQ(){const k=QPOOL[Math.floor(Math.random()*QPOOL.length)];SQ.cur=k;SQ.done=false;studyShow(k);
+  const opts=[k].concat(QSIM[k]).sort(()=>Math.random()-.5);
+  $('#qOpts').innerHTML=opts.map(o=>'<button data-q="'+o+'">'+RH[o].n+'</button>').join('');$('#qExp').hidden=true;$('#qNext').hidden=true;
+  $('#qHead').textContent='この波形は？　'+SQ.score+' / '+SQ.n+' 正解'}
+function ansQ(o){if(SQ.done)return;SQ.done=true;SQ.n++;const ok=o===SQ.cur;if(ok)SQ.score++;
+  document.querySelectorAll('#qOpts button').forEach(b=>{b.disabled=true;if(b.dataset.q===SQ.cur)b.classList.add('on');else if(b.dataset.q===o)b.style.background='#5d1212'});
+  const d=DEX[SQ.cur];$('#qExp').hidden=false;$('#qExp').innerHTML='<b style="color:'+(ok?'var(--ok)':'#ff8d8d')+'">'+(ok?'正解':'不正解')+'：'+esc(RH[SQ.cur].n)+'</b><br>'+esc(d[0])+'<br><span style="color:var(--mute)">'+esc(d[1])+'</span>';
+  $('#qNext').hidden=false;$('#qHead').textContent='この波形は？　'+SQ.score+' / '+SQ.n+' 正解'}
+function setSTab(t){sTab=t;document.querySelectorAll('#sTabs [data-st]').forEach(b=>{const on=b.dataset.st===t;b.classList.toggle('on',on);b.setAttribute('aria-selected',on)});
+  $('#sDex').hidden=t!=='dex';$('#sQuiz').hidden=t!=='quiz';$('#sGuide').hidden=t!=='guide';
+  if(t==='dex'){showDex(pt.rhythm&&DEX[pt.rhythm]?pt.rhythm:'nsr')}if(t==='quiz')nextQ();if(t==='guide'){setPt({...BASE,off:true},false)}}
+let studyBuilt=false;
+function startStudy(){role='solo';show('study');pt={...BASE,quiet:true};nibp=null;resetGen();dev.pace=false;dev.sync=false;disarm(true);
+  if(!studyBuilt){studyBuilt=true;
+    $('#sTabs').addEventListener('click',e=>{const b=e.target.closest('[data-st]');if(b)setSTab(b.dataset.st)});
+    $('#dexList').addEventListener('click',e=>{const b=e.target.closest('[data-dex]');if(b)showDex(b.dataset.dex)});
+    $('#qOpts').addEventListener('click',e=>{const b=e.target.closest('[data-q]');if(b)ansQ(b.dataset.q)});
+    $('#qNext').addEventListener('click',nextQ);
+    $('#gGo').addEventListener('click',()=>{guideNext=true;location.hash='megacode'});
+  }
+  setSTab(sTab);updNums();
+}
+let guideNext=false;
+
+{const a=SC.filter(x=>x.age==='adult').length;$('#scCount').textContent='成人'+a+'例・小児'+(SC.length-a)+'例（PEAと外傷は毎回ちがう原因）';}
+route();
+requestAnimationFrame(frame);
+/* ---------- 医療機器道場：通しシナリオ用の中継 ---------- */
+if(window.parent!==window){
+  const post=(type,x)=>{try{window.parent.postMessage(Object.assign({dojo:'defib',type},x||{}),'*')}catch(e){}};
+  const _fin=finish;
+  finish=function(){_fin();try{post('megaEnd',{score:Math.max(0,MC.score),rosc:!!(MC.roscDone||MC.inRosc),rok:MC.rok||0,shocks:MC.shocks||0,ccf:ccf(),miss:MC.log.filter(l=>l.cls==='x').map(l=>l.txt).slice(0,12)})}catch(e){}};
+  window.addEventListener('message',e=>{if(e.source!==window.parent)return;const m=e.data||{};if(m.dojo!=='to-defib')return;
+    if(m.cmd==='mega'){if(location.hash!=='#megacode')location.hash='megacode';const sc=m.sc||SC.find(x=>x.id===m.id);setTimeout(()=>{startMega();runScen(sc);post('megaStart',{id:sc&&sc.id})},80)}});
+  setInterval(()=>{if(view==='megacode')post('pt',{rhythm:pt.rhythm,rn:RH[pt.rhythm]?RH[pt.rhythm].n:'',hr:pt.hr,pulse:perf(),cpr:pt.cpr,sys:pt.sys,dia:pt.dia,spo2:pt.spo2,etco2:pt.etco2,off:!!pt.off})},700);
+  post('ready');
+}
+}
+</script>
+
+<style>
+/* 端末ごとの画面（js/applayer.js が html[data-ui] を付ける） */
+html[data-ui=tablet] .wrap{max-width:none}
+html[data-ui=tablet] button,html[data-ui=tablet] select{min-height:46px}
+@media (orientation:portrait){
+  html[data-ui=tablet] #app>.dev{position:sticky;top:0;z-index:20;margin:0 -12px;border-radius:0 0 18px 18px}
+  html[data-ui=tablet] #app .panel{margin-top:12px}
+}
+@media (orientation:landscape){
+  html[data-ui=tablet] #app{display:grid;grid-template-columns:minmax(0,1.5fr) minmax(360px,1fr);gap:16px;align-items:start}
+  html[data-ui=tablet] #app>.dev{position:sticky;top:8px;grid-column:1;grid-row:1/span 20}
+  html[data-ui=tablet] #app>.panel{grid-column:2}
+  html[data-ui=tablet] #app .cols{grid-template-columns:minmax(0,1fr)}
+}
+label:has(>#guideChk){flex-wrap:nowrap!important;align-items:flex-start}
+html[data-ui=phone] header.top{gap:8px;margin-bottom:8px}
+html[data-ui=phone] header.top h1{font-size:17px}
+.vl-home{display:none}
+.linkhead,nav.dtabs{display:none}
+html.embedded:not(.inset) nav.dtabs{display:flex;gap:4px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+nav.dtabs button{flex:none;background:transparent;border:0;color:var(--mute);padding:6px 16px;min-height:40px;border-radius:10px;font-weight:500;white-space:nowrap}
+nav.dtabs button[aria-selected=true]{background:var(--case2);color:var(--ink);font-weight:700}
+html.embedded:not(.inset) #modePill,html.embedded:not(.inset) #backLnk,html.embedded:not(.inset) #home .hero,html.embedded:not(.inset) #home .mode:nth-child(n+3){display:none!important}
+html.embedded:not(.inset) .linkhead{display:block}.linkhead h2{margin:8px 0 6px;font-size:24px}.linkhead p{margin:0;color:var(--mute);max-width:44em}
+html.embedded:not(.inset) #home .modes{grid-template-columns:repeat(auto-fit,minmax(260px,420px));margin-top:18px}
+html.embedded[data-ui=phone]:not(.inset) nav.dtabs{order:9;flex-basis:100%}html.embedded[data-ui=phone]:not(.inset) header.top h1{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html.embedded[data-ui=phone]:not(.inset) header.top .sp{display:none}html.embedded[data-ui=phone]:not(.inset) #sndBtn{min-height:34px;padding:2px 10px;font-size:13px}html.embedded[data-ui=phone]:not(.inset) nav.dtabs button{padding:6px 12px;font-size:14px;min-height:38px}
+html.embedded[data-ui=phone]:not(.inset) .vl-home{display:inline-flex;align-items:center;border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:2px 12px;font-size:13px;min-height:34px}
+</style>
+<script>(function(){const h=document.querySelector('header.top');if(!h)return;const b=document.createElement('button');b.type='button';b.className='vl-home';b.textContent='← ホーム';b.onclick=AppLayer.home;h.prepend(b)})();
+(function(){const F=window.__dfb;if(!F||!F.EMBT)return;const view=F.view,route=F.route;const h=document.querySelector('header.top'),t=document.getElementById('appTtl');
+  const n=document.createElement('nav');n.className='dtabs';n.setAttribute('role','tablist');
+  n.innerHTML=[['study','勉強'],['megacode','症例'],['instructor','フリー操作'],['link','複数端末']].map(x=>'<button type="button" role="tab" data-h="'+x[0]+'">'+x[1]+'</button>').join('');
+  t.after(n);n.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(location.hash.slice(1)===b.dataset.h)route();else location.hash=b.dataset.h});
+  const cur={study:'study',megacode:'megacode',instructor:'instructor',monitor:'link',home:'link'}[view];n.querySelectorAll('button').forEach(b=>b.setAttribute('aria-selected',b.dataset.h===cur));
+  const m=document.querySelector('#home .mode h3');if(m)m.textContent='指導者の端末';
+})();
+AppLayer({});</script>
+</body>
+</html>

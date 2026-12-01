@@ -1,0 +1,616 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>医療機器道場</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Share+Tech+Mono&display=swap" rel="stylesheet">
+<style>
+/* VOICE: clinical, calm and exact — a training room for residents, not a toy
+   IDEA: the device rack of a resuscitation bay; every module is a machine you actually operate
+   PICTURE: the pumps themselves — warm-grey housings, green LCDs, syringe, tubing, stopcock
+   COLOUR and TYPE: white ground, device grey, LCD green, one alarm red-orange; Zen Kaku Gothic New + Share Tech Mono digits
+   LAYOUT: hub of device cards; module tabs; scenario = patient/order column beside the device column */
+:root{color-scheme:light dark;
+--bg:light-dark(#ffffff,#0f1214);--ink:light-dark(#151a1d,#e6e9eb);--mut:light-dark(#5d666d,#9ba4ab);
+--line:light-dark(#dde2e5,#2a3135);--panel:light-dark(#f2f4f5,#171b1e);--panel2:light-dark(#e8ecee,#1f2428);
+--dev:light-dark(#e4e6e0,#2b2f2d);--dev2:light-dark(#cdd0c8,#3b403d);--devk:light-dark(#f7f8f4,#3a3f3c);
+--pri:light-dark(#1d5cc0,#8ab6ff);--prit:light-dark(#fff,#0b1730);--alarm:#e4572e;--ok:light-dark(#18804a,#62d398);
+--warn:light-dark(#a86a00,#f2b84b);--lcd:#16221b;--lcdt:#bdf0c9;--start:#2a9a58}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{line-height:1.15;text-wrap:balance;margin:0}
+button,select,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--pri);outline-offset:2px}
+a{color:var(--pri)}
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;gap:12px;padding:10px max(4vw,14px);background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+.brand{font-weight:700;font-size:18px;text-decoration:none;color:var(--ink);display:flex;gap:8px;align-items:center}
+.brand svg{width:26px;height:26px}
+.homebtn{flex:none;display:inline-flex;align-items:center;min-height:36px;padding:2px 14px;border:1px solid var(--line);border-radius:999px;font-size:14px;font-weight:600;text-decoration:none;color:var(--ink);white-space:nowrap}
+.homebtn[hidden]{display:none}
+html[data-ui=phone] header.top:has(.homebtn:not([hidden])) .brand{font-size:0;gap:0}html[data-ui=phone] header.top:has(.homebtn:not([hidden])) .crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.crumb{color:var(--mut);font-size:14px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.snd{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
+.band{padding:clamp(20px,3vw,48px) max(2.5vw,14px);max-width:1760px;margin:0 auto}
+.btn{min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:500}
+.btn.pri{background:var(--pri);color:var(--prit);border-color:transparent}
+.btn.ghost{background:transparent}
+.btn:disabled{opacity:.45;cursor:not-allowed}
+.pill{display:inline-block;font-size:13px;padding:2px 10px;border-radius:999px;background:var(--panel2);color:var(--mut);white-space:nowrap}
+.pill.ok{background:color-mix(in srgb,var(--ok) 16%,transparent);color:var(--ok)}
+.pill.warn{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+/* hub */
+.hero{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:32px;align-items:center}
+.hero h1{font-size:clamp(34px,5vw,52px)}
+.hero p{color:var(--mut);max-width:34em}
+.rack{width:100%;height:auto}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,270px),1fr));gap:16px;margin-top:28px}
+.dcard{display:flex;flex-direction:column;gap:10px;padding:18px;border-radius:16px;background:var(--panel);border:1px solid var(--line);text-decoration:none;color:var(--ink);transition:transform .15s}
+a.dcard:hover{transform:translateY(-2px)}
+.dcard .ic{width:56px;height:56px}
+.dcard h3{font-size:19px}
+.dcard p{margin:0;color:var(--mut);font-size:15px}
+.dcard .foot{margin-top:auto;display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.dcard.off{opacity:.7}
+.dn-grid{margin-top:16px}
+.dcard.dn{flex-direction:row;align-items:center;gap:16px}
+.dn-rank{flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:700;border:2px solid var(--line);color:var(--ink)}
+.dcard.dn.passed .dn-rank{border-color:#b8963e;color:#b8963e}
+.dcard.dn.off .dn-rank{opacity:.5}
+.exr{display:flex;align-items:center;gap:18px}
+.stamp{display:inline-block;padding:6px 16px;border:3px solid;border-radius:8px;font-size:24px;font-weight:700;transform:rotate(-6deg)}
+.stamp.ok{color:#c0392b;border-color:#c0392b}.stamp.ng{color:var(--mut);border-color:var(--mut)}
+.cert{width:100%;height:auto;display:block;border-radius:8px}
+.certs{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.goal{margin-top:36px;padding:22px;border-radius:16px;border:1px dashed var(--line)}
+.goal h2{font-size:22px;margin-bottom:6px}
+.flow{display:flex;flex-wrap:wrap;gap:8px;margin:14px 0 0;padding:0;list-style:none;counter-reset:f}
+.flow li{display:flex;align-items:center;gap:8px;font-size:15px;padding:6px 12px;border-radius:999px;background:var(--panel)}
+.flow li::before{counter-increment:f;content:counter(f);font:13px "Share Tech Mono",monospace;background:var(--panel2);border-radius:50%;width:22px;height:22px;display:grid;place-items:center}
+/* module */
+.mhead{display:flex;flex-wrap:wrap;gap:12px 24px;align-items:end;justify-content:space-between}
+.mhead h1{font-size:clamp(30px,4.4vw,44px)}
+.tabs{display:flex;gap:6px;overflow-x:auto;margin:20px 0 0;padding-bottom:4px;border-bottom:1px solid var(--line)}
+.tabs a{flex:none;padding:10px 16px;border-radius:10px 10px 0 0;text-decoration:none;color:var(--mut);font-weight:500;min-height:44px}
+.tabs a[aria-current=page]{color:var(--ink);background:var(--panel);box-shadow:inset 0 -3px 0 var(--pri)}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:16px}
+.card h3{font-size:16px;margin-bottom:8px}
+.sclist{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;margin-top:20px}
+.sc{display:flex;flex-direction:column;gap:8px}
+.sc h3{font-size:18px;margin:0}
+.sc p{margin:0;color:var(--mut);font-size:15px}
+.sc .foot{margin-top:auto;display:flex;justify-content:space-between;align-items:center;gap:8px;padding-top:6px}
+/* lecture */
+.lec{display:grid;grid-template-columns:240px minmax(0,1fr);gap:28px;margin-top:20px}
+.toc{display:flex;flex-direction:column;gap:4px;position:sticky;top:76px;align-self:start}
+.toc button{text-align:start;border:0;background:transparent;padding:10px 12px;border-radius:10px;min-height:44px;display:flex;gap:8px;align-items:center}
+.toc button[aria-current=true]{background:var(--panel)}
+.toc .dn{margin-inline-start:auto;color:var(--ok);font-size:14px}
+.chap h2{font-size:clamp(26px,3vw,34px);margin-bottom:14px}
+.chap{max-width:900px}
+.chap p,.chap li{font-size:16.5px}
+.chap .key{background:var(--panel);border-radius:14px;padding:14px 18px;margin:16px 0}
+.chap .key>b:first-child{display:block;margin-bottom:4px}
+.formula{font:20px "Share Tech Mono",monospace;background:var(--lcd);color:var(--lcdt);padding:14px 18px;border-radius:10px;overflow-x:auto;white-space:nowrap}
+.chap svg.fig{width:100%;height:auto;max-height:260px;margin:10px 0}
+.quiz{margin-top:24px;border-top:1px solid var(--line);padding-top:18px}
+.quiz h3{font-size:17px;margin-bottom:10px}
+.opts{display:grid;gap:8px}
+.opts button{text-align:start;padding:12px 14px;border-radius:10px;border:1px solid var(--line);background:var(--bg);min-height:44px}
+.opts button.right{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--bg))}
+.opts button.wrong{border-color:var(--alarm);background:color-mix(in srgb,var(--alarm) 10%,var(--bg))}
+.expl{margin-top:10px;color:var(--mut)}
+.note{font-size:14px;color:var(--mut)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+th,td{text-align:start;padding:9px 10px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:700;color:var(--mut);font-size:14px}
+/* device */
+.devs{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,380px),1fr));gap:18px;align-items:start}
+.dev-head{display:flex;align-items:center;gap:10px;margin-bottom:10px}
+.dev-head b{font-size:15px;letter-spacing:.02em}
+.dev-sub{font-size:13px;color:var(--mut);flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lamp{width:12px;height:12px;border-radius:50%;background:#6b706c;box-shadow:inset 0 1px 2px rgba(0,0,0,.4)}
+.lamp.run{background:#3fdc7a;box-shadow:0 0 10px #3fdc7a}
+.lamp.al{background:var(--alarm);box-shadow:0 0 12px var(--alarm);animation:blink 1s steps(2) infinite}
+@keyframes blink{50%{opacity:.25}}
+.dmain{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:12px}
+.lcd{background:var(--lcd);color:var(--lcdt);font-family:"Share Tech Mono",monospace;border-radius:10px;padding:10px 14px;box-shadow:inset 0 3px 8px rgba(0,0,0,.55);min-height:132px;display:flex;flex-direction:column;gap:2px}
+.lcd-st{font-size:14px;display:flex;justify-content:space-between;gap:8px;min-height:20px}
+.lcd-big{display:flex;align-items:baseline;gap:8px}
+.lcd-big .lb{font-family:"Zen Kaku Gothic New",sans-serif;font-size:13px;opacity:.8}
+.lcd-big .v{font-size:clamp(34px,5vw,44px);line-height:1}
+.lcd-big .u{font-size:14px;opacity:.8}
+.lcd-sm{display:flex;flex-wrap:wrap;gap:4px 16px;font-size:14px}
+.lcd-sm b{font-weight:400;font-size:17px}
+.lcd-drug{font-family:"Zen Kaku Gothic New",sans-serif;font-size:12.5px;opacity:.85;margin-top:auto}
+.lcd.al{background:#3a1710;color:#ffd7c9}
+.lcd .alm{color:#ffb39b;font-weight:700;animation:blink 1s steps(2) infinite}
+.lcd.al .alm{color:#fff}
+.keys{display:grid;grid-template-columns:repeat(2,72px);gap:8px;align-content:start}
+.k{height:60px;border-radius:12px;border:0;background:var(--devk);box-shadow:0 3px 0 var(--dev2);font-size:14px;font-weight:700;line-height:1.2;touch-action:none;user-select:none;-webkit-user-select:none}
+.k small{display:block;font-size:11px;font-weight:400;opacity:.7}
+.k:active,.k.on{transform:translateY(2px);box-shadow:0 1px 0 var(--dev2)}
+.k-start{background:var(--start);color:#fff}
+.k-stop{background:#f0d9a8;color:#3a2a00}
+.k:disabled{opacity:.45}
+.bay{display:block;width:100%;height:auto;margin-top:12px;background:light-dark(#d9dcd4,#232725);border-radius:10px}
+.ctl{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chip{min-height:40px;padding:6px 12px;border-radius:999px;border:1px solid var(--dev2);background:var(--devk);font-size:14px;display:inline-flex;align-items:center;gap:6px}
+.chip[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:transparent}
+.chip.bad{border-color:var(--alarm);color:var(--alarm)}
+.chip[aria-pressed=true].bad{background:var(--alarm);color:#fff}
+.chip select{border:0;background:transparent;font-size:14px;padding:4px}
+.chip:disabled{opacity:.45}
+.lineview{margin-top:12px;padding-top:10px;border-top:1px dashed var(--dev2)}
+.lineview svg{display:block;width:100%;height:auto}
+.lineview .cap{font-size:13px;color:var(--mut);display:flex;justify-content:space-between;gap:8px}
+.flowing{stroke-dasharray:6 8;animation:fl 0.8s linear infinite}
+.flowing.fast{animation-duration:.25s}
+@keyframes fl{to{stroke-dashoffset:-14}}
+.imain{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:12px}
+.bag{width:90px;height:auto}
+.warnbar{margin-top:10px;padding:8px 12px;border-radius:10px;background:var(--alarm);color:#fff;font-weight:700;font-size:14px;display:none}
+.warnbar.show{display:block;animation:blink 1s steps(2) infinite}
+.tray{background:var(--panel);border:1px dashed var(--line);border-radius:14px;padding:14px;flex:1 1 260px;max-width:640px}
+.tray h3{font-size:15px;margin:0 0 8px}
+.tray p{margin:0 0 10px;font-size:14px;color:var(--mut)}
+.dev{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:12px 14px 14px;min-width:0}
+.dev-cap{display:flex;gap:10px;align-items:baseline;margin-bottom:4px}.dev-cap b{font-size:15px;white-space:nowrap}.dev-cap span{font-size:13px;color:var(--mut);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.devsvg{display:block;width:100%;height:auto;max-height:600px;margin:0 auto;font-family:"Zen Kaku Gothic New",sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.devsvg .hit{cursor:pointer;outline:none}.devsvg text{pointer-events:none}
+.devsvg .hit:focus-visible{filter:drop-shadow(0 0 3px var(--pri)) drop-shadow(0 0 2px var(--pri))}
+.devsvg .hit.on .cap{transform:translateY(2px);filter:brightness(.9)}
+.devsvg .hit:hover .cap{filter:brightness(1.04)}
+.flowtxt{margin:8px 0 0;font-size:14px;color:var(--mut)}
+[hidden]{display:none!important}
+.dev.syr{grid-column:1/-1}.dev.syr .devsvg{max-height:470px}.dr-w .devsvg{max-height:360px}.o2h .devsvg{max-height:480px}.o2c .devsvg{max-height:480px}.tray{max-width:none}
+@media(max-width:900px){.dev.syr{grid-column:auto}}
+.cs-wrap{grid-column:1/-1;display:flex;flex-direction:column;gap:12px}
+.cs-tabs{display:flex;gap:6px;flex-wrap:wrap}
+.cs-tabs button{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid var(--line);background:var(--panel);display:inline-flex;align-items:center;gap:8px;font-weight:500}
+.cs-tabs button[aria-selected=true]{background:var(--ink);color:var(--bg);border-color:transparent}
+.cs-tabs button.off{opacity:.5}.cs-tabs small{font-size:11px;opacity:.8}
+.cs-tabs .dot{width:9px;height:9px;border-radius:50%;background:transparent}
+.cs-tabs button.al .dot{background:var(--alarm);animation:blink 1s steps(2) infinite}
+.cs-frame{grid-column:1/-1}.cs-wait{padding:24px;margin:0}
+.cs-if{display:block;width:100%;height:max(760px,calc(100vh - 150px));border:1px solid var(--line);border-radius:14px;background:#fff}
+.cs-calls h3{margin-bottom:6px}
+.mstrip,.mbar{display:none}
+
+/* embedded legacy apps: full-bleed under the top bar */
+html[data-embed] body{overflow:hidden}
+html[data-embed] #snd{display:none}
+html[data-ui=phone][data-embed] header.top{display:none}
+.emb{display:block;width:100%;border:0;margin:0;height:calc(100dvh - var(--toph,57px));background:var(--bg)}
+/* monitor */
+.mon{background:#0b0f0d;color:#e6f2ea;border-radius:14px;padding:12px 14px;font-family:"Share Tech Mono",monospace}
+.mon-h{display:flex;justify-content:space-between;font:13px "Zen Kaku Gothic New",sans-serif;color:#9fb3a7;gap:8px}
+.mon-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px 16px;align-items:end;margin:6px 0}
+.mv small{display:block;font-size:12px;opacity:.75}
+.mv b{font-weight:400;font-size:32px;line-height:1}
+.mv i{white-space:nowrap}
+.mv i{font-style:normal;font-size:18px;opacity:.85;margin-inline-start:6px}
+.mv.rr{color:#ffd27a}.mon-x{display:flex;flex-wrap:wrap;gap:4px 16px;font:13px "Zen Kaku Gothic New",sans-serif;color:#c9d6ce}.mon-x b{font:16px "Share Tech Mono",monospace;color:#fff}
+.mv.hr{color:#52e38a}.mv.bp{color:#ff6b6b}.mv.sp{color:#5fd0ff}
+.trend{display:block;width:100%;height:90px}
+.mon-dose{font-size:12px;color:#9fb3a7;font-family:"Zen Kaku Gothic New",sans-serif}
+/* scenario */
+.play-bar{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;margin-bottom:16px}
+.play-bar h2{font-size:clamp(20px,2.6vw,26px);flex:1 1 240px}
+.clock{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+.c-t{font:24px "Share Tech Mono",monospace;min-width:72px;text-align:end}
+.spd{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.spd button{border:0;background:transparent;padding:8px 10px;min-height:40px;font-size:14px}
+.spd button[aria-pressed=true]{background:var(--ink);color:var(--bg)}
+.play-grid{display:grid;gap:18px;align-items:start}
+.play-side{display:flex;flex-direction:column;gap:12px}
+.order .o-body{font-size:15px}
+.order .o-body p{margin:0 0 6px}
+.order .rx{background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px;margin-top:6px;font-weight:500}
+.steps{margin:0;padding-inline-start:0;list-style:none;display:flex;flex-direction:column;gap:6px;font-size:14.5px}
+.steps li{display:flex;gap:8px;align-items:flex-start}
+.steps li::before{content:"";flex:none;width:18px;height:18px;margin-top:2px;border-radius:50%;border:2px solid var(--line)}
+.steps li.ok::before{background:var(--ok);border-color:var(--ok);box-shadow:inset 0 0 0 3px var(--panel)}
+.steps li.hid{color:var(--mut)}
+.log{list-style:none;margin:0;padding:0;font-size:13.5px;max-height:220px;overflow-y:auto;display:flex;flex-direction:column;gap:4px}
+.log li{display:flex;gap:8px}
+.log time{font-family:"Share Tech Mono",monospace;color:var(--mut);flex:none}
+.log .bad{color:var(--alarm)}.log .ok{color:var(--ok)}.log .info{color:var(--pri)}
+/* overlays */
+.ov{position:fixed;inset:0;z-index:50;background:rgba(8,12,14,.55);display:grid;place-items:center;padding:16px}
+.dlg{background:var(--bg);color:var(--ink);border-radius:18px;max-width:640px;width:100%;max-height:90vh;overflow-y:auto;padding:22px;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.dlg h2{font-size:24px;margin-bottom:10px}
+.dlg .acts{display:flex;gap:10px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}
+.score{font:56px "Share Tech Mono",monospace;line-height:1}
+.res-ok{color:var(--ok)}.res-ng{color:var(--alarm)}
+.dlg ul{padding-inline-start:20px}
+.kp{max-width:340px}
+.kp-d{background:var(--lcd);color:var(--lcdt);font-family:"Share Tech Mono",monospace;border-radius:10px;padding:10px 14px;display:flex;justify-content:flex-end;align-items:baseline;gap:8px;margin:8px 0 12px}
+.kp-v{font-size:40px;min-height:48px}
+.kp-k{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.kp-k button{height:56px;border-radius:12px;border:1px solid var(--line);background:var(--panel);font:22px "Share Tech Mono",monospace}
+.kp-err{color:var(--alarm);font-size:14px;min-height:20px;margin-top:8px}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:var(--ink);color:var(--bg);padding:10px 18px;border-radius:999px;font-size:15px;max-width:90vw;box-shadow:0 8px 24px rgba(0,0,0,.25)}
+/* calc / free */
+.form{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,200px),1fr));gap:14px}
+.form label{display:flex;flex-direction:column;gap:4px;font-size:14px;color:var(--mut)}
+.form input,.form select{font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)}
+.calc-out{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px;margin-top:18px}
+.big{font:clamp(36px,5vw,52px) "Share Tech Mono",monospace;line-height:1}
+.free{display:grid;grid-template-columns:320px minmax(0,1fr);gap:18px;align-items:start;margin-top:20px}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+@media(max-width:980px){.play-grid,.free{grid-template-columns:minmax(0,1fr)}.lec{grid-template-columns:minmax(0,1fr)}.toc{position:static;flex-direction:row;overflow-x:auto}.toc button{flex:none}}
+@media(max-width:700px){.hero{grid-template-columns:minmax(0,1fr)}.rack{max-width:420px}}
+@media(max-width:520px){.dev{padding:8px}.dev .chip{font-size:13px;min-height:38px}.dmain,.imain{grid-template-columns:minmax(0,1fr)}.keys{grid-template-columns:repeat(4,1fr)}.imain .bag{display:none}.dev{padding:10px}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+
+/* scenario（人工呼吸器道場の作り） */
+.stem{margin-bottom:12px;padding:14px 18px}
+.stem-txt{font-size:15.5px;line-height:1.75}.stem-txt p{margin:0 0 6px;max-width:72em}.stem-txt .note{display:none}
+.stem .order{display:flex;gap:10px;align-items:flex-start;margin-top:8px;flex-wrap:wrap}
+.stem .o-h{flex:none;font-size:13px;background:var(--ink);color:var(--bg);border-radius:999px;padding:2px 10px;margin-top:8px}
+.stem .o-body{flex:1;min-width:240px}
+.objrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:10px}.objrow>b{font-size:13px}
+.objs{display:flex;flex-wrap:wrap;gap:6px;flex:1}
+.obj{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--bg)}
+.obj.hid{color:var(--mut);border-style:dashed}
+.obj.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.objrow .hb{min-height:36px;padding:4px 14px}
+.hintx:empty{display:none}.hintx{margin:8px 0 0;font-size:15px;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.play-grid{grid-template-columns:minmax(0,1fr) 400px}
+.play-side{position:sticky;top:70px}
+.pacts{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:6px}.pacts .btn{min-height:44px;font-size:14px;text-align:left}
+.logh{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}.logh h3{margin:0}
+.lf{display:flex;gap:4px;flex-wrap:wrap}.lf button{border:1px solid var(--line);background:var(--bg);border-radius:999px;font-size:12px;padding:2px 10px;min-height:30px}
+.lf button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.m-log .log{display:block;max-height:340px;overflow-y:auto;font-size:14px}
+.lr{display:grid;grid-template-columns:auto auto minmax(0,1fr);gap:8px;padding:5px 2px;border-bottom:1px solid var(--line);align-items:baseline}
+.lr .tm{font-family:"Share Tech Mono",monospace;color:var(--mut)}
+.lr .tg{font-size:11px;border-radius:6px;padding:0 6px;background:var(--line);color:var(--ink);white-space:nowrap}
+.lr.t-bad .tg{background:var(--alarm);color:#fff}.lr.t-bad .tx{color:var(--alarm)}
+.lr.t-ok .tg{background:var(--ok);color:#fff}
+.lr.t-call .tg{background:#ffae1f;color:#231500}.lr.t-call .tx{font-weight:700}
+.lr.t-info .tg{background:color-mix(in srgb,var(--pri) 20%,transparent);color:var(--pri)}
+.lr.t-hint .tg{background:color-mix(in srgb,var(--ok) 18%,transparent);color:var(--ok)}
+.callt{position:fixed;left:50%;bottom:24px;transform:translate(-50%,20px);opacity:0;pointer-events:none;z-index:40;max-width:min(640px,calc(100vw - 24px));background:#231a05;color:#ffe9b8;border:1px solid #ffae1f;border-radius:12px;padding:12px 16px;font-size:16px;font-weight:700;box-shadow:0 10px 30px #0008;transition:opacity .2s,transform .2s}
+.callt.on{opacity:1;transform:translate(-50%,0)}
+.rl{list-style:none;padding:0;margin:4px 0 10px}.rl li{padding:3px 0}.rl .ok{color:var(--ok)}.rl .ng{color:var(--alarm)}
+.play>.note{margin-top:14px}
+@media(max-width:1180px){.play-grid{grid-template-columns:minmax(0,1fr) 340px}}
+@media(max-width:980px){.play-side{position:static}.play .play-grid{grid-template-columns:minmax(0,1fr)}.objs{flex:1 1 100%}}
+/* bedside monitor（蘇生モニター道場・人工呼吸器道場と同じ） */
+.smon{background:#000;border-radius:14px;border:7px solid #2a2e33;color:#e8f0ee;box-shadow:0 10px 24px -14px rgba(0,0,0,.6)}
+.smh{display:flex;gap:6px;align-items:center;font-size:12px;color:#9fb0ad;padding:4px 8px;border-bottom:1px solid #1a2224;min-height:30px;white-space:nowrap}.smh>span:not(.ma){flex:none}
+.smh .ma{flex:1 1 auto;min-width:0;font-weight:700;border-radius:4px;padding:0 6px;font-family:"Share Tech Mono",monospace;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.smh .ma.l2{background:#ff4d43;color:#fff;animation:blink 1s steps(2) infinite}
+.smh .ma.l1{background:#ffd23f;color:#2a2000}
+.mmute,.mtr{background:#1a2224;border:1px solid #3a4648;color:#cfd8d6;border-radius:6px;font-size:12px;padding:2px 8px;min-height:28px}
+.mmute{margin-left:auto;flex:none}.mtr{flex:none}.mmute.on{background:#ffae1f;color:#231500;border-color:#ffae1f}.mtr[aria-pressed=true]{background:#cfd8d6;color:#000}
+.mclk{font-family:"Share Tech Mono",monospace}
+.smb{display:grid;grid-template-columns:minmax(0,1fr) 124px}
+.smc{position:relative;min-height:200px}.smc>canvas{position:absolute;inset:0;width:100%;height:100%}
+.smn{display:grid;grid-template-rows:repeat(4,auto)}
+.mn{padding:3px 8px;border-bottom:1px solid #1a2224;display:flex;flex-direction:column;text-align:left;background:transparent;border-top:0;border-left:0;border-right:0;color:inherit;font:inherit;border-radius:0;min-height:0}
+.smon .k,.smon .v,.smon .mm{display:block;background:none;border:0;padding:0;margin:0;box-shadow:none;border-radius:0;min-height:0;min-width:0;width:auto;height:auto}
+.mn .k{font-size:11px;line-height:1.2}
+.mn .v{font:600 30px/1 "Share Tech Mono",monospace}
+.mn .mm{font:12px "Share Tech Mono",monospace}
+.mn.hr{color:#3ef06a}.mn.sp{color:#4fe0ff}.mn.bp{color:#f2f2f2;cursor:pointer}.mn.bp.art{color:#ff6b62;cursor:default}.mn.rr{color:#ffe14d}
+.mn.bad .v{color:#ff5b52}.mn.bp .k i{font-style:normal;color:#8fa3a0}
+.smx{display:flex;gap:14px;flex-wrap:wrap;padding:4px 8px;font-size:12px;color:#9fb0ad;border-top:1px solid #1a2224}.smx:empty{display:none}.smx b{color:#fff}
+
+/* 講義（人工呼吸器道場の作り） */
+.lec{grid-template-columns:250px minmax(0,1fr);gap:clamp(20px,3vw,48px)}
+.toc{gap:2px}.toc .tp{font-size:12px;font-weight:700;color:var(--mut);padding:14px 12px 2px;letter-spacing:.05em}.toc .tp:first-child{padding-top:0}
+.toc .tc{font-size:15px;line-height:1.4;min-height:44px}
+.toc .tc[aria-current=true]{background:var(--ink);color:var(--bg);font-weight:700}.toc .tc[aria-current=true] .dn{color:#9ff0c4}
+.chap{max-width:none}.chap>p,.chap li{max-width:54em;line-height:1.85}
+.box.pt{background:color-mix(in srgb,var(--ok) 10%,var(--bg));border:1.5px solid color-mix(in srgb,var(--ok) 45%,var(--bg));border-radius:16px;padding:16px 20px;margin:22px 0 14px;line-height:1.9;max-width:54em}
+.box.pt>b:first-child{display:inline-block;background:var(--ink);color:var(--bg);font-size:14px;padding:3px 12px;border-radius:999px;margin-bottom:6px;letter-spacing:.04em}
+.try{display:inline-flex;align-items:center;background:var(--ink);color:var(--bg);border-radius:999px;padding:10px 18px;min-height:44px;font-weight:700;text-decoration:none;margin-top:4px}
+.quizw{background:var(--panel);border-radius:16px;padding:16px 18px;margin-top:22px}.quizw h3{margin:0 0 10px}
+.quizw .quiz{margin:0 0 14px;padding:0;border:0;background:none}.quizw .qt{margin:0 0 8px;font-weight:700}
+.chnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+@media(min-width:1200px){
+ .chap:has(.quizw){display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,420px);column-gap:clamp(24px,3vw,48px);align-items:start}
+ .chap:has(.quizw)>*{grid-column:1}.chap>.try{justify-self:start}
+ .chap>.quizw{grid-column:2;grid-row:1/span 80;position:sticky;top:76px;margin-top:0;max-height:calc(100vh - 96px);overflow-y:auto}
+ .chap>.chnav{grid-column:1/-1}
+ .quizw .opts{grid-template-columns:minmax(0,1fr)}
+}
+@media(max-width:980px){.toc .tp{display:none}}
+
+/* シナリオ一覧（人工呼吸器道場の作り） */
+.scw h2{font-size:26px;margin:4px 0 8px}
+.cath{font-size:20px;margin:26px 0 10px}
+a.case{display:flex;flex-direction:column;gap:8px;text-decoration:none;color:var(--ink);padding:18px;border-radius:16px;border:1px solid var(--line);background:var(--panel)}
+a.case:hover{border-color:var(--pri)}
+a.case .lv{font-size:13px;color:var(--mut)}a.case h3{font-size:19px;margin:0}a.case p{margin:0;color:var(--mut);font-size:15px}
+a.case .best{font-size:13px;color:var(--ok);font-weight:700}
+
+/* フリー操作（人工呼吸器道場の作り） */
+.free.free2{grid-template-columns:minmax(0,1fr) 400px}
+.free2>.freetop{grid-column:1/-1;display:flex;flex-wrap:wrap;gap:8px 18px;align-items:center;margin:0;padding:12px 16px}
+.free2>.freetop>h3{margin:0;font-size:19px}
+.free2>.freetop .form{display:flex;flex-wrap:wrap;gap:8px 14px;margin:0}.free2>.freetop .form label{display:flex;gap:8px;align-items:center;margin:0}
+.free2>.freetop .row{margin:0!important}
+.free2>.freetop>h3+*{flex:0 1 auto}
+.free2>.freetop h3[style]{margin:0!important;font-size:13px;color:var(--mut)}
+.free2>.freetop .ctl{margin:0}
+.free2>.freetop .note{flex:1 1 100%;margin:0}
+.free2>.play-side{order:2;position:sticky;top:70px}.free2>.dv{order:1}
+@media(max-width:1180px){.free.free2{grid-template-columns:minmax(0,1fr) 340px}}
+@media(max-width:980px){.free.free2{grid-template-columns:minmax(0,1fr)}.free2>.play-side{position:static}}
+.smon .mn .v.meas{font:700 18px/1.6 "Zen Kaku Gothic New",sans-serif}
+.free2>.freetop select{max-width:100%}.free2>.freetop .form label{flex-wrap:wrap;min-width:0;max-width:100%}
+
+/* 段位：患者と背景 */
+dl.ptc{display:grid;grid-template-columns:auto minmax(0,1fr);gap:4px 14px;margin:0 0 10px;padding:12px 14px;border:1px solid var(--line);border-radius:12px;background:var(--bg)}
+dl.ptc dt{font-size:13px;color:var(--mut);font-weight:700;padding-top:2px}dl.ptc dd{margin:0}
+.pth{margin:0 0 8px;font-size:15px}.dn-hid{letter-spacing:.2em;color:var(--mut)}
+
+/* 講義の目次：スマホでは上のバーから縦に開く */
+.tocbtn{display:none}
+@media(max-width:980px){
+ .lec{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}
+ .tocbtn{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:57px;z-index:12;width:100%;min-height:48px;padding:10px 14px;border:1px solid var(--line);border-radius:12px;background:var(--panel);color:var(--ink);font-weight:700;text-align:start}
+ .tocbtn .tb-t{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ .tocbtn .tb-i{transition:transform .15s}.lec.tocopen .tocbtn .tb-i{transform:rotate(180deg)}
+ .lec .toc{display:none;position:static;flex-direction:column;overflow:visible;gap:2px;margin-top:-6px;padding:6px;border:1px solid var(--line);border-radius:12px;background:var(--panel)}
+ .lec.tocopen .toc{display:flex}
+ .lec .toc .tc{flex:none;width:100%}
+ .lec .toc .tp{display:block}
+}
+.play.transit .play-dev>*:not(.tr-ov),.play.transit .pacts,.play.transit .spd{pointer-events:none;opacity:.4;filter:grayscale(.4)}
+.tr-ov{grid-column:1/-1;position:sticky;top:8px;z-index:5;padding:14px 16px;border-radius:12px;background:var(--card);border:1px solid var(--line);font-weight:600;text-align:center}
+
+/* =====================================================================
+   端末ごとの画面（html[data-ui] = phone / tablet / pc。js/core.js の detectUI で自動判定）
+   PC：今までの並び（上に症例、左に機器、右にモニター・処置・記録）
+   タブレット：画面いっぱいに固定。左に機器、右にモニターと「症例・課題／処置・評価／記録」の切り替え
+               縦向きは上に機器、下にモニターと切り替え。ページはスクロールしない
+   スマホ：アプリのように1画面ずつ。下のタブで「症例／機器／モニター／処置／記録」
+   ===================================================================== */
+.tpnav,.dchips,.b-more,.b-snd,.b-start2,.mstrip,.mbar{display:none}
+.c-more{display:contents}
+.bk-l{display:inline}
+
+/* ---------- 共通：スマホ・タブレットのシナリオは上の道場バーを隠して全面表示 ---------- */
+html:is([data-ui=phone],[data-ui=tablet]) body:has(.band.play) .top{display:none}
+html:is([data-ui=phone],[data-ui=tablet]) .play:not(.started) .b-start2{display:flex;width:100%;justify-content:center;min-height:52px;margin-top:12px;font-size:17px}
+html:is([data-ui=phone],[data-ui=tablet]) .play-dev[data-one]>.dchips{display:flex;gap:6px;overflow-x:auto;position:sticky;top:0;z-index:4;background:var(--bg);padding:2px 0 8px;grid-column:1/-1}
+.dchips button{flex:none;min-height:40px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--panel);font-size:14px;font-weight:500;display:inline-flex;align-items:center;gap:6px}
+.dchips button[aria-current=true]{background:var(--ink);color:var(--bg);border-color:transparent}
+.dchips button i{width:8px;height:8px;border-radius:50%;display:none}
+.dchips button.al i{display:inline-block;background:var(--alarm);animation:blink 1s steps(2) infinite}
+html:is([data-ui=phone],[data-ui=tablet]) .play-dev[data-one]>.devn:not(.cur){display:none}
+html:is([data-ui=phone],[data-ui=tablet]) .play-dev[data-one]>.devn{grid-column:1/-1}
+
+/* ---------- タブレット ---------- */
+html[data-ui=tablet]{--tp-side:minmax(360px,36%)}
+html[data-ui=tablet] .band.play{max-width:none;margin:0;height:100dvh;padding:10px 14px calc(10px + env(safe-area-inset-bottom));display:grid;gap:10px 14px;overflow:hidden;
+  grid-template-columns:minmax(0,1fr) var(--tp-side);grid-template-rows:auto auto auto minmax(0,1fr);
+  grid-template-areas:"bar bar" "dev mon" "dev tabs" "dev pane"}
+html[data-ui=tablet] .play .play-grid,html[data-ui=tablet] .play .play-side{display:contents}
+html[data-ui=tablet] .play .play-bar{grid-area:bar;margin:0;flex-wrap:nowrap}
+html[data-ui=tablet] .play .play-bar h2{font-size:20px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto}
+html[data-ui=tablet] .play .clock{flex-wrap:nowrap}
+html[data-ui=tablet] .play .c-t{font-size:22px;min-width:64px}
+html[data-ui=tablet] .play .play-dev{grid-area:dev;overflow-y:auto;overscroll-behavior:contain;min-height:0;align-content:start;grid-template-columns:minmax(0,1fr);gap:12px;padding-bottom:20px}
+html[data-ui=tablet] .play .play-dev .devsvg{max-height:none}
+html[data-ui=tablet] .play .mon-slot{grid-area:mon;min-width:0}
+html[data-ui=tablet] .play .side-x{display:none}
+html[data-ui=tablet] .play .tpnav{grid-area:tabs;display:flex;gap:4px;background:var(--panel);border-radius:12px;padding:4px}
+.tpnav button{flex:1;min-height:44px;border:0;border-radius:9px;background:transparent;font-weight:500;font-size:15px;position:relative}
+.tpnav button[aria-current=true]{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.12);font-weight:700}
+.tpnav button i{position:absolute;top:8px;right:10px;width:8px;height:8px;border-radius:50%}
+.tpnav button.new i{background:var(--alarm)}
+html[data-ui=tablet] .play :is(.stem,.acts-c,.m-log){grid-area:pane;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0}
+html[data-ui=tablet] .play:not([data-tp=case]) .stem,html[data-ui=tablet] .play:not([data-tp=act]) .acts-c,html[data-ui=tablet] .play:not([data-tp=log]) .m-log{display:none}
+html[data-ui=tablet] .play .m-log .log{max-height:none}
+html[data-ui=tablet] .play .pacts{grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:8px}
+html[data-ui=tablet] .play .pacts .btn{min-height:52px;font-size:15px}
+html[data-ui=tablet] .play>.note{display:none}
+html[data-ui=tablet] .play .objrow .hb{min-height:44px}
+html[data-ui=tablet] .play .tr-ov{position:static}
+html[data-ui=tablet] .play .smc{min-height:190px}
+html[data-ui=tablet] .callt{top:66px;bottom:auto;transform:translate(-50%,-20px)}html[data-ui=tablet] .callt.on{transform:translate(-50%,0)}
+@media (orientation:portrait){
+  html[data-ui=tablet] .band.play{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto minmax(0,1fr) auto minmax(0,31dvh);
+    grid-template-areas:"bar bar" "dev dev" "mon tabs" "mon pane"}
+  html[data-ui=tablet] .play .mon-slot{align-self:stretch;display:flex;flex-direction:column}
+  html[data-ui=tablet] .play .mon-slot>.smon{flex:1;display:flex;flex-direction:column}
+  html[data-ui=tablet] .play .mon-slot>.smon .smb{flex:1}
+  html[data-ui=tablet] .play .play-dev .devsvg{max-height:52dvh}
+  html[data-ui=tablet] .play .mon-slot{contain:size;overflow:hidden}
+  html[data-ui=tablet] .play .bk-l{display:none}
+  html[data-ui=tablet] .play .b-back{min-width:48px;padding:0 12px;font-size:18px}
+  html[data-ui=tablet] .play .b-more{display:inline-flex;align-items:center;justify-content:center;min-width:48px;padding:0;font-size:20px}
+  html[data-ui=tablet] .play .play-bar{position:relative}
+  html[data-ui=tablet] .play .c-more{display:none;position:absolute;right:0;top:56px;z-index:30;flex-direction:column;align-items:stretch;gap:10px;min-width:260px;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.25)}
+  html[data-ui=tablet] .play .play-bar.open .c-more{display:flex}
+  html[data-ui=tablet] .play .c-more .btn{width:100%}
+  html[data-ui=tablet] .play .b-snd{display:block}
+}
+html[data-ui=tablet] .play .objs{flex:1 1 100%}
+html[data-ui=tablet] .play .c-t{white-space:nowrap}
+/* タブレット：フリー操作・講義・一覧 */
+html[data-ui=tablet] .free.free2{grid-template-columns:minmax(0,1fr) 360px}
+html[data-ui=tablet] .free2>.play-side{position:sticky;top:70px}
+html[data-ui=tablet] .grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-ui=tablet] .sclist{grid-template-columns:repeat(2,minmax(0,1fr))}
+html[data-ui=tablet] .btn,html[data-ui=tablet] .chip{min-height:48px}
+html[data-ui=tablet] .tabs a{min-height:52px;padding:13px 20px;font-size:16px}
+@media (orientation:portrait){html[data-ui=tablet] .hero{grid-template-columns:minmax(0,1fr)}html[data-ui=tablet] .rack{max-width:440px;margin:0 auto}}
+
+/* ---------- スマホ ---------- */
+html[data-ui=phone] .band.play{max-width:none;margin:0;padding:0 0 calc(70px + env(safe-area-inset-bottom));display:flex;flex-direction:column}
+html[data-ui=phone] .play .play-bar{order:0;position:sticky;top:0;z-index:17;height:54px;margin:0;padding:0 8px;gap:6px;flex-wrap:nowrap;background:var(--bg);border-bottom:1px solid var(--line)}
+html[data-ui=phone] .play .bk-l{display:none}
+html[data-ui=phone] .play .b-back{min-height:40px;min-width:40px;padding:0 10px;font-size:18px}
+html[data-ui=phone] .play .play-bar h2{font-size:15.5px;flex:1 1 auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:1.3}
+html[data-ui=phone] .play .clock{width:auto;flex:none;flex-wrap:nowrap;gap:6px;justify-content:flex-end}
+html[data-ui=phone] .play .c-t{display:none}
+html[data-ui=phone] .play .clock .pill{display:none}
+html[data-ui=phone] .play .clock .btn{min-height:40px;padding:4px 12px;font-size:14px}
+html[data-ui=phone] .play .b-more{display:inline-flex;align-items:center;justify-content:center;min-width:40px;padding:0;font-size:20px;letter-spacing:-1px}
+html[data-ui=phone] .play .c-more{display:none;position:absolute;right:8px;top:52px;z-index:30;flex-direction:column;align-items:stretch;gap:10px;min-width:230px;padding:14px;border-radius:14px;background:var(--bg);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.25)}
+html[data-ui=phone] .play .play-bar.open .c-more{display:flex}
+html[data-ui=phone] .play .c-more .spd{justify-content:stretch}.c-more .spd button{flex:1}
+html[data-ui=phone] .play .c-more .btn{width:100%;min-height:46px}
+html[data-ui=phone] .play .b-snd{display:block}
+html[data-ui=phone] .mkit .mstrip{order:1;display:flex;position:sticky;top:54px;z-index:15;gap:8px;align-items:baseline;justify-content:space-between;background:#0b0f0d;color:#c9d6ce;font:12px/1.2 "Zen Kaku Gothic New",sans-serif;padding:7px 12px;margin:0}
+html[data-ui=phone] .mstrip b{font:19px/1 "Share Tech Mono",monospace;margin-inline-start:3px}.ms-t{font:15px "Share Tech Mono",monospace;color:#fff}
+.ms-v.hr b{color:#52e38a}.ms-v.bp b{color:#ff6b6b}.ms-v.sp b{color:#5fd0ff}.ms-v.rr b{color:#ffd27a}
+html[data-ui=phone] .mkit .mbar{display:flex;gap:2px;position:fixed;left:0;right:0;bottom:0;z-index:25;background:color-mix(in srgb,var(--bg) 96%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+.mbar button{flex:1;min-height:50px;border:0;background:transparent;font-size:13px;font-weight:500;border-radius:10px;position:relative;padding:4px 2px}
+.mbar button[aria-current=true]{background:var(--ink);color:var(--bg)}
+.mbar button.new i{position:absolute;top:6px;right:8px;width:8px;height:8px;border-radius:50%;background:var(--alarm)}
+.mbar button[hidden]{display:none}
+html[data-ui=phone] .play .play-grid{order:3;display:block}
+html[data-ui=phone] .play .play-side{display:block;position:static}
+html[data-ui=phone] .play .stem{order:2;margin:12px;padding:14px}
+html[data-ui=phone] .play .play-dev{padding:10px;gap:12px}
+html[data-ui=phone] .play .mon-slot,html[data-ui=phone] .play .acts-c,html[data-ui=phone] .play .m-log{margin:10px}
+html[data-ui=phone] .play>.note{order:9;margin:14px;}
+/* どの画面を出すか（下のタブ） */
+html[data-ui=phone] .play.mkit:not([data-m=case]) .stem,
+html[data-ui=phone] .play.mkit:not([data-m=case])>.note,
+html[data-ui=phone] .play.mkit:not([data-m=dev]) .play-dev,
+html[data-ui=phone] .play.mkit:not([data-m=mon]) .mon-slot,
+html[data-ui=phone] .play.mkit:not([data-m=mon]) .side-x,
+html[data-ui=phone] .play.mkit:not([data-m=act]) .acts-c,
+html[data-ui=phone] .play.mkit:not([data-m=log]) .m-log{display:none}
+html[data-ui=phone] .play.mkit[data-m=mon] .mstrip{display:none}
+html[data-ui=phone] .play .smon .smb{grid-template-columns:minmax(0,1fr) 108px}
+html[data-ui=phone] .play .smon .smc{min-height:min(520px,calc(100dvh - 330px))}
+html[data-ui=phone] .play .smon .mn .v{font-size:30px}
+html[data-ui=phone] .play .pacts{grid-template-columns:minmax(0,1fr)}
+html[data-ui=phone] .play .pacts .btn{min-height:52px;font-size:15.5px}
+html[data-ui=phone] .play .m-log .log{max-height:none}
+html[data-ui=phone] .play .stem-txt{font-size:15px}
+html[data-ui=phone] .play .objrow .hb{min-height:42px;padding:4px 12px;font-size:14px}
+html[data-ui=phone] .play .stem .o-body{min-width:0}
+html[data-ui=phone] .callt{bottom:calc(76px + env(safe-area-inset-bottom))}
+html[data-ui=phone] .play .tr-ov{top:0}
+html[data-ui=phone] .toast{bottom:calc(84px + env(safe-area-inset-bottom))}
+/* スマホ：フリー操作 */
+html[data-ui=phone] .mkit:not(.play){padding-bottom:86px}
+html[data-ui=phone] .free.mkit .mstrip{display:flex;position:sticky;top:57px;z-index:15;margin:0 -14px 10px;gap:8px;align-items:baseline;justify-content:space-between;background:#0b0f0d;color:#c9d6ce;font:12px/1.2 "Zen Kaku Gothic New",sans-serif;padding:7px 14px}
+html[data-ui=phone] .free[data-m=dev] .play-side{display:none}
+html[data-ui=phone] .free[data-m=side] .dv{display:none}
+html[data-ui=phone] .free[data-m=side] .freetop{display:none}
+html[data-ui=phone] .free.free2{grid-template-columns:minmax(0,1fr)}
+html[data-ui=phone] .free2>.play-side{position:static}
+/* スマホ：トップ・一覧・機器モジュールの見出し */
+html[data-ui=phone] .hero{grid-template-columns:minmax(0,1fr);gap:8px}
+html[data-ui=phone] .hero .rack{display:none}
+html[data-ui=phone] .hero h1{font-size:28px}
+html[data-ui=phone] .grid{grid-template-columns:minmax(0,1fr);gap:10px;margin-top:18px}
+html[data-ui=phone] .dcard:not(.dn){display:grid;grid-template-columns:48px minmax(0,1fr);gap:2px 14px;padding:14px;align-items:start}
+html[data-ui=phone] .dcard:not(.dn) .ic{grid-row:1/4;width:48px;height:48px}
+html[data-ui=phone] .dcard:not(.dn) p{font-size:14px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+html[data-ui=phone] .dcard:not(.dn) .foot:empty{display:none}
+html[data-ui=phone] .dn-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}html[data-ui=phone] .dcard.dn{padding:10px;gap:10px}html[data-ui=phone] .dcard.dn .pill{white-space:normal;font-size:11px}html[data-ui=phone] .dcard.dn h3{font-size:15px}
+html[data-ui=phone] .dn-rank{width:46px;height:46px;font-size:15px}
+html[data-ui=phone] .mhead h1{font-size:26px}
+html[data-ui=phone] .tabs{position:sticky;top:57px;z-index:12;background:var(--bg);margin-top:12px}
+html[data-ui=phone] .tabs a{padding:10px 12px}
+html[data-ui=phone] .band{padding-left:14px;padding-right:14px}
+html[data-ui=phone] .sclist{grid-template-columns:minmax(0,1fr)}
+html[data-ui=phone] .crumb{font-size:13px}
+html[data-ui=phone] .snd{padding:4px 10px;font-size:13px}
+/* 通しシナリオ（段位）の中の機器タブ・iframe */
+html[data-ui=phone] .cs-if{height:calc(100dvh - 200px)}
+html[data-ui=phone] .cs-tabs{flex-wrap:nowrap;overflow-x:auto;padding-bottom:4px}.cs-tabs button{flex:none}
+html[data-ui=phone] .cs-tabs button{padding:6px 10px;min-height:40px}
+html[data-ui=tablet] .play .cs-if{height:calc(100dvh - 160px)}
+@media (orientation:portrait){html[data-ui=tablet] .play .cs-if{height:calc(100dvh - 34dvh - 190px)}}
+html[data-ui=tablet] .play .cs-wrap{gap:8px}
+/* PC */
+html[data-ui=pc] .play .b-fin{order:0}
+
+/* 試験の残り時間 */
+.c-lim{display:inline-flex;gap:10px;align-items:baseline;font-size:13px;color:var(--mut);white-space:nowrap}
+.c-lim b{font:18px "Share Tech Mono",monospace;color:var(--ink)}
+.c-lim.hot>span:first-child b,.c-due.hot b{color:var(--alarm)}
+.c-due{padding:2px 8px;border-radius:999px;background:color-mix(in srgb,var(--warn) 14%,transparent)}
+html[data-ui=phone] .play .c-lim{font-size:11px;gap:6px;flex-direction:column;align-items:flex-end;line-height:1.1}
+html[data-ui=phone] .play .c-lim b{font-size:14px}
+html[data-ui=phone] .play .c-due{padding:0 4px}
+
+/* はじめての人ルート */
+.start{margin-top:28px;padding:18px 20px;border-radius:16px;background:var(--panel);border:1px solid var(--line)}
+.st-h{display:flex;align-items:center;gap:10px}.st-h h2{font-size:20px}.st-rv{margin-left:auto;font-size:14px}
+.st-next{display:flex;align-items:center;gap:12px;margin:12px 0;padding:14px 16px;border-radius:12px;background:var(--ink);color:var(--bg);text-decoration:none}
+.st-next small{font-size:12px;opacity:.75;flex:none}.st-next b{flex:1;font-size:17px}.st-next span{font-size:20px}
+.st-list{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 14px}
+.st-list li{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mut)}
+.st-list li a{flex:none;width:26px;height:26px;border-radius:50%;display:grid;place-items:center;border:1.5px solid var(--line);text-decoration:none;color:inherit;font-size:13px}
+.st-list li.ok a{background:var(--ok);border-color:var(--ok);color:#fff}.st-list li.cur{color:var(--ink);font-weight:700}.st-list li.cur a{border-color:var(--ink)}
+html[data-ui=phone] .st-list{grid-template-columns:minmax(0,1fr);gap:4px}
+html[data-ui=tablet] .st-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+/* 振り返り */
+.dlg:has(.rv-tl){max-width:min(1100px,96vw)}
+.rv-svg{width:100%;height:auto;display:block;background:var(--panel);border-radius:10px}
+.rv-cols{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px;margin-top:10px}
+html[data-ui=phone] .rv-cols{grid-template-columns:minmax(0,1fr)}
+.rv-ev{list-style:none;padding:0;margin:0;max-height:340px;overflow-y:auto;font-size:13.5px}
+.rv-ev li{display:flex;gap:8px;align-items:baseline;padding:3px 0;border-bottom:1px solid var(--line)}
+.rv-ev time{font-family:"Share Tech Mono",monospace;color:var(--mut);flex:none}.rv-ev .tg{flex:none;font-size:11px;color:#fff;border-radius:6px;padding:0 6px}
+.rv-tips{font-size:14px;padding-inline-start:20px}.rv-st b{font-family:"Share Tech Mono",monospace}
+
+/* 動脈ライン・吸引器 */
+.a-wave{background:#000;border-radius:10px;margin-top:10px;padding:6px 8px 4px}
+.a-wh{display:flex;gap:10px;align-items:baseline;color:#ff8a80;font:12px "Zen Kaku Gothic New",sans-serif}.a-wh b{font:600 24px/1 "Share Tech Mono",monospace;color:#ff6b62}.a-wh .a-map{font:14px "Share Tech Mono",monospace;color:#ff9b93}
+.a-cv{display:block;width:100%;height:150px}
+.s-hold{width:100%;min-height:64px;margin-top:10px;font-size:17px;font-weight:700;touch-action:none;user-select:none;-webkit-user-select:none}
+.s-hold.on{background:#c9b968;color:#231500;border-color:transparent}.s-hold.hot{background:var(--alarm);color:#fff}
+html[data-ui=phone] .a-cv{height:130px}
+
+/* 指導者モード */
+.hub-x{display:flex;gap:10px;flex-wrap:wrap;margin-top:22px}.hub-x .btn{text-decoration:none;display:inline-flex;align-items:center}
+.irow{display:flex;justify-content:space-between;align-items:center;gap:14px;flex-wrap:wrap}
+.icode{font:48px/1 "Share Tech Mono",monospace;letter-spacing:.15em}
+.itr{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));gap:14px;margin-top:16px}
+.icard .ih{display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}.icard .i-sc{flex:1;color:var(--mut);font-size:14px}
+.ivit{display:flex;gap:14px;flex-wrap:wrap;background:#0b0f0d;color:#c9d6ce;border-radius:10px;padding:8px 12px;margin:8px 0;font-size:12px}
+.ivit b{font:20px "Share Tech Mono",monospace;margin-left:3px}.ivit .hr b{color:#52e38a}.ivit .bp b{color:#ff6b6b}.ivit .sp b{color:#5fd0ff}.ivit .rr b{color:#ffd27a}
+.ivit:empty{display:none}
+.i-ev{list-style:none;padding:0;margin:6px 0;font-size:13px;color:var(--mut)}
+.icard details{margin-top:8px}.icard summary{cursor:pointer;font-weight:700;font-size:14px}
+.i-msg{margin-top:10px}.i-txt{flex:1 1 220px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-size:16px}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="#home"><svg viewBox="0 0 26 26" aria-hidden="true"><rect x="2" y="4" width="22" height="18" rx="4" fill="none" stroke="currentColor" stroke-width="2"/><path d="M6 14h4l2-5 3 9 2-4h3" fill="none" stroke="#e4572e" stroke-width="2" stroke-linejoin="round"/></svg>医療機器道場</a>
+  <a class="homebtn" id="homeLnk" href="#home" hidden>← ホーム</a>
+  <span class="crumb" id="crumb"></span>
+  <button class="snd" id="snd" type="button"></button>
+</header>
+<main id="app"></main>
+<script src="js/firebase-config.js"></script>
+<script src="js/fb.js"></script>
+<script src="js/fbsync.js"></script>
+<script src="js/core.js"></script>
+<script src="js/sound.js"></script>
+<script src="js/pump.js"></script>
+<script src="js/oxygen.js"></script>
+<script src="js/xray.js"></script>
+<script src="js/drain.js"></script>
+<script src="js/embed.js"></script>
+<script src="js/case.js"></script>
+<script src="js/more.js"></script>
+<script src="js/aline.js"></script>
+<script src="js/dan.js"></script>
+<script src="js/learn.js"></script>
+<script src="js/inst.js"></script>
+<script src="js/selftest.js"></script>
+<script>{ Dojo.boot(); }</script>
+</body>
+</html>

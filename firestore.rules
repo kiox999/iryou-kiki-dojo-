@@ -1,0 +1,44 @@
+rules_version = '2';
+// 医療機器道場（自分のサーバーで公開する版）の Firestore ルール
+// 指導者（成績の一覧を見る・研修医の端末にトラブルを送る・共有シナリオを書く）は roles/<uid> に {role: "admin"} を手で入れる
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function signedIn() { return request.auth != null; }
+    function me(uid) { return signedIn() && request.auth.uid == uid; }
+    function isAdmin() {
+      return signedIn()
+        && exists(/databases/$(database)/documents/roles/$(request.auth.uid))
+        && get(/databases/$(database)/documents/roles/$(request.auth.uid)).data.role in ['admin', 'owner'];
+    }
+
+    // 役割：本人だけ読める。書き換えはコンソールから（アプリからは不可）
+    match /roles/{uid} { allow read: if me(uid); allow write: if false; }
+
+    // 表示名：ログインした人は読める。本人だけ書ける
+    match /profiles/{uid} { allow read: if signedIn(); allow write: if me(uid); }
+
+    // 成績：本人と指導者が読める。本人だけ書ける
+    match /scores/{uid} { allow read: if me(uid) || isAdmin(); allow write: if me(uid); }
+
+    // 蘇生モニターの共有シナリオ：ログインした人は読める。指導者だけ書ける
+    match /scen/{id} { allow read: if signedIn(); allow write: if isAdmin(); }
+
+    // 端末をまたいで引き継ぐ記録（点数・段位・講義の既読・復習リストなど）：本人だけ
+    match /progress/{uid} { allow read, write: if me(uid); }
+
+    // 各自の記録（蘇生モニターの成績など）：本人だけ
+    match /data/users/{uid}/{rest=**} { allow read, write: if me(uid); }
+
+    // 部屋（指導者モード・複数端末）：presence は自分の分だけ書ける。イベントは指導者だけ送れる
+    match /rooms/{room}/peers/{peer} {
+      allow read: if signedIn();
+      allow create, update: if signedIn() && request.resource.data.by == request.auth.uid;
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+    match /rooms/{room}/events/{ev} {
+      allow read: if signedIn();
+      allow create: if isAdmin() && request.resource.data.by == request.auth.uid;
+      allow delete: if signedIn() && resource.data.by == request.auth.uid;
+    }
+  }
+}

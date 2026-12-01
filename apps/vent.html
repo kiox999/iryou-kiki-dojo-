@@ -1,0 +1,1945 @@
+<!DOCTYPE html>
+<html lang="ja"><head>
+<script>/* 医療機器道場に組み込んだときの調整 */(function(){if(window.parent===window)return;document.documentElement.classList.add('embedded');if(/inset/.test(location.search))document.documentElement.classList.add('inset');try{if(!window.claude)window.claude={use:function(n){try{var c=window.parent.claude;return c&&c.use?c.use(n):Promise.resolve(null)}catch(e){return Promise.resolve(null)}}}}catch(e){}})();</script>
+<style>.inset header.top{display:none!important}</style>
+<script src="../js/applayer.js"></script>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>人工呼吸器道場</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700&family=Barlow+Semi+Condensed:wght@500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 落ち着いた臨床の教育機器。初心者にやさしく、でも本物っぽく
+   IDEA: タッチパネル式ICU人工呼吸器＋除細動器モニター（サブモニター）
+   PICTURE: 青い筐体の操作画面に流れる圧・流量・換気量波形、黒いモニターの心電図・パルスオキシ・カプノ
+   COLOUR: 病院の深緑のヘッダー / 青いグラデーション筐体 / 黒い画面 / 黄・水色・緑の波形 / 赤と琥珀のアラーム
+   TYPE: Zen Kaku Gothic New ＋ 数値は Barlow Semi Condensed
+   LAYOUT: PCは全幅2カラム（呼吸器｜モニター・処置・記録）、タブレットは縦積み＋2列、スマホは1列 */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0b1414);--ink:light-dark(#132220,#e5eeeb);--mut:light-dark(#566864,#97aaa5);--card:light-dark(#f1f5f3,#13201f);--line:light-dark(#d5dfdb,#26393a);--brand:#0d3a35;--brand2:light-dark(#14564e,#7fd6c4);--red:#ff4d43;--amb:#ffae1f;--ok:#1fae63;--scr:#05090a}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.65 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Barlow Semi Condensed","Zen Kaku Gothic New",sans-serif;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;-webkit-tap-highlight-color:transparent}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid #6cb8ff;outline-offset:2px}
+.top{background:var(--brand);color:#eaf4f1;padding:18px max(2vw,14px) 0}
+.top h1{margin:0;font-size:clamp(26px,4vw,40px);line-height:1.05;letter-spacing:.02em}
+.top p{margin:4px 0 12px;color:#b9d6cf;max-width:62ch;font-size:15px}
+nav.tabs{display:flex;gap:4px;flex-wrap:wrap}
+nav.tabs button{background:transparent;border:0;color:#cfe6e0;padding:10px 18px;min-height:44px;border-radius:10px 10px 0 0;font-weight:500}
+nav.tabs button[aria-selected=true]{background:var(--bg);color:var(--ink);font-weight:700}
+.view{display:none}.view.on{display:block}
+.wrap{max-width:1240px;margin:0 auto;padding:clamp(18px,3vw,36px) max(4vw,14px)}
+h2{font-size:26px;line-height:1.2;margin:0 0 12px}
+h3{font-size:16px;margin:0 0 8px}
+.mut{color:var(--mut)}.small{font-size:13px}
+/* learn */
+.learn{display:grid;grid-template-columns:220px minmax(0,1fr);gap:36px}
+.toc{position:sticky;top:12px;align-self:start;display:flex;flex-direction:column;gap:2px}
+.toc .tc{background:transparent;border:0;text-align:left;color:var(--ink);padding:9px 12px;border-radius:10px;font-size:15px;line-height:1.4;min-height:44px}
+.toc .tc:hover{background:var(--card)}
+.toc .tp{font-size:12px;font-weight:700;color:var(--mut);padding:14px 12px 2px;letter-spacing:.05em}.toc .tp:first-child{padding-top:0}
+.toc .tc.on{background:var(--brand);color:#fff;font-weight:700}
+.toc .tc.on .ok{color:#9ff0c4}
+.ch{display:none}.ch.on{display:block}
+.chnav{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-top:24px;padding-top:18px;border-top:1px solid var(--line)}
+.chnav .btn:disabled{opacity:.35;cursor:default}
+.ch{max-width:780px;padding-bottom:20px}
+.ch p,.ch li{max-width:70ch}.ch>p{margin:0 0 14px;line-height:1.85}.ch h3{margin-top:22px}
+.ch table{border-collapse:collapse;width:100%;font-size:15px;margin:12px 0 16px;border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.ch tbody tr:nth-child(even){background:light-dark(#f8faf9,#101a1a)}
+.ch th,.ch td{border-bottom:1px solid var(--line);padding:8px;text-align:left;vertical-align:top}
+.ch th{background:var(--card);font-weight:700}
+.box{background:var(--card);border-radius:14px;padding:14px 18px;margin:12px 0}
+.box b{color:var(--brand2)}
+.ch a{color:var(--brand2)}
+.pts{list-style:none;padding:0;margin:10px 0 18px;display:flex;flex-direction:column;gap:12px;max-width:70ch}
+.pts li{position:relative;padding-left:24px;line-height:1.6}
+ul.pts>li::before{content:"";position:absolute;left:5px;top:.62em;width:8px;height:8px;border-radius:50%;background:var(--brand2)}
+ol.pts{counter-reset:n}ol.pts>li{counter-increment:n;padding-left:34px}
+ol.pts>li::before{content:counter(n);position:absolute;left:0;top:1px;width:24px;height:24px;border-radius:50%;background:var(--brand);color:#fff;font-size:13px;font-weight:700;display:flex;align-items:center;justify-content:center}
+.pts li>b:first-child{font-size:16.5px}
+.pts li>span{display:block;color:var(--mut);font-size:15px}
+.pts li>em{display:block;font-style:normal;font-size:14px;margin-top:2px;color:var(--brand2);font-weight:700}
+
+.box .pts{margin:8px 0}
+.box.pt{background:light-dark(#e6f3ee,#10302a);border:1.5px solid light-dark(#9fcfbf,#2f6b5d);border-radius:16px;padding:16px 20px 16px;margin:22px 0 14px;line-height:1.9}
+.box.pt>b:first-child{display:inline-block;background:var(--brand);color:#fff;font-size:14px;padding:3px 12px;border-radius:999px;margin-bottom:6px;letter-spacing:.04em}
+.box.pt b{color:light-dark(#0d3a35,#9fe8d4)}
+.try{background:var(--brand);color:#fff;border:0;border-radius:999px;padding:10px 18px;min-height:44px;font-weight:700;margin-top:6px}
+.dia{width:100%;height:auto;background:var(--scr);border-radius:14px;margin:10px 0}
+.quiz{background:var(--card);border-radius:16px;padding:16px 18px;margin-top:18px}
+.qq{margin-bottom:14px}.qt{margin:0 0 8px;font-weight:700}
+.qo{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:6px}
+.qo button{text-align:left;min-height:46px;padding:8px 12px;border-radius:10px;border:1px solid var(--line);background:var(--bg);line-height:1.4}
+.qo button:not(:disabled):hover{border-color:var(--brand2)}
+.qo button.right{background:var(--ok);border-color:var(--ok);color:#fff}
+.qo button.wrong{background:var(--red);border-color:var(--red);color:#fff}
+.qo button:disabled{cursor:default}
+.qe{margin:8px 0 0;font-size:15px}
+.lf-re{margin-left:8px;min-height:36px;border-radius:999px;border:1px solid var(--line);background:var(--bg);padding:2px 12px}
+
+#v-learn .wrap,#v-cases .wrap{max-width:none;padding:clamp(18px,2.4vw,32px) max(2vw,16px)}
+.learn{grid-template-columns:250px minmax(0,1fr);gap:clamp(20px,3vw,48px)}
+.ch{max-width:none}
+.dia{max-width:820px}
+@media(min-width:1200px){
+ .ch.on:has(.quiz){display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,440px);column-gap:clamp(24px,3vw,48px);align-items:start}
+ .ch.on>.try{justify-self:start}
+ .ch p,.ch li{max-width:54em}
+ .ch.on>*{grid-column:1}
+ .ch.on>.quiz{grid-column:2;grid-row:1/span 60;position:sticky;top:16px;margin-top:0;max-height:calc(100vh - 32px);overflow-y:auto}
+ .ch.on>.chnav{grid-column:1/-1}
+ .qo{grid-template-columns:minmax(0,1fr)}
+}
+/* cases */
+.cases{display:grid;grid-template-columns:repeat(auto-fill,minmax(270px,1fr));gap:14px}
+.case{background:var(--card);border:1px solid var(--line);border-radius:16px;padding:18px;display:flex;flex-direction:column;gap:8px;text-align:left}
+.case:hover{border-color:var(--brand2)}
+.cath{font-size:20px;margin:26px 0 10px}.cath:first-child{margin-top:8px}
+.case .lv{font-size:13px;color:var(--mut)}.case h3{font-size:19px;margin:0}
+.case .best{font-size:13px;color:var(--ok);font-weight:700}
+/* sim page */
+.simwrap{padding:12px max(1.2vw,10px) 24px}
+.bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px}
+.bar .ttl{font-weight:700;font-size:19px;margin-right:auto}
+.btn{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 14px;min-height:44px;font-weight:500}
+.btn.pri{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:700}
+.btn.on{background:#6cb8ff;border-color:#6cb8ff;color:#04121f;font-weight:700}
+select{font:inherit;font-size:16px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);color:var(--ink);padding:0 10px}
+.stem{background:var(--card);border-radius:14px;padding:10px 14px;margin-bottom:10px;font-size:15px}
+.objh{margin-top:10px;font-size:14px;display:flex;gap:6px;align-items:baseline}
+.objs{display:flex;flex-wrap:wrap;gap:6px;margin-top:6px}
+.objrow{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:6px}.objrow .objs{margin-top:0;flex:1}.objrow .hb{min-height:36px;padding:4px 14px;margin-left:auto}
+.hintx:empty{display:none}.hintx{margin-top:6px!important}
+.hintrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-top:10px}
+.hintx{margin:0;font-size:15px;flex:1;min-width:200px}
+.hintx:not(:empty){background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 12px}
+.obj{font-size:13px;border:1px solid var(--line);border-radius:999px;padding:3px 10px;background:var(--bg)}
+.obj.hid{color:var(--mut);border-style:dashed}
+.obj.ok{background:var(--ok);border-color:var(--ok);color:#fff}
+.timer{font-size:22px;font-weight:600}
+.btn.evon{background:var(--red);border-color:var(--red);color:#fff;font-weight:700}
+.free{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.simgrid{display:grid;grid-template-columns:minmax(0,1fr) 400px;gap:12px;align-items:start}
+.side{display:flex;flex-direction:column;gap:10px}
+.card{background:var(--card);border-radius:14px;padding:10px 12px}
+/* ---- ventilator device ---- */
+.dev{position:relative;background:linear-gradient(#5a83c4,#33599a);border-radius:16px;padding:6px;color:#fff;box-shadow:0 12px 30px -16px rgba(0,0,0,.6),inset 0 1px 0 rgba(255,255,255,.35);user-select:none}
+.dev.night{filter:brightness(.72) saturate(.9)}
+.dk{background:linear-gradient(#f3f8ff,#b6cdf0);color:#10284d;border:1px solid #6f90c6;border-radius:10px;box-shadow:inset 0 1px 0 #fff,0 1px 2px rgba(0,0,0,.25);font-weight:500}
+.dk:active{background:linear-gradient(#b6cdf0,#e3edfc)}
+.dk.act{background:linear-gradient(#fff3c2,#ffd36a);border-color:#d39a1b}
+.dtop{display:grid;grid-template-columns:62px 62px 62px minmax(0,1fr) auto 62px 62px;gap:4px;height:58px}
+.dtop .dk{display:flex;align-items:center;justify-content:center;flex-direction:column;font-size:10px;line-height:1.1;padding:2px}
+.dtop svg{width:30px;height:30px}
+.dal{background:#0f1c33;border-radius:8px;display:flex;align-items:center;gap:6px;padding:0 10px;overflow:hidden;font-weight:700;font-size:15px}
+.dal .a{padding:3px 10px;border-radius:6px;white-space:nowrap}
+.dal .hi{background:var(--red);color:#fff;animation:bl 1s steps(2) infinite}
+.dal .mid{background:var(--amb);color:#231500}
+.dal .info{background:#2b6bd6;color:#fff}
+.dal .none{color:#7f97bf;font-weight:500}
+.dal .more{font-size:12px;color:#c7d6f2}
+@keyframes bl{50%{opacity:.55}}
+@media (prefers-reduced-motion:reduce){.dal .hi{animation:none}}
+.dclk{background:linear-gradient(#f3f8ff,#c3d6f4);color:#0d2244;border-radius:10px;display:flex;align-items:center;justify-content:center;padding:0 16px;font-size:30px;font-weight:600;border:1px solid #6f90c6}
+.dmain{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr) 120px;gap:5px;margin-top:5px}
+.wv{position:relative;background:#1b2a47;border-radius:6px;min-height:clamp(390px,50vh,560px)}
+.wv>canvas{position:absolute;inset:0;width:100%;height:100%}
+.frz{position:absolute;top:4px;right:8px;background:linear-gradient(#f3f8ff,#b6cdf0);color:#10284d;border:1px solid #6f90c6;border-radius:6px;font-size:12px;padding:2px 10px;min-height:28px}
+.frz.act{background:linear-gradient(#fff3c2,#ffd36a)}
+.mts{display:grid;grid-template-columns:1fr 1fr;grid-template-rows:repeat(3,minmax(0,1fr)) 44px;gap:4px}
+.mt{background:#1e2d4b;border:1px solid #42598a;border-radius:4px;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto 1fr;padding:4px 6px;text-align:left;color:#fff}
+.mt .nm{grid-column:1/-1;display:flex;justify-content:space-between;gap:4px;font-size:13px;line-height:1.2}
+.mt .nm i{font-style:normal;font-size:11px;color:#bcd0f0}
+.mt .lm{display:flex;flex-direction:column;gap:3px;justify-content:center;font-size:11px}
+.mt .lm span{background:#2b4f91;border:1px solid #7896d2;border-radius:2px;text-align:center;line-height:1.35}
+.mt .vv{font-size:clamp(28px,3.2vw,44px);color:#ffe14d;text-align:right;align-self:end;line-height:1;font-weight:600}
+.mt .vv.bad{color:#ff6b62}
+.pg{grid-column:1/-1;display:flex;align-items:center;justify-content:center;gap:10px;background:#1e2d4b;border:1px solid #42598a;border-radius:4px;color:#fff;font-size:14px}
+.pg svg{width:34px;height:24px}
+.sks{display:flex;flex-direction:column;gap:5px}
+.sk{flex:1;min-height:52px;text-align:left;padding:4px 8px 4px 22px;position:relative;font-size:14px;line-height:1.2}
+.sk::before{content:"";position:absolute;left:7px;top:50%;width:9px;height:9px;margin-top:-5px;border-radius:50%;background:#7f8ea8;box-shadow:inset 0 1px 1px rgba(0,0,0,.4)}
+.sk.act::before{background:#3be36e;box-shadow:0 0 6px #3be36e}
+.dbot{display:grid;grid-template-columns:minmax(0,1fr) 56px 150px 66px;gap:5px;margin-top:5px;align-items:stretch}
+.sts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.st{background:linear-gradient(#e9f2ff,#b6cdf0);border:1px solid #6f90c6;border-radius:12px 12px 6px 6px;padding:2px 3px 3px;display:flex;flex-direction:column;color:#10284d;min-height:76px}
+.st .stl{font-size:13px;display:flex;justify-content:space-between;padding:0 4px;line-height:1.4;font-weight:500}
+.st .stl small{font-size:10px}
+.st .stv{flex:1;background:#203a6e;border:2px solid #fff;border-radius:4px;color:#fff;font-size:30px;font-weight:600;display:flex;align-items:center;justify-content:center;line-height:1}
+.st.sel{background:linear-gradient(#fff3c2,#ffcf5a);border-color:#d39a1b}
+.st.sel .stv{background:#0e2148;color:#ffd23f}
+.st.blank{background:linear-gradient(#9fb6dc,#7f9bcb);border-color:#6f90c6;opacity:.45}
+.nx{display:flex;align-items:center;justify-content:center}
+.nx svg{width:36px;height:28px}
+.mode{background:linear-gradient(#f6faff,#c6d8f4);border:1px solid #6f90c6;border-radius:10px;color:#10284d;display:flex;flex-direction:column;align-items:stretch;overflow:hidden;padding:0}
+.mode b{flex:1;display:flex;align-items:center;justify-content:center;font-size:21px;font-family:"Barlow Semi Condensed",sans-serif;letter-spacing:.02em}
+.mode span{background:#1d3566;color:#fff;font-size:13px;padding:2px}
+.pause{background:linear-gradient(#5d7fb8,#2a4b85);border:2px solid #c9d8f2;border-radius:14px;display:flex;align-items:center;justify-content:center}
+.pause i{width:40px;height:40px;border-radius:50%;background:radial-gradient(#ffe979,#e3b416);display:flex;align-items:center;justify-content:center;color:#2a2200;font-style:normal;font-weight:700;font-size:18px}
+.pause.act i{background:radial-gradient(#ff9b94,#e2392f);color:#fff}
+/* adjust panel */
+.adj{display:none;position:absolute;left:8px;right:8px;bottom:96px;background:#eef4ff;color:#10284d;border-radius:14px;box-shadow:0 14px 40px -10px rgba(0,0,0,.6);padding:12px 16px;z-index:5;border:2px solid #ffd23f}
+.adj.on{display:block}
+.adj h4{margin:0 0 4px;font-size:16px}
+.adj .row{display:flex;gap:10px;align-items:baseline;flex-wrap:nowrap}
+.adj .cur{font-size:14px;color:#3c547e}
+.adj .nv{font-size:46px;font-weight:600;line-height:1;color:#0e2148}
+.adj .nv.chg{color:#c26a00}
+.adj .sub{font-size:13px;color:#1d5f50;min-height:18px}
+.adj input[type=range]{flex:1;min-width:120px;height:44px;accent-color:#2a5bb5}
+.adj .pm{width:52px;height:52px;border-radius:50%;border:1px solid #6f90c6;background:linear-gradient(#fff,#cfe0f8);font-size:26px;color:#10284d}
+.adj .ft{display:flex;gap:8px;justify-content:flex-end;align-items:center;margin-top:8px;flex-wrap:wrap}.adj .kp{margin-right:auto;font-size:13px;color:#3c547e}
+.adj .ft button{min-height:46px;padding:0 20px;border-radius:10px;border:1px solid #6f90c6;background:#fff;color:#10284d;font-weight:700}
+.adj .ft .ok{background:#ffd23f;border-color:#c99a10}
+.adj .ft .ng{background:#e2392f;border-color:#a51f17;color:#fff}
+.adj .mdl{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;margin-top:6px}
+.adj .mdl button{text-align:left;border-radius:12px;border:1px solid #6f90c6;background:#fff;padding:10px;color:#10284d;min-height:64px}
+.adj .mdl button b{display:block;font-size:18px}
+.adj .mdl button span{font-size:13px;color:#3c547e}
+.adj .mdl button.on{background:#ffe48a;border-color:#c99a10}
+.adj .lml{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:6px;margin-top:6px}
+.adj .lml button{display:flex;justify-content:space-between;align-items:center;border-radius:10px;border:1px solid #6f90c6;background:#fff;padding:8px 12px;min-height:48px;color:#10284d}
+.adj .lml b{font-size:20px;font-family:"Barlow Semi Condensed",sans-serif}
+/* ---- sub monitor ---- */
+.smon{background:#000;border-radius:14px;border:7px solid #2a2e33;color:#e8f0ee;box-shadow:0 10px 24px -14px rgba(0,0,0,.6)}
+.smh{display:flex;gap:8px;align-items:center;font-size:12px;color:#9fb0ad;padding:4px 8px;border-bottom:1px solid #1a2224;min-height:26px}
+.smh .ma{font-weight:700;border-radius:4px;padding:0 6px;font-family:"Barlow Semi Condensed",sans-serif;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.smh .ma.l2{background:var(--red);color:#fff;animation:bl 1s steps(2) infinite}
+.smh .ma.l1{background:#ffd23f;color:#2a2000}
+.smh .sp{margin-left:6px}
+.mmute{margin-left:auto;background:#1a2224;border:1px solid #3a4648;color:#cfd8d6;border-radius:6px;font-size:12px;padding:2px 8px;min-height:28px}
+.mmute.on{background:#ffae1f;color:#231500;border-color:#ffae1f}
+.smb{display:grid;grid-template-columns:minmax(0,1fr) 128px}
+.smc{position:relative;min-height:190px}.smc>canvas{position:absolute;inset:0;width:100%;height:100%}
+.smn{display:grid;grid-template-rows:repeat(4,auto)}
+.mn{padding:3px 8px;border-bottom:1px solid #1a2224;display:flex;flex-direction:column;text-align:left;background:transparent;border-top:0;border-left:0;border-right:0;color:inherit}
+.mn .k{font-size:11px;line-height:1.2}
+.mn .v{font-size:30px;line-height:1;font-weight:600}
+.mn .mm{font-size:12px}
+.mn.hr{color:#3ef06a}.mn.sp{color:#4fe0ff}.mn.bp{color:#f2f2f2;min-height:44px}.mn.co{color:#ffe14d}
+.mn.bad .v{color:#ff5b52}
+.mn.bp .k i{font-style:normal;color:#8fa3a0}
+/* abg, actions, log */
+.abg{font-size:14px}.abg[hidden]{display:none!important}
+.abg table{width:100%;border-collapse:collapse}
+.abg td{padding:3px 4px;border-bottom:1px solid var(--line)}
+.abg td.r{text-align:right;font-weight:600}
+.abg .x{color:var(--red)}
+.abg ul{margin:6px 0 0;padding-left:18px}
+.acts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.acts .btn{font-size:14px;padding:6px 6px;background:var(--bg);text-align:center;line-height:1.3}
+.logc{display:flex;flex-direction:column}
+.logh{display:flex;align-items:center;gap:6px;flex-wrap:wrap;margin-bottom:6px}
+.logh h3{margin:0 auto 0 0}
+.lf button{font-size:13px;min-height:34px;padding:2px 10px;border-radius:999px;border:1px solid var(--line);background:var(--bg)}
+.lf button.on{background:var(--brand);color:#fff;border-color:var(--brand)}
+.log{height:clamp(280px,42vh,560px);overflow-y:auto;font-size:15px;background:var(--bg);border-radius:10px;border:1px solid var(--line)}
+.lr{display:grid;grid-template-columns:44px 46px minmax(0,1fr);gap:6px;padding:7px 10px;border-bottom:1px solid var(--line);line-height:1.5}
+.lr:first-child{background:light-dark(#f6fbf9,#122120)}
+.lr .tm{color:var(--mut);font-size:13px;padding-top:1px}
+.lr .tg{font-size:11px;border-radius:6px;padding:1px 0;text-align:center;align-self:start;margin-top:2px;background:var(--card);color:var(--mut);border:1px solid var(--line)}
+.lr.w .tg{background:var(--red);border-color:var(--red);color:#fff}.lr.w .tx{color:light-dark(#b3261e,#ff8a80);font-weight:700}
+.lr.g .tg{background:var(--ok);border-color:var(--ok);color:#fff}.lr.g .tx{color:light-dark(#11733f,#6fe0a2);font-weight:700}
+.lr.n .tg{background:#2b6bd6;border-color:#2b6bd6;color:#fff}
+.lr.call .tg{background:#ff8a3d;border-color:#ff8a3d;color:#2a1200}.lr.call .tx{font-weight:700}
+.lr.info .tg{background:var(--card);border-color:var(--brand2);color:var(--brand2)}
+.lr.hint .tg{background:var(--bg);border-color:#d1a100;color:light-dark(#8a6500,#ffd23f)}
+.lr.meas .tg{background:#6cb8ff;border-color:#6cb8ff;color:#04121f}.lr.meas .tx{font-weight:700}
+.lr.set .tg{background:#ffd23f;border-color:#d1a100;color:#3a2a00}
+.log[data-f=n] .lr:not(.n):not(.meas),.log[data-f=set] .lr:not(.set),.log[data-f=w] .lr:not(.w):not(.g):not(.call){display:none}
+.empty{padding:14px;color:var(--mut);font-size:14px}
+.modal{position:fixed;inset:0;background:rgba(2,10,9,.6);display:none;align-items:center;justify-content:center;padding:16px;z-index:30}
+.modal.on{display:flex}
+.mbox{background:var(--bg);border-radius:20px;max-width:640px;width:100%;max-height:88vh;overflow-y:auto;padding:22px}
+.mbox .sc{font-size:52px;font-weight:600;line-height:1}
+.mbox li{margin:4px 0}
+.ok{color:var(--ok)}.ng{color:var(--red)}
+.note{font-size:13px;color:var(--mut);margin-top:12px}
+
+/* housing + dial */
+.shell{background:linear-gradient(160deg,#ffffff,#e4e7ea);border-radius:34px;padding:14px;display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:12px;align-items:center;box-shadow:0 18px 40px -20px rgba(0,0,0,.55),inset 0 -6px 12px rgba(0,0,0,.06);border:1px solid #cfd4d8}
+.bezel{background:#1a1d22;border-radius:22px;padding:12px}
+.dev{background:#14223b;border-radius:6px;box-shadow:none;padding:5px}
+.dk{background:linear-gradient(#3d5e9c,#233f73);color:#fff;border:1px solid #5a7cbc;box-shadow:inset 0 1px 0 rgba(255,255,255,.25)}
+.dk:active{background:linear-gradient(#233f73,#3d5e9c)}
+.dk.act{background:linear-gradient(#4f86e0,#2b5cb0);border-color:#9fc0ff}
+.dtop{grid-template-columns:56px 56px 56px minmax(0,1fr) 56px 56px 64px;height:54px}
+.dmid{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px;background:#0c1830;border-radius:8px;border:1px solid #2c4778}
+.dclk{background:transparent;border:0;color:#ffb21c;font-size:30px;padding:0 14px}
+.dal{background:transparent}
+.sks .sk{background:linear-gradient(#3d5e9c,#233f73);color:#fff;border-radius:22px 6px 6px 22px;text-align:center;padding-left:14px}
+.sk::before{left:9px}
+.pgb{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:56px;font-size:13px}
+.pgb svg{width:30px;height:22px}
+.mts{grid-template-rows:repeat(4,minmax(0,1fr))}
+.mt{background:#18284a;border-color:#38548a}
+.st{background:linear-gradient(#3d5e9c,#233f73);border-color:#5a7cbc;color:#fff;border-radius:6px}
+.st .stv{background:#0c1830;border:1px solid #6f90c6}
+.st.sel{background:linear-gradient(#ffd96a,#f0a91d);color:#2a1d00;border-color:#ffe9a6}
+.st.sel .stv{color:#ffd23f;border-color:#ffd23f}
+.st.blank{background:#1b2f55;border-color:#2c4778;opacity:.6}
+.dbot{grid-template-columns:minmax(0,1fr) 140px 66px}
+.mode{background:linear-gradient(#3d5e9c,#233f73);border-color:#5a7cbc;color:#fff}
+.mode span{background:#0c1830}
+.pause{background:linear-gradient(#3d5e9c,#233f73);border:1px solid #5a7cbc;border-radius:6px}
+.pause i{background:transparent;color:#fff;font-size:26px;width:auto;height:auto}
+.pause.act i{background:transparent;color:#ff6b62}
+.adj{top:62px;bottom:auto;left:8px;right:auto;width:min(480px,calc(100% - 16px));max-height:calc(100% - 160px);overflow-y:auto}
+.knobcol{display:flex;flex-direction:column;align-items:center;gap:10px}
+.knob{position:relative;width:128px;height:128px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#7c8590,#2b3138 70%);box-shadow:0 8px 18px -6px rgba(0,0,0,.6),inset 0 2px 3px rgba(255,255,255,.25);touch-action:none;cursor:grab;outline-offset:6px}
+.knob.on{box-shadow:0 0 0 4px #4f9bff,0 0 22px #4f9bff,0 8px 18px -6px rgba(0,0,0,.6)}
+.knob:active{cursor:grabbing}
+.kring{position:absolute;inset:10px;border-radius:50%;background:repeating-conic-gradient(#3a4149 0 6deg,#2a3036 6deg 12deg);box-shadow:inset 0 2px 4px rgba(0,0,0,.6)}
+.kdot{position:absolute;left:50%;top:6px;width:8px;height:8px;margin-left:-4px;border-radius:50%;background:#cfd6dd}
+.kcap{position:absolute;inset:34px;border-radius:50%;background:radial-gradient(circle at 40% 35%,#5d666f,#1f242a);box-shadow:0 2px 4px rgba(0,0,0,.6),inset 0 1px 1px rgba(255,255,255,.3)}
+.kcap{cursor:pointer;transition:transform .08s}.kcap::after{content:"押し込む";position:absolute;inset:0;display:flex;align-items:center;justify-content:center;font-size:11px;color:#aeb7c0;letter-spacing:.1em}
+.knob.pr .kcap{transform:scale(.92);filter:brightness(.8)}
+.knob.on .kcap{box-shadow:0 0 0 2px #4f9bff,inset 0 1px 1px rgba(255,255,255,.3)}
+.khint{font-size:12px;color:#4a5560;text-align:center;line-height:1.4}
+@media(max-width:1180px){.shell{grid-template-columns:minmax(0,1fr) 130px}.knob{width:112px;height:112px}.kcap{inset:30px}}
+@media(max-width:720px){
+ .shell{grid-template-columns:minmax(0,1fr);border-radius:22px;padding:8px}
+ .bezel{padding:6px;border-radius:14px}
+ .knobcol{flex-direction:row;justify-content:center;gap:14px;padding:4px 0}
+ .knob{width:104px;height:104px}.kcap{inset:28px}.khint{max-width:14em;text-align:left}
+ .dtop{grid-template-columns:42px 42px 42px minmax(0,1fr) 42px;height:46px}.dtop .deco,.dtop [data-sk=night]{display:none}
+ .dmid{grid-template-columns:minmax(0,1fr)}.dclk{display:none}
+ .mts{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto auto}
+ .dbot{grid-template-columns:minmax(0,1fr) 96px 56px}
+ .sks{flex-direction:row}.sks .sk{border-radius:6px;padding-left:20px}
+ .pgb{flex:none;min-height:46px;flex-direction:row;gap:4px;padding:0 10px}
+ .adj{position:absolute;top:50px;left:6px;right:6px;width:auto;bottom:auto;border-radius:14px;padding:10px 12px}
+}
+/* compact header in sim */
+body.simv .top{display:flex;align-items:flex-end;gap:18px;padding:6px max(1.2vw,10px) 0;flex-wrap:wrap}
+body.simv .top h1{font-size:20px;padding-bottom:10px}
+body.simv .top p{display:none}
+body.simv nav.tabs button{padding:6px 14px;min-height:38px;font-size:14px}
+body.hidehead .top{display:none}
+body.simv .simwrap{padding-top:8px}
+body.simv .stem{padding:8px 12px;margin-bottom:8px}
+body.simv .bar{margin-bottom:6px}
+/* guide */
+.gt{position:relative}
+.gb{position:absolute;top:-8px;left:-8px;z-index:8;width:26px;height:26px;border-radius:50%;background:#ffd23f;color:#2a2000;font:700 14px/26px "Barlow Semi Condensed",sans-serif;text-align:center;box-shadow:0 2px 6px rgba(0,0,0,.5);pointer-events:none}
+.gpanel{position:fixed;right:16px;bottom:16px;width:min(420px,calc(100vw - 32px));max-height:72vh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);border:2px solid #ffd23f;border-radius:16px;box-shadow:0 18px 48px -12px rgba(0,0,0,.55);z-index:40}
+.gph{display:flex;justify-content:space-between;align-items:center;padding:10px 14px;border-bottom:1px solid var(--line)}
+.gph b{font-size:17px}
+.gpb{overflow-y:auto;padding:4px 16px 14px;font-size:14px;line-height:1.7}
+.gpb h4{margin:12px 0 4px;font-size:15px}.gpb p{margin:4px 0}.gpb ol{margin:4px 0;padding-left:22px}
+@media(max-width:720px){.gpanel{right:0;left:0;bottom:0;width:auto;border-radius:16px 16px 0 0;max-height:60vh}}
+
+/* ---- スマホ操作の改善（医療機器道場） ---- */
+@media(max-width:720px){
+ .gpanel{top:0;bottom:auto;max-height:38vh;border-radius:0 0 16px 16px;border-width:0 0 2px}
+ .gph{padding:6px 12px}.gph b{font-size:15px}.gpb{font-size:13px;line-height:1.6;padding:2px 12px 10px}
+ .gb{width:22px;height:22px;font-size:12px;line-height:22px;top:-6px;left:-6px}
+ body.simv .knobcol{position:fixed;right:8px;bottom:calc(8px + env(safe-area-inset-bottom));z-index:35;background:rgba(16,20,24,.9);border-radius:24px;padding:8px;box-shadow:0 10px 30px rgba(0,0,0,.45);flex-direction:column;gap:4px}
+ body.simv .khint{display:none}
+ body.simv .knob{width:92px;height:92px}body.simv .kcap{inset:25px}
+ body.simv .simwrap{padding-bottom:140px}
+ .acts{gap:6px}.acts button{min-height:46px}
+}
+/* ---- responsive ---- */
+.dal{white-space:nowrap}.dal .none{overflow:hidden;text-overflow:ellipsis}
+@media(min-width:721px) and (max-width:1180px){.dtop{grid-template-columns:48px 48px 48px minmax(0,1fr) 48px 48px 56px;height:50px}.dclk{font-size:24px;padding:0 8px}.dmain{grid-template-columns:minmax(0,1.25fr) minmax(0,1fr) 92px}.wv{min-height:380px}.sk{font-size:13px;padding-left:18px}.st .stl{font-size:11px;padding:0 2px}.st .stl small{display:none}.st .stv{font-size:26px}.dbot{grid-template-columns:minmax(0,1fr) 120px 56px}.mt .vv{font-size:30px}.mt .nm{font-size:12px}}
+
+
+@media(min-width:1181px) and (max-width:1599px){
+ .side{position:sticky;top:8px;height:calc(100vh - 16px);overflow:hidden}
+ .side .abg{max-height:150px;overflow-y:auto;flex:none}
+ .side .actc{flex:none}.side .smon{flex:none}
+ .side .logc{flex:1;min-height:180px}
+ .side .log{height:auto;flex:1;min-height:0}
+ .acts .btn{min-height:38px;padding:4px 6px;font-size:13px}
+}
+@media(min-width:1600px){
+ .simgrid{grid-template-columns:minmax(0,1fr) 380px 380px;grid-template-rows:auto auto 1fr}
+ .side .smon,.side .abg{align-self:start}
+ .side{display:contents}
+ .devcol{grid-column:1;grid-row:1/span 3}
+ .side .smon{grid-column:2;grid-row:1}
+ .side .abg{grid-column:2;grid-row:2}
+ .side .actc{grid-column:2;grid-row:3;align-self:start}
+ .side .logc{grid-column:3;grid-row:1/span 3;align-self:start;height:calc(100vh - 16px)}
+ .side .log{height:auto;flex:1;min-height:0}
+}
+@media(max-width:1180px){.simgrid{grid-template-columns:minmax(0,1fr)}.side{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:start}.side .logc{grid-column:2;grid-row:1/5}.side>*:not(.logc){grid-column:1}.log{height:clamp(320px,60vh,720px)}}
+@media(max-width:760px){.learn{grid-template-columns:minmax(0,1fr)}.toc{position:static;flex-direction:row;flex-wrap:nowrap;overflow-x:auto;gap:6px;padding-bottom:4px}.toc .tc{flex:none;background:var(--card);font-size:14px}.toc .tp{flex:none;align-self:center;padding:0 2px 0 8px}}
+@media(max-width:720px){
+ .simgrid{display:flex;flex-direction:column;align-items:stretch}.side{display:contents}.smon{order:-1}.devcol{order:0}.side .card{order:1}.side .logc{order:2}
+ .dtop svg{width:24px;height:24px}.dal{font-size:13px;padding:0 6px}
+ .dmain{grid-template-columns:minmax(0,1fr)}.wv{min-height:270px}
+ .mts{grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto auto}
+ .mt{grid-template-columns:minmax(0,1fr);padding:3px 5px}.mt .lm{display:none}.mt .vv{font-size:26px}.mt .nm{font-size:12px}.mt .nm i{display:none}
+ .sks{flex-direction:row;overflow-x:auto}.sk{flex:none;min-height:46px;font-size:13px}
+ .dbot{grid-template-columns:minmax(0,1fr) 92px 60px}.dbot .sts{grid-column:1/-1;display:flex;overflow-x:auto;scroll-snap-type:x mandatory}.sts .st{flex:0 0 31%;scroll-snap-align:start}.dbot .nx{display:none}
+ .st .stv{font-size:26px}.mode b{font-size:17px}
+ .adj .nv{font-size:40px}
+ .smb{grid-template-columns:minmax(0,1fr) 104px}.smc{min-height:150px}.mn .v{font-size:24px}
+ .acts{grid-template-columns:repeat(2,minmax(0,1fr))}
+ .log{height:340px;font-size:14px}.lr{grid-template-columns:40px 42px minmax(0,1fr);padding:6px 8px}
+ .bar .ttl{font-size:17px;width:100%}
+}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<style>@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}</style>
+</head><body>
+<header class="top">
+<h1 id="appTtl">人工呼吸器道場</h1>
+<p>人工呼吸器の設定・波形・アラーム対応を練習する、初学者向けのシミュレータです。</p>
+<nav class="tabs" role="tablist">
+<button data-v="learn" role="tab">はじめに（講義）</button>
+<button data-v="cases" role="tab">シナリオ演習</button>
+<button data-v="free" role="tab">フリー操作</button>
+</nav>
+</header>
+<section class="view" id="v-learn"><div class="wrap learn">
+<nav class="toc" id="toc"></nav>
+<div id="chs">
+
+<div class="ch" id="c0"><h2>0. このシミュレータの使い方</h2>
+<p>操作は実際の人工呼吸器と同じで、<b>タッチして選ぶ → ダイヤルを回す → ダイヤルの真ん中を押し込んで確定</b>、という流れです。</p>
+<p>たとえばPEEPを変えたいときは、画面下の「PEEP」をタッチします。選んだ設定が黄色く光るので、右の<b>ダイヤルの外側をぐるっと回して</b>数値を合わせましょう（マウスならホイールでもOK）。この時点ではまだ反映されていません。最後に<b>ダイヤルの真ん中を押し込む</b>と確定です。やめたいときは「取消」を押せば元に戻ります。</p>
+<p>モードの変更（右下の大きいボタン）やアラーム設定も、同じように「回して選んで、真ん中を押し込んで決定」です。右の丸いボタンには、100% O₂、吸気・呼気ポーズ（「測定」）、トレンド表示などが入っています。</p>
+<p>右側の小さなモニターは、ICLSやPALSで使う除細動器モニターと同じ見た目にしてあります。NIBPは60秒ごとに自動で測りますが、タップすればすぐに測れます。呼吸の音やモニターの同期音も鳴るので、音量には気をつけてください。</p>
+<div class="box pt"><b>この章のポイント</b><br>操作は「タッチして選ぶ → ダイヤルの外側を回す → 真ん中を押し込んで確定」。<br>確定する前なら「取消」で元に戻せる。</div>
+<button class="try" data-try="normal">フリー操作を開く</button>
+<p class="note">このシミュレータは、肺をひとつの風船として計算するシンプルなモデルで動いています。数値の動きは、実際の器械や患者さんとは同じではありません。考え方の練習用として使ってください。</p>
+</div>
+
+<div class="ch" id="c1"><h2>1. 人工呼吸器は何をしているの？</h2>
+<p>ふだん私たちが息を吸うときは、横隔膜を下げて胸の中の圧を下げ（<b>陰圧</b>）、空気を引き込んでいます。人工呼吸器はその逆で、チューブからガスを<b>押し込んで</b>肺をふくらませます。これを<b>陽圧換気</b>といいます。</p>
+<p>一方、吐くときは器械は何もしません。ふくらんだ肺と胸が元に戻ろうとする力で、空気は自然に出ていきます。この「呼気は受動的」という点は、10章のauto-PEEPに関係します。</p>
+<p>人工呼吸器の役目は、大きく分けて2つです。ひとつは<b>酸素化</b>、つまり血液に酸素を入れること。もうひとつは<b>換気</b>、つまり二酸化炭素（CO₂）を外に出すことです。あわせて、弱っている患者さんの「息をする仕事」を代わりに引き受けてくれます。</p>
+<h3>酸素化とCO₂は、別の設定で調整する</h3>
+<p>酸素化と換気は、どちらも「肺でのガスのやりとり」ですが、呼吸器で調整するときに使う設定は別々です。</p>
+<p><b>酸素化</b>を決めるのは、おもに<b>FiO₂</b>と<b>PEEP</b>です。FiO₂を上げると、肺胞に届く酸素の濃度が上がります。PEEPを上げると、つぶれていた肺胞が開き、酸素を取り込める面積が増えます。SpO₂やPaO₂が低いときは、このどちらかを上げます。</p>
+<p><b>CO₂の排出</b>を決めるのは、<b>分時換気量</b>（1回換気量 × 換気回数）です。1分間にどれだけのガスを出し入れするかで、CO₂がどれだけ外に出るかが決まります。PaCO₂が高いときは、換気回数か1回換気量を上げます。逆に、FiO₂を上げてもCO₂はほとんど下がりません。</p>
+<p>「SpO₂が低いから回数を増やす」「CO₂が高いからFiO₂を上げる」は、どちらも目的に合っていない調整です。どちらの問題なのかを先に分けて考えます。</p>
+<div class="box pt"><b>この章のポイント</b><br>人工呼吸器は<b>陽圧</b>でガスを押し込む。呼気は自然に出ていく。<br>酸素が足りない（SpO₂・PaO₂が低い）ときは、<b>FiO₂</b> か <b>PEEP</b> を上げる。<br>CO₂がたまっている（PaCO₂が高い）ときは、<b>換気回数</b> か <b>1回換気量</b> を上げる。<br>酸素化とCO₂は、それぞれ別の設定で調整する。</div>
+<div class="quiz" data-q="c1"></div>
+</div>
+
+<div class="ch" id="c2"><h2>2. 設定の用語</h2>
+<p>画面にはいろいろな数字が並んでいますが、最初に覚える設定は多くありません。</p>
+<p><b>FiO₂</b>は、吸わせるガスの酸素濃度です。ふつうの空気は21%。挿管直後は100%から始めることが多く、SpO₂を見ながら下げていきます（4章）。</p>
+<p><b>PEEP</b>は、吐き終わりにも少し圧を残しておく設定です。肺胞がしぼんでつぶれてしまうのを防ぐので、酸素化が良くなります。まずは <b>5 cmH₂O</b> が基本です。挿管すると声門が使えなくなり、ふだん声門で保たれていた吐き終わりの圧がなくなります。最初の5 cmH₂Oは、その分を補う意味合い（生理的PEEP）が大きく、PEEPとしての効果は控えめです。</p>
+<h3>PEEPの3つの効果</h3>
+<p><b>① 酸素化の改善</b>：吐き終わりにも圧が残るので、つぶれかけた肺胞が開いたまま保たれます。肺の中に残る空気の量（機能的残気量：FRC）が増え、血液が酸素を受け取らずに素通りしてしまう部分（肺内シャント）が減ります。FiO₂を上げても良くならない低酸素に、PEEPが効く理由です。</p>
+<p><b>② 肺の保護</b>：肺胞がつぶれては開く、をくり返すと、その力で肺胞の壁が傷つきます（無気肺損傷、12章）。PEEPで肺胞を開いたままにしておくと、この傷害を防げます。開いている肺胞が増えるので、肺のコンプライアンス（ふくらみやすさ）も良くなります。</p>
+<p><b>③ 循環への作用</b>：胸の中の圧が上がるので、全身から心臓に戻ってくる血液（静脈還流＝前負荷）が減り、左心室が血液を送り出すときの負担（後負荷）も減ります。心原性肺水腫でPEEPがよく効くのはこのためです。一方で、脱水や出血があって循環血液量が少ない人では、静脈還流が減ることで<b>血圧が下がる</b>原因になります。</p>
+<p>PEEPは高ければ良いわけではありません。上げすぎると肺胞が過膨張し、プラトー圧が上がって圧損傷の原因になるほか、血圧も下がりやすくなります。</p>
+<p><b>1回換気量（VT）</b>は、1回の呼吸で入れるガスの量で、<b>理想体重あたり 6〜8 mL</b> が目安です（決め方は4章で）。PCVでは量の代わりに<b>吸気圧</b>を決めます。PEEPの上にどれだけ圧を足して吸わせるか、という設定です。</p>
+<p><b>換気回数</b>は1分間に器械が必ず行う呼吸の回数で、<b>12〜20回</b>くらい。<b>吸気時間</b>は1回の吸気にかける時間で、<b>0.8〜1.2秒</b>くらいです。呼吸1回の時間のうち、吸気時間の残りが吐く時間になります。吸う:吐く（I:E比）は<b>1:2</b>くらいが基本です。</p>
+<p><b>プレッシャーサポート（PS）</b>は、患者さんが自分で吸ったときに、器械が圧をかけて「後押し」する量です。自発呼吸が出てきた時期に使います。</p>
+<p><b>トリガー感度</b>は、患者さんが吸おうとしたのを器械がどれだけ敏感に感じとるか、という設定です。流量の変化で感じとる「流量トリガー（例：2 L/分）」と、圧の変化で感じとる「圧トリガー（例：−2 cmH₂O）」があります。鈍すぎると、吸おうとしても器械が反応してくれません（<b>ミストリガー</b>）。逆に敏感すぎると、回路の水の揺れや心臓の拍動を「吸った」と勘違いして、勝手に呼吸が始まってしまいます（<b>オートトリガー</b>）。このシミュレータでは固定にしています。</p>
+<p>最後に<b>アラーム</b>。代表的なのは気道内圧の上限で、35〜40 cmH₂Oくらいに設定します。VCVでは、上限を超えた時点でその呼吸を打ち切って、肺を守ります。</p>
+<div class="box pt"><b>この章のポイント</b><br><b>FiO₂・PEEP</b>は酸素化、<b>1回換気量・換気回数</b>はCO₂の設定。<br>PEEPの効果は<b>①酸素化の改善 ②肺の保護 ③循環への作用</b>（前負荷・後負荷↓）。上げすぎると過膨張と血圧低下。<br>1回換気量は<b>理想体重で 6〜8 mL/kg</b>。<br>I:E比は<b>1:2</b>くらいが基本。</div>
+<div class="quiz" data-q="c2"></div>
+</div>
+
+<div class="ch" id="c3"><h2>3. 3つの基本モード</h2>
+<p><b>VCV（量規定）</b>は、1回換気量・回数・吸気時間を決めるモードです。決めた量は必ず入るので、換気量はきっちり管理できます。その代わり、肺が硬くなったり通り道が狭くなったりすると、<b>気道内圧が上がります</b>。VCVでは高圧アラームとプラトー圧を見張りましょう。挿管直後など、まずはVCVから始めることが多いです。</p>
+<p><b>PCV（圧規定）</b>は、吸気圧・回数・吸気時間を決めるモードです。圧は一定なので肺に圧をかけすぎる心配は少ないのですが、肺の状態が悪くなると<b>入る量（1回換気量）が減ります</b>。PCVでは換気量の低下を見張ります。</p>
+<p>VCVとPCVは、ふつう <b>A/C（アシスト・コントロール）</b>で使います。設定した回数は「最低限の保証」で、患者さんが自分で吸おうとすると（<b>トリガー</b>）、同じ呼吸をおまけで追加してくれます。</p>
+<p><b>PSV（プレッシャーサポート）</b>は、PSとPEEPだけを決めるモードです。患者さんが吸ったときだけ圧で後押しするので、回数も換気量も患者さんしだい。自発呼吸が戻ってきた時期やウィーニングで使います。患者さんが吸わないと何も起きないので、呼吸が止まると<b>無呼吸アラーム</b>が鳴り、器械がバックアップの換気を始めます。</p>
+<p>もうひとつ、昔からある<b>SIMV</b>というモードもあります。設定した回数だけ強制的に換気して、それ以外の自発呼吸はPSで支える、というものです。A/Cとのちがいは、設定回数を超えた自発呼吸に「同じ呼吸」をくれないこと。以前はウィーニングによく使われましたが、今はA/CからPSVやTピースに切り替えていく方法が一般的です。</p>
+<h3>急性期はA/Cから始める理由</h3>
+<p>肺炎・心不全・敗血症などの急性呼吸不全や、術直後の患者さんでは、最初のモードは<b>A/C</b>にします。理由は3つあります。</p>
+<p>1つ目は、<b>呼吸筋を休ませるため</b>です。急性期は、息をすること自体が体力と酸素を大きく使います。A/Cなら、患者さんが吸おうとするたびに設定どおりの換気を丸ごと手伝ってくれます。自発呼吸を優先させるのは、状態が落ち着いて、サポートを段階的に減らす時期になってからです。</p>
+<p>2つ目は、<b>SIMVは思ったより難しい</b>からです。SIMVでは、強制換気とPSの呼吸が混ざり、どちらになるかはトリガーのタイミングしだいで変わります。サポートが足りないタイミングで患者さんが頑張って吸うと、呼吸筋の疲労や非同調（呼吸器と患者さんの呼吸が合わない状態）につながります。「SIMVのほうが同調しやすい」というのは誤解です。</p>
+<p>3つ目は、<b>エビデンスの土台がA/C</b>だからです。ARDS Networkの研究など、急性期に死亡率の改善を示した研究のプロトコルは、ほとんどがA/Cを基本にしています。</p>
+<p class="small mut">参考：りゅう（中山龍一）「A/C（アシストコントロール）から始める人工呼吸の初期設定 ― 呼吸管理の「本質」を掴む #1」note, 2026年。<a href="https://note.com/ryu_mv/n/ndc25ac55f607">記事を読む</a></p>
+<div class="box pt"><b>この章のポイント</b><br><b>VCV</b>は量が一定で圧が変わる → <b>圧</b>を見張る。<br><b>PCV</b>は圧が一定で量が変わる → <b>換気量</b>を見張る。<br><b>PSV</b>は自発呼吸が必要。止まると無呼吸アラーム。<br>急性期は<b>A/C</b>で呼吸筋を休ませる。SIMVは非同調を起こしやすい。</div>
+<button class="try" data-try="normal">フリー操作でモードを切り替えて波形を比べる</button>
+<div class="quiz" data-q="c3"></div>
+</div>
+
+<div class="ch" id="c4"><h2>4. 初期設定の決め方</h2>
+<p>1回換気量は、<b>今の体重ではなく、身長から計算する理想体重（予測体重 PBW）</b>で決めます。太っても肺は大きくならないからです。体重80kgの人でも、身長が165cmなら肺の大きさは「60kgの人」と同じくらいです。</p>
+<div class="box"><b>理想体重の式</b><br>男性：50 + 0.91 ×（身長cm − 152.4）<br>女性：45.5 + 0.91 ×（身長cm − 152.4）<br>
+<span class="small">例：身長170cmの男性 → 50 + 0.91×17.6 ≈ 66 kg → VTは <b>400〜530 mL</b></span></div>
+<p>初期設定を考えるときの前提として、今の人工呼吸の目的は「血ガスの数値を正常にすること」ではなく、<b>肺を傷つけないこと（VILIの予防）</b>が最優先です。命にかかわらない範囲の血ガスを保ちながら、呼吸不全でない患者さんでも「肺にやさしい換気」を基本にします。</p>
+<p>最初の設定は、<b>VCV（またはPCV）のA/C</b>で、1回換気量 <b>6〜8 mL/kg</b>、換気回数 <b>12〜20回</b>、吸気時間 <b>0.8〜1.2秒</b>、PEEP <b>5</b> が一般的なスタートです。</p>
+<p>PEEPとFiO₂は、患者さんの状態で始め方を変えます。PEEPは5 cmH₂O以上が基本で、肥満の人では5〜8 cmH₂Oにします。ARDSのリスクがある人や酸素化が悪い人では、8〜10 cmH₂Oから始めてもかまいません。FiO₂は、挿管直後で酸素化がまだわからないときや、挿管前にリザーバーマスク10 L/分でもSpO₂が90%に届かないような強い低酸素なら<b>100%</b>から始めます。酸素化が保たれている人では40〜60%から始めてもかまいません。どちらの場合も、SpO₂の目標を保てる最小限まで下げていきます。</p>
+<p>換気回数を決める目安として、<b>分時換気量は「予測体重 ÷ 10」L/分</b>から始める方法があります。たとえば予測体重66 kgなら約6.6 L/分で、VT 450 mLなら回数は15回くらいです。そこからEtCO₂（35〜45 mmHgが目安）と血ガスを見て調整します。</p>
+<p>つないだら、まずSpO₂を見ながら<b>FiO₂を下げていきます</b>。安定したら0.6以下を目指します。目標は<b>SpO₂ 92〜95%</b>です。COPDなどCO₂がたまりやすい人では<b>88〜92%</b>にします。15〜30分たったら<b>血ガス</b>をとり、PaCO₂を見て回数を、PaO₂を見てFiO₂やPEEPを細かく合わせます。</p>
+<p>酸素化が悪いときは、まずFiO₂を上げ、それでも足りなければPEEPを上げます。PEEPを上げると血圧が下がることがあるので、そのときは輸液や昇圧薬で支えます。</p>
+<p class="small mut">目標の数値は、病気や施設の方針で変わります。ここでは一般的な目安を紹介しています。</p>
+<p class="small mut">参考：りゅう（中山龍一）「A/C（アシストコントロール）から始める人工呼吸の初期設定 ― 呼吸管理の「本質」を掴む #1」note, 2026年。<a href="https://note.com/ryu_mv/n/ndc25ac55f607">記事を読む</a></p>
+<div class="box pt"><b>この章のポイント</b><br>1回換気量は<b>実際の体重ではなく理想体重</b>で決める。<br>開始の目安：VT 6〜8 mL/kg、回数 12〜20、PEEP 5。FiO₂は100%（酸素化が保たれていれば40〜60%）から。<br>SpO₂を見てFiO₂を下げ、<b>血ガス</b>で調整する。<br>分時換気量は<b>予測体重 ÷ 10 L/分</b>から始め、EtCO₂と血ガスで合わせる。<br>目的は数値の正常化より<b>肺を守ること</b>。</div>
+<button class="try" data-case="init">シナリオ「挿管直後の初期設定」</button>
+<div class="quiz" data-q="c4"></div>
+</div>
+
+<div class="ch" id="c9"><h2>5. 血ガスを見て調整する</h2>
+<p>設定を変えたら、血ガスで結果を確認します。基準値は、<b>pH 7.35〜7.45</b>、<b>PaCO₂ 35〜45</b>、<b>PaO₂ 80〜100</b>、<b>HCO₃⁻ 22〜26</b> です。</p>
+<p>人工呼吸器の調整で見るのは、おもにPaCO₂とPaO₂です。<b>PaCO₂は換気の結果</b>なので、高ければ換気回数か1回換気量を上げます。<b>PaO₂は酸素化の結果</b>なので、低ければFiO₂かPEEPを上げます。HCO₃⁻は代謝の成分で、呼吸器では直接いじれません。</p>
+<p>CO₂を調整するときは、<b>まず換気回数</b>を動かします。1回換気量は肺を守るために6〜8 mL/kgで決めてあるので、そこから大きく増やすとプラトー圧が上がるからです。回数を上げたら、呼気が短くなってauto-PEEPが出ていないか、流量波形で確認します。1回換気量を増やす場合は、プラトー圧に注意します。</p>
+<p>設定を変えてもCO₂が下がらないときは、<b>死腔</b>（回路の延長管や人工鼻もガスを出し入れしない空間になる）や、患者さんと呼吸器の<b>同調性</b>も確認します。</p>
+<div class="box"><b>CO₂の調整に使える計算</b><br>新しい回数 ≈ 今の回数 × 今のPaCO₂ ÷ 目標のPaCO₂<br>
+<span class="small">例：回数14でPaCO₂ 56 → 40にしたい → 14×56÷40 ≈ <b>20回/分</b></span></div>
+<p>酸素化の具合を表すのに便利なのが<b>P/F比</b>（PaO₂ ÷ FiO₂）です。たとえばPaO₂ 80、FiO₂ 0.5なら160。FiO₂がちがっても比べられるので、経過を追うのに向いています。ARDSでは重症度の分類にも使われ、PEEP 5以上で <b>200〜300が軽症、100〜200が中等症、100以下が重症</b> です（ベルリン定義）。</p>
+<p>血ガスをとるタイミングは、<b>人工呼吸を始めて15〜30分後</b>、<b>設定を変えたあと</b>、<b>状態が悪くなったとき</b>、そして当直なら<b>翌朝の引き継ぎ前</b>が目安です。</p>
+<div class="box pt"><b>この章のポイント</b><br><b>PaCO₂</b>は換気の結果 → 回数・VTで調整。<br><b>PaO₂</b>は酸素化の結果 → FiO₂・PEEPで調整。<br>新しい回数 ≈ 今の回数 × 今のPaCO₂ ÷ 目標PaCO₂。CO₂は<b>まず回数</b>で調整する。<br>血ガスは<b>開始15〜30分後・設定変更後・悪化時・翌朝前</b>。</div>
+<div class="quiz" data-q="c9"></div>
+</div>
+
+<div class="ch" id="c5"><h2>6. 波形① 圧の波形（Pressure）</h2>
+<p>呼吸器の画面には、たいてい<b>圧・流量・換気量</b>の3つの波形が出ています。横軸はどれも時間です。まずは圧の波形です。</p>
+<p>圧の波形は、<b>気道（チューブの入り口）にどれくらい圧がかかっているか</b>を表します。ふだんはPEEPの高さにいて、吸気のたびに山ができます。この山の形は、モードによってちがいます。</p>
+<svg class="dia" viewBox="0 0 600 210" role="img" aria-label="左はVCVの圧波形で右肩上がりの三角形、右はPCVの圧波形で四角形。PCVの吸気直前に小さな下向きのへこみがある">
+<line x1="20" y1="170" x2="280" y2="170" stroke="#2a3b3b"/><line x1="320" y1="170" x2="580" y2="170" stroke="#2a3b3b"/>
+<polyline fill="none" stroke="#ffd23f" stroke-width="3" points="20,160 60,160 63,135 150,55 156,160 280,160"/>
+<polyline fill="none" stroke="#ffd23f" stroke-width="3" points="320,160 352,160 358,172 364,160 368,75 470,75 476,160 580,160"/>
+<text x="150" y="28" fill="#cfe" font-size="15" text-anchor="middle">VCV：右肩上がりの三角形</text>
+<text x="450" y="28" fill="#cfe" font-size="15" text-anchor="middle">PCV：四角形</text>
+<text x="160" y="58" fill="#ffd23f" font-size="13">Ppeak</text>
+<text x="200" y="152" fill="#9fb" font-size="13">PEEP</text>
+<path d="M357 182 v18" stroke="#ff8a8a" stroke-width="2"/><text x="364" y="200" fill="#ff8a8a" font-size="13">小さなへこみ＝患者さんが吸おうとした</text>
+</svg>
+<p><b>VCV</b>では一定の速さでガスを入れるので、肺がふくらむにつれて圧がだんだん上がり、<b>右肩上がりの三角形</b>になります。いちばん高いところが<b>Ppeak（最高気道内圧）</b>です。<b>PCVやPSV</b>では、決めた圧まで一気に上げてその圧を保つので、<b>四角い形</b>になります。</p>
+<p>吸気が始まる直前に<b>小さな下向きのへこみ</b>が見えたら、それは患者さんが自分で吸おうとした（トリガーした）しるしです。</p>
+<h3>Ppeak と Pplat で原因をしぼる</h3>
+<p>VCVで吸気の終わりに一瞬だけガスを止める（<b>吸気ポーズ</b>）と、流れがなくなって、肺そのものにかかっている圧が見えます。これが<b>プラトー圧（Pplat）</b>です。</p>
+<svg class="dia" viewBox="0 0 600 230" role="img" aria-label="吸気ポーズをかけたVCVの圧波形。最高気道内圧とプラトー圧の差が気道抵抗の分、プラトー圧とPEEPの差が肺の硬さの分">
+<line x1="20" y1="190" x2="580" y2="190" stroke="#2a3b3b"/>
+<polyline fill="none" stroke="#ffd23f" stroke-width="3" points="20,180 80,180 84,150 220,45 228,98 300,98 308,180 580,180"/>
+<text x="232" y="40" fill="#ffd23f" font-size="15">Ppeak（最高気道内圧）</text>
+<text x="160" y="125" fill="#ffd23f" font-size="14" text-anchor="end">吸気</text>
+<text x="246" y="122" fill="#cfe" font-size="14">ポーズ</text>
+<text x="312" y="94" fill="#ffd23f" font-size="15">Pplat（プラトー圧）</text>
+<text x="330" y="174" fill="#9fb" font-size="15">PEEP</text>
+<path d="M470 45 h10 v53 h-10" fill="none" stroke="#ff8a8a" stroke-width="2"/><text x="486" y="66" fill="#ff8a8a" font-size="13">通り道の</text><text x="486" y="84" fill="#ff8a8a" font-size="13">狭さの分</text>
+<path d="M470 100 h10 v80 h-10" fill="none" stroke="#6cb8ff" stroke-width="2"/><text x="486" y="132" fill="#6cb8ff" font-size="13">肺・胸の</text><text x="486" y="150" fill="#6cb8ff" font-size="13">硬さの分（ΔP）</text>
+<line x1="320" y1="45" x2="470" y2="45" stroke="#ff8a8a" stroke-dasharray="3 4"/><line x1="420" y1="98" x2="470" y2="98" stroke="#6cb8ff" stroke-dasharray="3 4"/><line x1="420" y1="180" x2="470" y2="180" stroke="#6cb8ff" stroke-dasharray="3 4"/>
+</svg>
+<p>Ppeak は「通り道を通すための圧」と「肺をふくらませるための圧」を足したものです。吸気ポーズで流れを止めると、通り道の分がなくなって Pplat が残ります。つまり、<b>Ppeak − Pplat は通り道の狭さ</b>、<b>Pplat − PEEP は肺や胸の硬さ</b>を表しています。ふつう、Ppeak と Pplat の差は10 cmH₂O以下です。</p>
+<p>高圧アラームが鳴ったら、この考え方で原因をしぼれます。</p>
+<ul class="pts">
+<li><b>Ppeakだけ上がった</b>（Pplatは変わらない）→ 通り道が狭い。痰づまり、チューブの折れ・噛みしめ、気管支攣縮など</li>
+<li><b>PpeakもPplatも上がった</b> → 肺や胸が硬くなった。気胸、無気肺、片肺挿管、肺水腫など</li>
+</ul>
+<p>ほかにも、VCVで吸気中に圧が下にへこむときは、患者さんがもっと吸いたがっている（流量が足りない）サインです。山が途中でスパッと切れていれば、上限アラームに当たって吸気が打ち切られています。</p>
+<div class="box pt"><b>この章のポイント</b><br>VCVは<b>三角</b>、PCV・PSVは<b>四角</b>。<br><b>Ppeakだけ上昇</b> → 通り道の問題（痰・折れ・気管支攣縮）。<br><b>PpeakもPplatも上昇</b> → 肺や胸が硬い（気胸・無気肺など）。</div>
+<button class="try" data-try="normal" data-ev="plug">フリー操作：痰づまりを起こして吸気ポーズで確認</button>
+<div class="quiz" data-q="c5"></div>
+</div>
+
+<div class="ch" id="c6"><h2>7. 波形② 流量の波形（Flow）</h2>
+<p>流量の波形は、<b>ガスがどれくらいの速さで出入りしているか</b>を表します。0の線より<b>上が吸気（入る）、下が呼気（出る）</b>です。</p>
+<svg class="dia" viewBox="0 0 600 210" role="img" aria-label="左はVCVの流量波形で四角形、右はPCVの流量波形で最初に高く徐々に減る形。どちらも呼気は下向きに出て0に戻る">
+<line x1="20" y1="105" x2="280" y2="105" stroke="#3a4d4d"/><line x1="320" y1="105" x2="580" y2="105" stroke="#3a4d4d"/>
+<path d="M30 105 V55 H90 V175 C110 125 140 110 200 105 H270" fill="none" stroke="#3ee08f" stroke-width="3"/>
+<path d="M330 105 V45 C350 70 370 85 400 92 V175 C420 125 450 110 510 105 H570" fill="none" stroke="#3ee08f" stroke-width="3"/>
+<text x="150" y="28" fill="#cfe" font-size="15" text-anchor="middle">VCV：四角（一定の速さ）</text>
+<text x="450" y="28" fill="#cfe" font-size="15" text-anchor="middle">PCV・PSV：最初が速く、だんだん遅く</text>
+<text x="96" y="70" fill="#9fb" font-size="13">吸気</text><text x="150" y="160" fill="#9fb" font-size="13">呼気 → 0に戻る</text>
+</svg>
+<p>吸気の形はモードで決まります。<b>VCV</b>は決まった速さで入れるので、吸気は<b>四角</b>になります。<b>PCVやPSV</b>は圧を一定にしているので、最初は勢いよく入り、肺がふくらむにつれて<b>だんだん減って</b>いきます。PSVでは、流量が最初の勢いの25%くらいまで落ちたところで、器械が「吸い終わった」と判断して吐かせます。</p>
+<p>呼気はどのモードでも同じで、下向きにぐっと出たあと、<b>0の線まで戻ってくる</b>のが正常です。呼気が0に戻っているかどうかは、流量波形で必ず確認する点です。</p>
+<h3>異常のサイン</h3>
+<svg class="dia" viewBox="0 0 600 200" role="img" aria-label="左は呼気流量が0に戻る前に次の吸気が始まるauto-PEEP、右は呼気流量の戻りがゆっくりで山が低い気道抵抗上昇">
+<line x1="20" y1="100" x2="280" y2="100" stroke="#3a4d4d"/><line x1="320" y1="100" x2="580" y2="100" stroke="#3a4d4d"/>
+<path d="M30 100 V50 H80 V165 C100 140 115 130 130 127 V50 H180 V165 C200 140 215 130 230 127 V50 H270" fill="none" stroke="#3ee08f" stroke-width="3"/>
+<circle cx="130" cy="127" r="7" fill="none" stroke="#ff8a8a" stroke-width="2"/><circle cx="230" cy="127" r="7" fill="none" stroke="#ff8a8a" stroke-width="2"/>
+<path d="M330 100 V50 H380 V140 C430 130 480 118 540 108 L560 104" fill="none" stroke="#3ee08f" stroke-width="3"/>
+<text x="150" y="28" fill="#ff8a8a" font-size="15" text-anchor="middle">0に戻る前に次の吸気（auto-PEEP）</text>
+<text x="450" y="28" fill="#ff8a8a" font-size="15" text-anchor="middle">呼気の山が低く、戻りがゆっくり</text>
+</svg>
+<p>呼気が<b>0に戻る前に次の吸気が始まっている</b>なら、吐き切れていません。肺に空気がたまっていく<b>auto-PEEP</b>のサインです（10章）。また、呼気の山が低く、ゆっくりダラダラ戻るときは、吐く道が狭くなっています。喘息やCOPDでよく見られる形です。</p>
+<p>波形がギザギザ・ノコギリのようになっていたら、回路の結露や気道の痰が揺れています。回路の水抜きや吸引をしましょう。吸気はとても大きいのに呼気がほとんど出てこないときは、ガスが外に逃げています。回路外れや大きなリークを疑います。</p>
+<div class="box pt"><b>この章のポイント</b><br>0の線より<b>上が吸気、下が呼気</b>。<br>VCVの吸気は<b>四角</b>、PCV・PSVは<b>だんだん減る形</b>。<br>呼気が<b>0に戻らない</b> → auto-PEEP。</div>
+<button class="try" data-try="asthma">フリー操作：喘息の患者で流量波形を見る</button>
+<div class="quiz" data-q="c6"></div>
+</div>
+
+<div class="ch" id="c7"><h2>8. 波形③ 換気量の波形（Volume）</h2>
+<p>換気量の波形は、<b>その呼吸でどれだけガスが入ったか</b>を表します。流量を足し合わせたもので、吸気でだんだん上がり、呼気で0に戻る<b>山の形</b>になります。山のてっぺんが、その呼吸の1回換気量です。</p>
+<svg class="dia" viewBox="0 0 600 200" role="img" aria-label="左は吸気で上がり呼気で0に戻る正常な換気量波形、右は0まで戻らずに次の呼吸が始まるリークの波形">
+<line x1="20" y1="170" x2="280" y2="170" stroke="#3a4d4d"/><line x1="320" y1="170" x2="580" y2="170" stroke="#3a4d4d"/>
+<path d="M30 170 L90 60 C110 120 140 160 200 170 H270" fill="none" stroke="#6cb8ff" stroke-width="3"/>
+<path d="M330 170 L390 60 C410 110 430 125 460 128 L462 170 L520 60 C540 110 560 125 575 128" fill="none" stroke="#6cb8ff" stroke-width="3"/>
+<circle cx="460" cy="128" r="7" fill="none" stroke="#ff8a8a" stroke-width="2"/>
+<text x="150" y="28" fill="#cfe" font-size="15" text-anchor="middle">正常：0まで戻る</text>
+<text x="450" y="28" fill="#ff8a8a" font-size="15" text-anchor="middle">0まで戻らない＝リーク</text>
+<text x="96" y="58" fill="#9fb" font-size="13">1回換気量</text>
+</svg>
+<p>入った量を<b>VTi</b>、出てきた量を<b>VTe</b>といいます。入れたぶんは出てくるはずなので、ふつうはほぼ同じになり、波形もきれいに0まで戻ります。</p>
+<p>波形が<b>0まで戻らずに途中でストンと落ちる</b>ときは、入れたガスの一部がどこかから漏れています（<b>リーク</b>）。よくある原因は、カフの空気が抜けた、回路がゆるんでいる・破れている、チューブが浅くなった、などです。胸腔ドレーンからガスが漏れている（気管支胸膜瘻）こともあります。</p>
+<div class="box"><b>数字でもチェック</b>：VTi 500 mL なのに VTe 300 mL → 200 mLが漏れている。まずカフ圧と回路を確認しましょう。</div>
+<p>PCVで山が急に小さくなったら、肺が硬くなったか通り道が狭くなったサインです。山が平らになってしまったら、回路外れなど、換気そのものができていない可能性があります。すぐに患者さんと回路を確認しましょう。</p>
+<div class="box pt"><b>この章のポイント</b><br>吸気で上がり、呼気で<b>0に戻る山の形</b>が正常。<br>0まで戻らない（<b>VTe ＜ VTi</b>） → リーク。カフ圧と回路を確認。</div>
+<button class="try" data-try="normal" data-ev="leak">フリー操作：カフ漏れを起こして換気量波形を見る</button>
+<div class="quiz" data-q="c7"></div>
+</div>
+
+<div class="ch" id="c10"><h2>9. アラームが鳴ったら（DOPE）</h2>
+<p>迷ったら、<b>人を呼ぶ</b>、<b>BVMに戻す</b>、<b>DOPEに戻る</b>。この3つを覚えておきます。</p>
+<p>アラームが鳴ったら、画面より先に<b>まず患者さんを見ます</b>。胸は上がっているか、SpO₂や血圧はどうか、苦しそうではないか。</p>
+<p>原因がわからないまま患者さんが悪くなっていくなら、迷わず<b>回路を外して、酸素100%でバッグ換気</b>します。バッグで良くなれば器械や回路の問題、バッグも硬い・胸が上がらないなら患者さん側の問題、と切り分けられます。</p>
+<p>原因を探すときは、<b>DOPE</b> の順に考えるともれがありません。</p>
+<ul class="pts">
+<li><b>D（Displacement）位置ずれ</b>：事故抜管や片肺挿管。EtCO₂が消える、声が出る、などが手がかり。チューブの深さの目安は<b>門歯で20〜24cm</b>、X線で先端が<b>気管分岐部から3〜5cm上</b></li>
+<li><b>O（Obstruction）閉塞</b>：痰・チューブの折れ・噛みしめ。Ppeakだけが上がる</li>
+<li><b>P（Pneumothorax）気胸</b>：PpeakもPplatも上がり、片側の呼吸音が消えて血圧が下がる</li>
+<li><b>E（Equipment）器械・回路</b>：回路外れ、リーク、カフ漏れ。低圧・低換気量アラームが鳴る</li>
+</ul>
+<p>最近はこれに <b>S（Stacking）</b>を足して DOPES とすることもあります。吐き切れずに空気がたまる auto-PEEP のことで、次の章で説明します。</p>
+<p>特に緊張性気胸は命にかかわるので、<b>X線を待たずに</b>診察やエコーで判断して脱気します。</p>
+<div class="box pt"><b>この章のポイント</b><br>迷ったら<b>人を呼ぶ・BVMに戻す・DOPEに戻る</b>。<br>チューブの深さは門歯で<b>20〜24cm</b>、先端は<b>気管分岐部から3〜5cm上</b>。<br><b>D</b>位置ずれ・<b>O</b>閉塞・<b>P</b>気胸・<b>E</b>器械（＋<b>S</b> auto-PEEP）の順に考える。<br>緊張性気胸は<b>X線を待たずに脱気</b>。</div>
+<button class="try" data-case="ptx">シナリオ「SpO₂と血圧の低下」</button>
+<div class="quiz" data-q="c10"></div>
+</div>
+
+<div class="ch" id="c11"><h2>10. auto-PEEP（内因性PEEP）</h2>
+<p>1章のとおり、呼気は肺と胸が縮む力で受動的に起こります。吐き切る前に次の吸気が来てしまうと、肺の中に空気が少しずつたまっていきます（動的過膨張）。喘息やCOPDのように<b>吐くのに時間がかかる病気</b>で起こりやすいトラブルです。</p>
+<p>空気がたまると胸の中の圧が上がり、心臓に血液が戻りにくくなって<b>血圧が下がります</b>。気胸の原因にもなります。挿管したとたんに血圧が下がった喘息の患者さんでは、まずこれを疑います。</p>
+<p>見つけ方は2つあります。ひとつは、流量波形で<b>呼気が0に戻らない</b>こと（7章）。もうひとつは<b>呼気ポーズ</b>です。吐き終わりで止めて総PEEPを測り、設定したPEEPより高ければ、その差が肺の中にたまった圧（内因性PEEP）です。</p>
+<p>対処の基本は、<b>吐く時間を長くすること</b>です。換気回数を減らす、吸気流量を上げる、1回換気量を少し減らす、などで呼気時間が延びます。VCVで流量を上げると同じ量を短い時間で入れられるので、吸気時間を短くするのと同じ意味になります（このシミュレータでは吸気時間で設定します）。あわせて気管支拡張薬で通り道を広げます。CO₂は少し高くなりますが、空気をため込むよりは安全です。</p>
+<p>血圧がかなり下がって危ないときは、<b>回路を外して胸を押し、たまった空気を吐かせます</b>。これだけで血圧が戻ることもあります。対応に迷ったら、早めに人を呼びます。</p>
+<div class="box pt"><b>この章のポイント</b><br>吐き切る前に次の吸気が来ると起こる。<br>見つけ方：<b>呼気流量が0に戻らない</b>、<b>呼気ポーズ</b>で総PEEPを測る。<br>対処：<b>回数を減らす・吸気時間を短くする</b>。危ない低血圧なら回路を外して胸を押す。</div>
+<button class="try" data-case="asthma">シナリオ「喘息重積：auto-PEEP」</button>
+<div class="quiz" data-q="c11"></div>
+</div>
+
+<div class="ch" id="c8"><h2>11. 肺を守る換気（肺保護換気）</h2>
+<p>人工呼吸そのものが肺を傷つけてしまうことがあります（くわしくは次の12章）。特に肺が弱っているARDSでは、「血ガスをきれいにすること」より「肺を守ること」を優先した設定にします。これを<b>肺保護換気</b>といいます。</p>
+<h3>ARDSの肺は「小さい肺」</h3>
+<p>ARDSの肺は、全体が均一に悪いわけではありません。背中側を中心に、水や炎症でつぶれて空気が入らない部分がたくさんあり、実際に空気が入っている部分は健康な肺の一部だけです。この、空気が入る小さな部分を<b>ベビーラング（baby lung）</b>と呼びます。</p>
+<p>大人の体格に合わせたつもりの1回換気量でも、ベビーラングにとっては大きすぎて、残った健康な部分を引き伸ばしてしまいます。だから1回換気量を<b>6 mL/kg（理想体重）</b>まで下げるのです。実際、ARDSの患者さんで1回換気量を12 mL/kgから6 mL/kgに減らすと、死亡率が下がることが大きな臨床試験で示されています。</p>
+<h3>プラトー圧と駆動圧</h3>
+<p>1回換気量を下げたうえで、<b>プラトー圧は30 cmH₂O以下</b>に抑えます。プラトー圧は肺胞にかかっている圧なので、これが高いほど肺は引き伸ばされています。</p>
+<p>もうひとつの目安が<b>駆動圧（ΔP ＝ Pplat − PEEP）</b>で、<b>15 cmH₂O以下</b>がよいとされます。ΔPは「1回換気量 ÷ コンプライアンス」で決まります。コンプライアンスは空気が入る肺の大きさを反映するので、ΔPは「ベビーラングをどれだけ引き伸ばしているか」を表す数字といえます。同じ6 mL/kgでも、ベビーラングが小さい人ほどΔPは大きくなります。そのため、ΔPが高いときはさらに1回換気量を下げることも考えます。</p>
+<h3>PEEPとFiO₂</h3>
+<p>PEEPを高め（10〜15くらい）にすると、つぶれていた肺胞が開いたまま保たれます。肺胞がつぶれては開くのをくり返すと、それ自体が肺を傷つけるので（12章の無気肺損傷）、それを防ぐ意味もあります。どのくらいのPEEPにするかは、FiO₂が高いほどPEEPも高くする「<b>PEEP/FiO₂表</b>」を使う方法がよく知られています。SpO₂は<b>88〜95%</b>くらいで良しとし、高すぎる酸素濃度は避けます。</p>
+<h3>CO₂はある程度がまんする</h3>
+<p>1回換気量を減らすと、当然CO₂がたまってきます。そこで換気回数を増やして（30回くらいまで）補います。それでも上がってくるCO₂は、ある程度がまんします。これを<b>permissive hypercapnia</b>といい、pH 7.2前後までは許容することが多いです。</p>
+<h3>それでも酸素化が悪いとき</h3>
+<p>重症のARDS（P/F比150未満など）では、<b>腹臥位（うつぶせ）</b>での管理が勧められています。背中側のつぶれた肺に空気が入りやすくなり、1日16時間以上続けることで死亡率が下がることが示されています。</p>
+<div class="box pt"><b>この章のポイント</b><br>VTは<b>6 mL/kg（理想体重）</b>。<br><b>Pplat 30以下、ΔP 15以下</b>。<br>PEEPは高め、SpO₂ 88〜95%、CO₂はある程度許容する。</div>
+<button class="try" data-case="ards">シナリオ「ARDS：肺保護換気」</button>
+<div class="quiz" data-q="c8"></div>
+</div>
+
+<div class="ch" id="c8b"><h2>12. 人工呼吸の合併症</h2>
+<p>人工呼吸には、それ自体によって起こる合併症がいくつかあります。大きく分けると、<b>①人工呼吸器関連肺傷害（VILI）</b>、<b>②人工呼吸器関連肺炎（VAP）</b>、<b>③循環への影響</b>、<b>④人工呼吸器誘発性横隔膜機能不全（VIDD）</b>、<b>⑤そのほか</b>（気道の損傷や鎮静の影響）です。</p>
+<h3>① 人工呼吸器関連肺傷害（VILI）</h3>
+<p>陽圧で肺をふくらませること自体が、肺を傷つけてしまうものです。傷つけ方によって、次のように分けられます。</p>
+<p><b>圧損傷（barotrauma）</b>：高い圧で肺胞が破れ、空気が肺の外にもれ出すものです。<b>気胸</b>、縦隔気腫、皮下気腫として現れます。プラトー圧が高いときに起こりやすく、陽圧換気中の気胸は短時間で緊張性気胸になることがあります。</p>
+<p><b>容量損傷（volutrauma）</b>：肺胞が破れるまではいかなくても、<b>伸ばされすぎること</b>で肺胞の壁が傷み、水や蛋白がしみ出して肺水腫のようになります。大きすぎる1回換気量が原因で、11章の「6 mL/kg」はこれを防ぐためのものです。なお、肺を傷つけるのは気道内圧そのものではなく、肺にかかる圧（<b>経肺圧</b>）です。たとえば肥満やお腹の張りで胸が硬い人では、気道内圧が高くても肺はそれほど伸ばされていないことがあります。</p>
+<p><b>無気肺損傷（atelectrauma）</b>：つぶれた肺胞が、吸気のたびに無理やり開いて、呼気でまたつぶれる。この<b>開いたり閉じたりのくり返し</b>で、肺胞の壁に強いずれの力（ずり応力）がかかって傷つきます。PEEPで肺胞を開いたままにしておくのが予防です。</p>
+<p><b>生物学的損傷（biotrauma）</b>：上の3つの機械的なダメージをきっかけに、肺から炎症を起こす物質（サイトカインなど）が出て、血流にのって全身に広がるものです。人工呼吸の設定が、肺だけでなく<b>多臓器不全</b>にまで影響する理由です。</p>
+<p>このほか、<b>酸素毒性</b>も肺を傷つけます。高濃度の酸素を長く吸うと、活性酸素で肺が傷つくうえに、肺胞の中の窒素が酸素に置きかわって吸収され、肺胞がつぶれやすくなります（吸収性無気肺）。必要以上にFiO₂を高くしないのはこのためです。また最近は、傷んだ肺で患者さん自身が<b>強すぎる吸気努力</b>をすることでも肺が傷つく（P-SILI）と考えられています。</p>
+<h3>② 人工呼吸器関連肺炎（VAP）</h3>
+<p>挿管して<b>48時間以上</b>たってから起こる肺炎を、人工呼吸器関連肺炎（VAP）といいます。おもな原因は、口やのどの細菌を含んだ分泌物が、カフの脇をすり抜けて気管に垂れ込むことです（不顕性誤嚥）。チューブの表面にできる細菌の膜（バイオフィルム）も原因になります。</p>
+<p>VAPは死亡率や入院期間をのばすので、予防がとても大切です。いくつかの対策をまとめて行う「<b>VAPバンドル</b>」がよく使われます。</p>
+<ul class="pts">
+<li><b>頭を30〜45度上げる</b>：垂れ込みを減らす</li>
+<li><b>毎日、鎮静を浅くして抜管できるか評価する</b>：人工呼吸の期間そのものを短くする</li>
+<li><b>口腔ケア</b>、<b>カフ圧を20〜30 cmH₂Oに保つ</b>、<b>声門下吸引</b>（カフの上にたまった分泌物を吸う）</li>
+<li><b>手指衛生</b>と、<b>回路を必要以上に交換しない</b>こと</li>
+</ul>
+<h3>③ 循環への影響</h3>
+<p>陽圧で胸の中の圧が上がると、全身から心臓へ戻ってくる血液（静脈還流）が減ります。心臓に入る血液が減れば、送り出す血液も減るので、<b>血圧が下がります</b>。脱水や出血がある人、そして鎮静薬で血管が広がる<b>挿管直後</b>は特に起こりやすいので注意しましょう。また、高すぎるPEEPや肺の過膨張は、肺の血管を押しつぶして<b>右心室の負担</b>を増やします。</p>
+<p>挿管したあとに血圧が下がったら、次の原因を順に考えます。<b>鎮静薬</b>（血管が広がり、交感神経の緊張がとれる）、<b>陽圧換気</b>（静脈還流が減る）、<b>脱水・出血</b>（もともと循環血液量が少ない）、<b>緊張性気胸</b>、<b>敗血症</b>、そして喘息・COPDでは<b>auto-PEEP</b>です。いくつかが重なっていることも多いです。</p>
+<p>一方で、陽圧は左心室が血液を送り出すときの負担（後負荷）を減らしてくれます。そのため、<b>左心不全（心原性肺水腫）</b>では、陽圧換気がむしろ心臓を助けてくれます。</p>
+<h3>④ 人工呼吸器誘発性横隔膜機能不全（VIDD）</h3>
+<p>呼吸器がすべての仕事を肩代わりしていると、横隔膜は使われないため、<b>数日で萎縮します</b>（廃用性萎縮）。長期人工呼吸後にウィーニングが難しくなる原因のひとつです。予防には、鎮静を深くしすぎないこと、できるだけ早く自発呼吸を出すことが大切です。ただし逆に、強すぎる吸気努力が続くと、それはそれで横隔膜を傷めてしまいます。</p>
+<h3>⑤ そのほか</h3>
+<p>チューブやカフが当たることで、のどや気管が傷つきます。声帯のまわりのむくみは<b>抜管後の喘鳴</b>の原因になり、長期間の挿管では気管が狭くなる（気管狭窄）こともあります。また、人工呼吸中に使う鎮静薬は、<b>せん妄</b>や、ICUでの全身の筋力低下（<b>ICU-AW</b>）につながります。「鎮痛をしっかり、鎮静は必要最小限」が今の基本的な考え方です。</p>
+<div class="box pt"><b>この章のポイント</b><br>VILIは<b>圧損傷・容量損傷・無気肺損傷・生物学的損傷</b>の4つ。ほかに酸素毒性がある。<br>VAPは<b>挿管後48時間以降</b>の肺炎。頭部挙上・毎日の抜管評価・口腔ケア・カフ圧管理で予防する。<br>陽圧換気は静脈還流を減らし、<b>血圧を下げる</b>。<br>呼吸器に頼りすぎると<b>横隔膜が萎縮</b>する。</div>
+<div class="quiz" data-q="c8b"></div>
+</div>
+
+<div class="ch" id="c9b"><h2>13. 病態別の設定のコツ</h2>
+<p>ここまでの設定の目安は、肺に大きな問題がない場合のものです。救急外来やICUでは、病態によって目標が変わります。</p>
+<h3>重い代謝性アシドーシス（DKA・敗血症など）</h3>
+<p>代謝性アシドーシスの患者さんは、自分で<b>深く速い呼吸</b>をしてCO₂を下げ、pHを保とうとしています。挿管するとその代償ができなくなるので、呼吸器が肩代わりしないといけません。「いつもの設定（回数12〜14）」にすると、PaCO₂が一気に上がってpHが急落し、<b>心停止</b>を起こすことがあります。挿管前の呼吸数やPaCO₂を参考に、<b>分時換気量を大きめ</b>（回数25〜30回）に設定して、すぐに血ガスで確認します。</p>
+<h3>頭部外傷・頭蓋内圧が高いとき</h3>
+<p>CO₂が上がると脳の血管が広がって、頭蓋内圧が上がります。逆にCO₂を下げすぎると、脳の血管が縮んで脳への血流が減り、脳虚血になってしまいます。だから目標は<b>PaCO₂ 35〜40くらいの正常範囲</b>です。昔は過換気が勧められていましたが、今は<b>予防的な過換気はしない</b>のが原則で、脳ヘルニアの徴候があるときの一時的な手段にとどめます。低酸素も二次的な脳損傷の原因になるので、SpO₂は十分に保ちます。</p>
+<h3>心停止後（ROSC後）</h3>
+<p>蘇生中はFiO₂ 100%で換気しますが、心拍が戻ったら<b>SpO₂ 92〜98%</b>を目標にFiO₂を下げていきます。低酸素はもちろん、<b>高すぎる酸素も避けます</b>。PaCO₂は<b>35〜45</b>の正常範囲に。蘇生の勢いで回数が多いままだと過換気になり、脳の血流が減ってしまいます。</p>
+<h3>COPD（ふだんからCO₂が高い人）</h3>
+<p>慢性的にCO₂が高い人は、腎臓がHCO₃⁻を増やして、長い時間をかけてpHを保っています。この人のPaCO₂を正常値の40まで一気に下げると、HCO₃⁻だけが多く残って<b>強いアルカレミア</b>になり、けいれんや不整脈の原因になります。目標は「正常値」ではなく、<b>pHが正常になるPaCO₂（その人のふだんの値）</b>です。SpO₂の目標も<b>88〜92%</b>と低めにします。またCOPDは吐くのに時間がかかるので、auto-PEEPにも注意します（10章）。</p>
+<h3>心原性肺水腫（急性心不全）</h3>
+<p>肺胞が水でつぶれているので、FiO₂を上げるだけでは酸素化は改善しにくいです。<b>PEEP</b>で肺胞を開くと、酸素化が大きく改善します。12章で説明したとおり、陽圧は左心室の負担も減らしてくれるので、心不全の治療としても役立ちます。ただし血圧が低い人では、陽圧で血圧がさらに下がることがあるので注意しましょう。</p>
+<h3>喘息重積とARDS</h3>
+<p>喘息重積では「吐く時間」を最優先にします（10章）。ARDSでは「肺を守る」設定にします（11章）。どちらも、CO₂がある程度高くなるのを許容します。</p>
+<div class="box pt"><b>この章のポイント</b><br><b>代謝性アシドーシス</b> → 分時換気量を多めに。<br><b>頭部外傷</b> → PaCO₂ 35〜40。<br><b>心拍再開後</b> → SpO₂ 92〜98%、PaCO₂ 35〜45。<br><b>COPD</b> → ふだんのPaCO₂（pHが正常になる値）が目標。SpO₂は88〜92%。<br><b>心原性肺水腫</b> → PEEPを上げる。</div>
+<p class="small mut">この章の内容は、シナリオ演習の「救急対応」「ICU管理」で練習できます。</p>
+<div class="quiz" data-q="c9b"></div>
+</div>
+
+<div class="ch" id="c12"><h2>14. ウィーニングと抜管の評価（SBT）</h2>
+<p>原因の病気が良くなってきたら、毎日「呼吸器を外せそうか」を評価します。まず鎮静を切ってみて（SAT）、次に自分の呼吸だけで大丈夫か試します。これが<b>SBT（自発呼吸トライアル）</b>です。</p>
+<p>SBTを始めるのは、原因の病気が良くなっていて、<b>FiO₂ 40〜50%以下・PEEP 5〜8以下</b>で酸素化が保てていて、血圧などが安定し、自分で呼吸しているときです。</p>
+<p>やり方は、<b>PS 5〜8 / PEEP 5</b> くらいの低いサポート（またはTピース）にして、<b>30〜120分</b>ようすを見ます。呼吸数が35回未満で、SpO₂が90%以上を保ち、心拍や血圧が大きく変わらず、苦しそうな呼吸や不穏がなければ合格です。</p>
+<p>数字で判断する目安に<b>RSBI</b>があります。呼吸数を1回換気量（L）で割ったもので、速くて浅い呼吸ほど大きくなります。<b>105未満</b>なら抜管がうまくいきやすいといわれています。</p>
+<p>SBTに合格したら、抜管の前に、意識がはっきりしているか、咳がしっかり出るか、痰が多すぎないか、のどがむくんでいないか（カフリークテスト）も確認しましょう。</p>
+<div class="box pt"><b>この章のポイント</b><br>開始の条件：原因が改善、FiO₂・PEEPが低い、循環が安定、自発呼吸がある。<br><b>PS 5〜8 / PEEP 5</b>で30〜120分観察する。<br>呼吸数35未満、SpO₂ 90%以上、<b>RSBI 105未満</b>が合格の目安。</div>
+<button class="try" data-case="sbt">シナリオ「SBT（抜管可能な例）」</button>
+<div class="quiz" data-q="c12"></div>
+</div>
+
+<div class="ch" id="c15"><h2>15. 夜間当直の呼吸器メモ</h2>
+<p>当直で呼吸器を任されたときに、最低限おさえておきたいことを1ページにまとめました。くわしい説明はそれぞれの章にあります。</p>
+<h3>迷ったら</h3>
+<p><b>人を呼ぶ</b>、<b>BVMに戻す</b>、<b>DOPEに戻る</b>。</p>
+<h3>始めるとき</h3>
+<p>まずは<b>VCVのA/C</b>で始めます。1回換気量は<b>予測体重で6〜8 mL/kg</b>。ARDSを疑うときや肺が硬いときは<b>6 mL/kg</b>にして、<b>プラトー圧30未満</b>を優先します。PEEPは5 cmH₂Oから（生理的PEEPの意味合いが大きい）。FiO₂は1.0から始め、安定したら<b>0.6以下</b>を目指します。</p>
+<h3>酸素の目標</h3>
+<p>SpO₂は<b>92〜95%</b>。COPDなどCO₂がたまりやすい人では<b>88〜92%</b>。低酸素のときは、まず<b>FiO₂</b>を上げ、だめなら<b>PEEP</b>を上げます。PEEPを上げて血圧が下がったら、輸液や昇圧薬で支えます。</p>
+<h3>CO₂の調整</h3>
+<p>CO₂は<b>まず換気回数</b>で調整します。1回換気量を上げるときはプラトー圧に注意します。死腔（回路・人工鼻）や同調性も確認します。</p>
+<h3>閉塞性肺疾患（喘息・COPD）</h3>
+<p>吐けないのがいちばん危険です。<b>回数を下げる</b>、<b>流量を上げる</b>（吸気時間を短くする）、必要なら<b>一度回路を外して呼出させる</b>、そして<b>人を呼ぶ</b>。</p>
+<h3>挿管後の低血圧</h3>
+<p><b>鎮静薬、陽圧換気、脱水、緊張性気胸、敗血症</b>を疑います。喘息・COPDなら<b>auto-PEEP</b>も。</p>
+<h3>アラームが鳴ったら</h3>
+<p>DOPEで考えます。<b>D</b>isplacement（位置ずれ）、<b>O</b>bstruction（閉塞）、<b>P</b>neumothorax（気胸）、<b>E</b>quipment（器械・回路）。わからなければ<b>BVMに切り替え</b>ます。チューブの深さは門歯で<b>20〜24cm</b>、先端は<b>気管分岐部から3〜5cm上</b>が目安です。</p>
+<h3>血ガスのタイミング</h3>
+<p><b>開始後15〜30分</b>、<b>設定変更後</b>、<b>状態悪化時</b>、<b>翌朝の引き継ぎ前</b>。</p>
+<div class="quiz" data-q="c15"></div>
+</div>
+
+</div></div></section>
+
+<section class="view" id="v-cases"><div class="wrap">
+<h2>シナリオ演習</h2>
+<p class="mut" style="max-width:66ch">ICLSのように、症例を読んで、設定変更・処置で患者を立て直します。課題はチップで表示され、達成すると緑になります。困ったら「ヒント」。音が出るので、音量に注意してください。</p>
+<div id="caselist"></div>
+</div></section>
+
+<section class="view" id="v-sim"><div class="simwrap">
+<div class="bar" id="bar"></div>
+<div id="stem"></div>
+<div class="simgrid">
+<div class="devcol"><div class="shell">
+<div class="bezel"><div class="dev" id="dev">
+ <div class="dtop">
+  <button class="dk" data-sk="home" aria-label="ホーム（波形画面）"><svg viewBox="0 0 32 32"><path d="M4 16L16 5l12 11h-4v11h-6v-7h-4v7H8V16z" fill="#fff" stroke="#2a4f8f" stroke-width="1.5"/></svg></button>
+  <button class="dk" data-sk="lanes" aria-label="波形の数を切替"><svg viewBox="0 0 32 32"><path d="M6 8h4M6 16h4M6 24h4M13 8h14M13 16h14M13 24h14" stroke="#fff" stroke-width="3"/></svg></button>
+  <button class="dk" data-sk="mute" id="sk-mute" aria-label="アラーム消音"><svg viewBox="0 0 32 32"><path d="M16 5L28 26H4z" fill="none" stroke="#fff" stroke-width="2"/><path id="mutex" d="M6 29L27 6" stroke="#ff5b52" stroke-width="2.5" opacity="0"/></svg><span id="mutec"></span></button>
+  <div class="dmid"><div class="dal" id="dal" aria-live="polite"></div><div class="dclk num" id="dclk">00:00:00</div></div>
+  <button class="dk" data-sk="lock" id="sk-lock" aria-label="画面ロック"><svg viewBox="0 0 32 32"><rect x="8" y="15" width="16" height="12" rx="2" fill="#fff"/><path id="lk" d="M12 15v-4a5 5 0 0 1 10 0" fill="none" stroke="#fff" stroke-width="3"/></svg></button>
+  <button class="dk" data-sk="night" aria-label="画面の明るさ"><svg viewBox="0 0 32 32"><circle cx="16" cy="16" r="6" fill="#fff"/><path d="M16 3v5M16 24v5M3 16h5M24 16h5M7 7l3 3M22 22l3 3M7 25l3-3M22 10l3-3" stroke="#fff" stroke-width="2"/></svg></button>
+  <div class="dk deco" aria-hidden="true"><svg viewBox="0 0 32 32"><path d="M8 9l6 0 4-5M8 9v6h6l4 4" fill="none" stroke="#5fe06a" stroke-width="2.5"/><rect x="3" y="21" width="11" height="7" fill="#3b83e8"/><rect x="18" y="21" width="11" height="7" fill="#46c94f"/></svg><span>INT EXT</span></div>
+ </div>
+ <div class="dmain">
+  <div class="wv"><canvas id="cv"></canvas><button class="frz" data-sk="frz" id="sk-frz">静止</button></div>
+  <div class="mts" id="mts"></div>
+  <div class="sks">
+   <button class="dk sk" data-sk="o2" id="sk-o2">100% O₂</button>
+   <button class="dk sk" data-sk="meas" id="sk-meas">測定</button>
+   <button class="dk sk" data-sk="trend" id="sk-trend">トレンド</button>
+   <button class="dk sk" data-sk="alset" id="sk-alset">アラーム</button>
+   <button class="dk pgb" data-sk="pg" aria-label="計測値の次のページ"><svg viewBox="0 0 36 28"><path d="M4 4l12 10L4 24zM18 4l12 10-12 10z" fill="#fff"/></svg><span id="pgn" class="num">1/2</span></button>
+  </div>
+ </div>
+ <div class="dbot">
+  <div class="sts" id="sts"></div>
+  <button class="mode" data-sk="mode" id="sk-mode"><b id="mname">VC-A/C</b><span>成人</span></button>
+  <button class="pause" data-sk="stby" id="sk-stby" aria-label="スタンバイ"><i id="stbyi">||</i></button>
+ </div>
+ <div class="adj" id="adj"></div>
+</div></div>
+<div class="knobcol">
+ <div class="knob" id="knob" role="slider" tabindex="0" aria-label="ダイヤル（回して調整、真ん中を押し込んで確定）" aria-valuetext=""><div class="kring" id="kring"><div class="kdot"></div></div><div class="kcap"></div></div>
+ <div class="khint" id="khint">設定をタッチ → 回す → 真ん中を押し込んで確定</div>
+</div>
+</div></div>
+<aside class="side">
+ <div class="smon" id="smon"><div class="smh"><span>成人</span><span>II ×1</span><span id="malm"></span><button class="mmute" id="mmute" data-mmute>アラーム消音</button><span class="sp num" id="mclk"></span></div>
+  <div class="smb"><div class="smc"><canvas id="mcv"></canvas></div>
+  <div class="smn">
+   <div class="mn hr" id="mn-hrb"><span class="k">HR /分</span><span class="v num" id="mn-hr">--</span></div>
+   <div class="mn sp" id="mn-spb"><span class="k">SpO₂ %</span><span class="v num" id="mn-sp">--</span></div>
+   <button class="mn bp" id="mn-bpb" data-nibp aria-label="NIBPを測定"><span class="k">NIBP <i id="mn-bpt"></i></span><span class="v num" id="mn-bp">--</span><span class="mm num" id="mn-map"></span></button>
+   <div class="mn co" id="mn-cob"><span class="k">EtCO₂ mmHg</span><span class="v num" id="mn-co">--</span><span class="k num" id="mn-rr"></span></div>
+  </div></div>
+ </div>
+ <div class="card abg" id="abg"></div>
+ <div class="card actc"><h3>処置・評価</h3><div class="acts" id="acts"></div></div>
+ <div class="card logc"><div class="logh"><h3>記録</h3><div class="lf" id="lf"><button data-lf="all" class="on">すべて</button> <button data-lf="n">所見</button> <button data-lf="set">設定</button> <button data-lf="w">警告・達成</button></div></div><div class="log" id="log" data-f="all"></div></div>
+</aside>
+</div>
+<p class="note">教育用の簡易モデルです。実機・実患者の挙動とは異なります。実際の診療は施設のプロトコルと指導医の判断に従ってください。</p>
+</div></section>
+
+<div class="modal" id="modal"><div class="mbox" id="mbox"></div></div>
+<script>if(document.documentElement.classList.contains("embedded")){const h=document.getElementById("appTtl");if(h)h.textContent="人工呼吸器"}</script>
+<script>
+{
+const $=s=>document.querySelector(s);
+const cl=(x,a,b)=>Math.max(a,Math.min(b,x));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const IBW=p=>Math.max(30,(p.sex==='M'?50:45.5)+0.91*(p.h-152.4));
+const sat=P=>100/(23400/(P*P*P+150*P)+1);
+const mmss=t=>{t=Math.max(0,Math.floor(t));return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+const hms=t=>{t=Math.max(0,Math.floor(t));return [t/3600|0,(t/60|0)%60,t%60].map(x=>String(x).padStart(2,'0')).join(':')};
+const gs=(x,m,w)=>Math.exp(-(((x-m)/w)**2));
+
+const PRE={
+ normal:{name:'正常肺（術後・鎮静中）',sex:'M',age:60,h:170,w:68,C:50,R:8,sh:.06,rec:.2,co2:1,hco3:24,vdx:0,spont:0,pmus:6,bp:125,hr:80},
+ pneu:{name:'肺炎（中等症）',sex:'M',age:70,h:165,w:80,C:40,R:10,sh:.3,rec:.4,co2:1.2,hco3:22,vdx:20,spont:0,pmus:5,bp:120,hr:95},
+ ards:{name:'ARDS（重症）',sex:'F',age:45,h:160,w:70,C:22,R:12,sh:.55,rec:.6,co2:1.3,hco3:20,vdx:40,spont:0,pmus:5,bp:115,hr:110},
+ asthma:{name:'喘息重積（筋弛緩中）',sex:'M',age:28,h:172,w:65,C:55,R:40,sh:.15,rec:.2,co2:1.3,hco3:24,vdx:10,spont:0,pmus:8,bp:106,hr:120},
+ copd:{name:'COPD急性増悪（自発呼吸あり）',sex:'M',age:75,h:162,w:52,C:60,R:25,sh:.18,rec:.15,co2:1.1,hco3:32,vdx:60,spont:12,pmus:5,bp:130,hr:100},
+ wean:{name:'回復期（自発呼吸あり）',sex:'M',age:65,h:170,w:68,C:45,R:9,sh:.1,rec:.3,co2:1,hco3:25,vdx:10,spont:14,pmus:7,bp:125,hr:85}
+};
+const DV={mode:'VCV',fio2:.5,peep:5,vt:450,pinsp:15,rr:14,ti:1,ps:10,phigh:40};
+const SETS={fio2:{l:'FiO₂',u:'%',min:.21,max:1,st:.01,f:v=>Math.round(v*100)},vt:{l:'1回換気量',u:'mL',min:200,max:900,st:10},pinsp:{l:'吸気圧',u:'cmH₂O',min:4,max:40,st:1},ps:{l:'PS',ln:'プレッシャーサポート',u:'cmH₂O',min:0,max:25,st:1},rr:{l:'換気回数',u:'回/分',min:4,max:40,st:1},peep:{l:'PEEP',u:'cmH₂O',min:0,max:24,st:1},ti:{l:'吸気時間',u:'秒',min:.4,max:2.5,st:.1,f:v=>v.toFixed(1)}};
+const TILES={VCV:['fio2','vt','rr','peep','ti'],PCV:['fio2','pinsp','rr','peep','ti'],PSV:['fio2','ps','peep']};
+const LIMS={phigh:{l:'気道内圧 上限',u:'cmH₂O',min:20,max:60,st:1,src:'v'},pL:{l:'気道内圧 下限',u:'cmH₂O',min:2,max:20,st:1},vteL:{l:'1回換気量 下限',u:'mL',min:50,max:600,st:10},mvH:{l:'分時換気量 上限',u:'L/分',min:5,max:30,st:.5,f:v=>v.toFixed(1)},mvL:{l:'分時換気量 下限',u:'L/分',min:1,max:10,st:.5,f:v=>v.toFixed(1)},rrH:{l:'呼吸回数 上限',u:'回/分',min:15,max:60,st:1}};
+const MODES={VCV:{n:'VC-A/C',d:'量規定。VTを保証し、圧は肺しだい。'},PCV:{n:'PC-A/C',d:'圧規定。圧は一定、VTは肺しだい。'},PSV:{n:'CPAP/PS',d:'自発呼吸を圧で後押し。止まると無呼吸アラーム。'}};
+
+let S=null,M={kind:'free',pre:'normal'};
+const rt=()=>S.t-S.t0;
+function mk(pt,v){
+ const p={...pt};p.R0=p.R;
+ return {t:0,t0:0,pt:p,v:{...v},lim:{pL:6,vteL:200,mvH:20,mvL:3,rrH:35},ev:{plug:0,spasm:0,ptx:0,ptxOn:0,disc:0,extub:0,leak:0,ms:0},
+ Valv:v.peep*p.C,phase:'exp',tP:0,tB:0,pT:0,Paw:v.peep,Qv:0,Ql:0,vol:0,qpk:0,trig:0,backup:0,lastB:null,
+ acc:{vi:0,ve:0,vl:0,ppk:0,ps:0},br:[],m:{ppk:0,ppl:null,pplT:-999,pet:null,petT:-999,vte:0,vti:0,vl:0,mv:0,rr:0,pm:v.peep},
+ eep:v.peep,endPl:v.peep,g:{paco2:40,pao2:90,spo2:97,spo2d:97,ph:7.4,etco2:35},h:{sys:p.bp,dia:p.bp*.6,hr:p.hr},
+ sed:0,bag:0,mask:0,bd:0,drain:0,standby:0,o2b:-1,hold:null,hit:-99,al:[],mal:[],lowT:0,t85:0,over:0,arr:0,flags:{},pend:[],pen:[],abg:null,tip:0,fired:{},os:[],sT:0,slT:0,rsbi:null,judge:null,
+ prone:0,fluid:0,fixT:{},lastEv:{},cap:0,mb:0,tr:[],trT:0,nibp:null,nibpAt:0,nibpM:0,sh:p.sh,VA:4};
+}
+const conn=()=>!S.ev.disc&&!S.ev.extub&&!S.bag&&!S.mask&&!S.drain&&!S.standby;
+function rf(){return cl(((conn()?S.v.peep:0)-5)/10,0,1)}
+function Ce(){const p=S.pt;let c=p.C*(1+p.rec*.35*rf());c*=1-.55*S.ev.ptx;if(S.ev.plug)c*=.85;if(S.ev.ms)c*=.5;return c}
+function Re(){return S.pt.R+(S.ev.plug?45:0)+S.ev.spasm*25}
+function driveRR(){const p=S.pt;if(!p.spont)return 0;let d=p.spont*(1+.03*Math.max(0,S.g.paco2-42)+.04*Math.max(0,92-S.g.spo2d));d*=S.sed?.6:(p.agit||1);return Math.min(d,45)}
+
+function bIns(tr){
+ const now=S.t,v=S.v;
+ if(S.lastB!=null){const dur=now-S.lastB;S.br.push({dur,vti:S.acc.vi,vte:S.acc.ve,vl:S.acc.vl,ppk:S.acc.ppk,pm:S.acc.ps/Math.max(dur,.1)});if(S.br.length>8)S.br.shift();
+  const b=S.br.slice(-4),n=b.length,L=S.br[S.br.length-1];
+  S.m.rr=60/(b.reduce((a,x)=>a+x.dur,0)/n);S.m.vte=L.vte;S.m.vti=L.vti;S.m.vl=b.reduce((a,x)=>a+x.vl,0)/n;S.m.ppk=L.ppk;S.m.pm=L.pm;
+  S.m.mv=b.reduce((a,x)=>a+x.vte,0)/n*S.m.rr/1000;}
+ S.lastB=now;S.acc={vi:0,ve:0,vl:0,ppk:0,ps:0};
+ S.eep=S.Valv/Ce();
+ S.phase='ins';S.tP=0;S.tB=0;S.pT=0;S.trig=tr;S.qpk=0;S.vol=0;
+ if(v.mode==='PSV'&&tr)S.backup=0;
+ if(typeof crackles==='function')crackles(v.mode==='PSV'?.9:v.ti);
+}
+function bEnd(){S.endPl=S.Valv/Ce();const md=S.backup&&S.v.mode==='PSV'?'VCV':S.v.mode;if(S.hold==='i'&&conn()&&md!=='PSV'){S.phase='ih';S.tP=0}else{S.phase='exp';S.tP=0}}
+
+function step(dt){
+ const v=S.v,p=S.pt;
+ S.t+=dt;S.tP+=dt;S.tB+=dt;S.pT+=dt;
+ const C=Ce(),R=Re()/1000,Pal=S.Valv/C;
+ if(S.standby){const Q=(0-Pal)/R;S.Valv=Math.max(0,S.Valv+Q*dt);S.Paw=Pal*.1;S.Qv=0;S.Ql=Q;S.phase='exp';return}
+ const on=conn();
+ const dr=driveRR(),ptr=on&&dr>0&&S.pT>=60/dr;
+ if(S.phase==='exp'){
+  let st=0,tr=0;
+  if(v.mode!=='PSV'){if(S.tB>=60/v.rr)st=1}
+  else if(S.tB>=(S.backup?5:20)){st=1;S.backup=1}
+  if(ptr&&S.tP>.35){st=1;tr=1}
+  if(st){if(S.hold==='e'&&!tr&&on){S.phase='eh';S.tP=0}else bIns(tr)}
+ }
+ let Paw=0,Q=0,Qv=0;
+ const bk=S.backup&&v.mode==='PSV',md=bk?'VCV':v.mode,vt=bk?Math.round(IBW(p)*.6)*10:v.vt,ti=bk?1:v.ti;
+ if(S.phase==='ins'){
+  const pm=S.trig&&S.tP<.9?p.pmus*Math.sin(Math.PI*S.tP/.9):0;
+  if(on){
+   if(md==='VCV'){Qv=vt/ti;Q=Qv*(1-S.ev.leak);Paw=Pal+R*Q-pm*.5;if(Paw>=v.phigh){S.hit=S.t;bEnd()}else if(S.tP>=ti)bEnd()}
+   else{const ps=md==='PCV'?v.pinsp:v.ps;Paw=v.peep+ps*Math.min(1,S.tP/.08);Q=Math.max(0,(Paw+pm-Pal)/R);Qv=Q/(1-S.ev.leak);
+    if(Paw>=v.phigh)S.hit=S.t;
+    if(md==='PCV'){if(S.tP>=ti)bEnd()}else{S.qpk=Math.max(S.qpk,Q);if((S.tP>.3&&Q<.25*S.qpk)||S.tP>2.5)bEnd()}}
+  }else{Paw=.6;Qv=md==='VCV'?vt/ti:1500;if(S.tP>=(md==='PSV'?1:ti)){S.phase='exp';S.tP=0}}
+ }else if(S.phase==='exp'){
+  if(on){Paw=v.peep;Q=(Paw-Pal)/R;Qv=Q*(1-S.ev.leak)}
+ }else{
+  if(!on){const e=S.phase==='eh';S.hold=null;if(e)bIns(0);else{S.phase='exp';S.tP=0}}
+  else{Paw=Pal;
+   if(S.phase==='ih'&&S.tP>=.8){S.m.ppl=Pal;S.m.pplT=rt();S.hold=null;note(`吸気ポーズ：Pplat ${Pal.toFixed(0)} cmH₂O（Ppeak ${S.acc.ppk.toFixed(0)}、差 ${(S.acc.ppk-Pal).toFixed(0)}）`,'meas');mark('ihold');S.phase='exp';S.tP=0}
+   else if(S.phase==='eh'&&S.tP>=1.2){S.m.pet=Pal;S.m.petT=rt();S.hold=null;note(`呼気ポーズ：総PEEP ${Pal.toFixed(1)}（設定 ${v.peep} → 内因性PEEP ${(Pal-v.peep).toFixed(1)} cmH₂O）`,'meas');mark('ehold');bIns(0)}}
+ }
+ if(!on){const vb=(S.bag&&!S.ev.extub)||S.mask;const Pb=vb&&(S.t%5)<1.2?20:0;Q=(Pb-Pal)/R}
+ S.Valv=Math.max(0,S.Valv+Q*dt);
+ S.Paw=Paw;S.Qv=Qv;S.Ql=Q;S.vol=Math.max(0,S.vol+Qv*dt);
+ if(Qv>0)S.acc.vi+=Qv*dt;else S.acc.ve-=Qv*dt;
+ if(on&&Q>0&&S.phase==='ins')S.acc.vl+=Q*dt;
+ S.acc.ppk=Math.max(S.acc.ppk,Paw);S.acc.ps+=Paw*dt;
+}
+const fiNow=()=>conn()?(S.o2b>rt()?1:S.v.fio2):(S.bag||S.mask)?1:.21;
+function gas(dt,inst){
+ const p=S.pt,v=S.v,on=conn();
+ const Vd=2.2*IBW(p)+p.vdx+(S.endPl>32?(S.endPl-32)*8:0);
+ let VA;const vb=(S.bag&&!S.ev.extub)||S.mask,fi=fiNow();
+ if(on)VA=Math.max(0,S.m.vl-Vd)*S.m.rr/1000;
+ else if(vb){const C=Ce(),tau=Re()/1000*C;VA=Math.max(0,Math.min(700,20*C*(1-Math.exp(-1.2/tau)))-Vd)*12/1000}
+ else VA=S.ev.extub&&p.spont?1.2:0;
+ S.VA=VA;
+ const tc=VA>.4?cl(40*4.5*p.co2/VA,20,150):S.g.paco2+20;
+ S.g.paco2+=inst?(tc-S.g.paco2):(tc-S.g.paco2)*Math.min(1,dt/(VA>.4?35:90));
+ const PA=fi*713-S.g.paco2/.8,pe=on?v.peep:0;
+ let sh=p.sh;sh*=pe<5?1+p.rec*(5-pe)/5:1-p.rec*.8*Math.min(pe-5,10)/10;
+ if(S.prone)sh*=.6;sh+=.3*S.ev.ptx+(S.ev.plug?.35:0)+S.ev.spasm*.08+(S.ev.ms?.5:0);sh=cl(sh,0,.9);S.sh=sh;
+ let to=VA>.4?40+Math.max(0,PA-40)*Math.pow(1-sh,4):28;to=cl(to,25,600);
+ S.g.pao2+=inst?(to-S.g.pao2):(to-S.g.pao2)*Math.min(1,dt/(to<S.g.pao2?14:9));
+ S.g.spo2=sat(S.g.pao2);S.g.spo2d+=inst?(S.g.spo2-S.g.spo2d):(S.g.spo2-S.g.spo2d)*Math.min(1,dt/3);
+ S.g.ph=6.1+Math.log10(p.hco3/(.03*S.g.paco2));
+ S.g.etco2=(on||vb)&&VA>.2?Math.max(0,S.g.paco2-(3+18*sh)-(Re()>20?4:0)):0;
+}
+function hemo(dt,inst){
+ const p=S.pt,v=S.v,on=conn(),ag=(p.agit||1)>1&&!S.sed;
+ const ap=on?Math.max(0,S.eep-v.peep):0,mp=on?S.m.pm:2;
+ let sys=(S.ext?S.ext.sysAdd||0:0)+p.bp-1.1*Math.max(0,mp-12)-7*Math.max(0,ap-2)-62*S.ev.ptx-(S.g.spo2d<80?(80-S.g.spo2d)*1.3:0)-(S.sed?8:0)+(ag?15:0)-Math.max(0,7.15-S.g.ph)*120;
+ let hr=(S.ext?S.ext.hrAdd||0:0)+p.hr+.6*(p.bp-sys)+(S.g.spo2d<90?(90-S.g.spo2d)*1.1:0)+(ag?20:0);
+ if(S.g.spo2d<60||sys<55)hr=Math.min(hr,45);
+ const k=inst?1:Math.min(1,dt/4);
+ S.h.sys+=(sys-S.h.sys)*k;S.h.hr+=(hr-S.h.hr)*k;S.h.dia=S.h.sys*.6;
+}
+function alarms(){
+ const A=[],v=S.v,L=S.lim,m=S.m,t=rt();
+ if(S.standby)A.push(['hi','換気停止中（スタンバイ）']);
+ else{
+  if(S.t-S.hit<4)A.push(['hi','気道内圧 上限']);
+  if(t>6&&m.ppk<L.pL)A.push(['hi','気道内圧 低下／回路外れ']);
+  if(v.mode==='PSV'&&S.backup)A.push(['hi','無呼吸 → バックアップ換気']);
+  if(t>6&&m.mv<L.mvL)A.push(['hi','分時換気量 低下']);
+  if(m.mv>L.mvH)A.push(['mid','分時換気量 上限']);
+  if(t>6&&m.vte<L.vteL)A.push(['mid','1回換気量 低下']);
+  if(m.rr>L.rrH)A.push(['mid','呼吸回数 上限']);
+ }
+ if(S.o2b>t)A.push(['info',`100% O₂ 残り ${Math.ceil(S.o2b-t)}秒`]);
+ S.al=A;
+ const B=[],g=S.g,h=S.h,nb=S.nibp,hr=Math.round(h.hr),sp=Math.round(g.spo2d),et=Math.round(g.etco2),rr=S.standby?0:Math.round(S.m.rr);
+ if(S.arr)B.push([2,'Asystole']);
+ if(hr<35)B.push([2,'Extreme Brady '+hr]);
+ if(et<1)B.push([2,'Apnea']);
+ if(sp<85)B.push([2,'Desat '+sp]);
+ if(nb&&nb.s<70)B.push([2,'NBP Sys Extreme Low '+nb.s]);
+ if(hr>=35&&hr<50)B.push([1,'Brady '+hr]);
+ if(hr>130)B.push([1,'Tachy '+hr]);
+ if(sp>=85&&sp<90)B.push([1,'SpO2 Low '+sp]);
+ if(nb){if(nb.s>=70&&nb.s<90)B.push([1,'NBP Sys Low '+nb.s]);else if(nb.s>180)B.push([1,'NBP Sys High '+nb.s])}
+ if(et>=1){if(et<25)B.push([1,'EtCO2 Low '+et]);else if(et>50)B.push([1,'EtCO2 High '+et]);if(rr>0&&rr<8)B.push([1,'RR Low '+rr]);else if(rr>30)B.push([1,'RR High '+rr])}
+ B.sort((x,y)=>y[0]-x[0]);
+ S.mal=B;
+}
+function slow(dt,inst){
+ const p=S.pt;
+ if(S.ev.ptxOn)S.ev.ptx=Math.min(1,S.ev.ptx+dt/60);
+ if(S.bd){p.R+=(p.R0*.55-p.R)*dt/40;S.ev.spasm=Math.max(0,S.ev.spasm-dt/25)}
+ gas(dt,inst);hemo(dt,inst);
+ if(inst)return;
+ const t=rt();
+ if(S.drain&&t>S.drain){S.drain=0;note('回路を再接続した')}
+ if(t>=S.nibpAt&&!S.nibpM){S.nibpM=t+4;S.nibpAt=t+60}
+ if(S.nibpM&&t>=S.nibpM){const r=()=>Math.round((Math.random()-.5)*6);S.nibp={s:Math.round(S.h.sys)+r(),d:Math.round(S.h.dia)+r(),t};S.nibp.m=Math.round((S.nibp.s+2*S.nibp.d)/3);S.nibpM=0}
+ S.trT+=dt;if(S.trT>=2){S.trT=0;S.tr.push({spo2:S.g.spo2d,ppk:S.m.ppk,vte:S.m.vte});if(S.tr.length>150)S.tr.shift()}
+ alarms();
+ if(S.h.sys<50||S.g.spo2d<55)S.lowT+=dt;else S.lowT=0;
+ if(S.g.spo2d<85)S.t85+=dt;
+ S.pend=S.pend.filter(x=>{if(t>=x.at){note(x.f(),'n');return false}return true});
+ if(M.kind==='case')caseTick(dt);
+ if(S.lowT>25&&!S.over)arrest();
+ beep();
+}
+/* ---------- actions ---------- */
+function mark(k){(S.flags[k]=S.flags[k]||[]).push(rt())}
+const did=(k,a=0)=>(S.flags[k]||[]).some(t=>t>=a);
+function pen(s){S.pen.push(s);note('減点：'+s,'w')}
+const ACT=[
+ {k:'abg',l:'血ガス採取',f(){const g=S.g,v=S.v,fi=conn()?v.fio2:(S.bag||S.mask)?1:.21;S.abg={t:rt(),ph:g.ph,paco2:g.paco2,pao2:g.pao2,hco3:S.pt.hco3,fi,rr:S.m.rr,mode:v.mode,on:conn()};renderABG();return `血ガス：pH ${g.ph.toFixed(2)} / PaCO₂ ${g.paco2.toFixed(0)} / PaO₂ ${g.pao2.toFixed(0)}`}},
+ {k:'listen',l:'聴診・視診',f(){const p=S.pt;
+  if(S.ev.extub)return '心窩部でゴボゴボ音。両側の呼吸音はほぼ聞こえず、患者がうめき声を出している。';
+  if(!conn()&&!S.bag&&!S.mask)return '呼吸音が聞こえない。胸が上がっていない（換気されていない）。';
+  if(S.ev.ptx>.15)return `${S.side||'右'}の呼吸音が消失、${S.side||'右'}胸の動きが乏しい。頸静脈が怒張している。`;
+  if(S.ev.ms)return '左の呼吸音がほとんど聞こえない。右だけ聞こえ、左胸の上がりが悪い。';
+  if(S.ev.plug)return '右肺の呼吸音が減弱。ゴロゴロと痰の音がする。';
+  if(S.ev.spasm>.2||p.R>25)return '著明な呼気延長と wheeze（笛声音）。胸は過膨張ぎみ。';
+  if(p.sh>.4)return '両側に fine crackles（捻髪音）。';
+  if(p.sh>.2)return '右下肺野に coarse crackles。';
+  return '両側の呼吸音良好、左右差なし。胸の上がりも良い。'}},
+ {k:'bag',l:'用手換気に切替',f(){
+  if(S.bag||S.mask){S.bag=0;S.mask=0;return '人工呼吸器に戻した。'}
+  S.bag=1;const p=S.pt;
+  if(S.ev.extub)return '用手換気：バッグは軽いが胸が上がらない。ETCO₂ が検出されない。';
+  if(S.ev.ptx>.15)return `用手換気：バッグがとても硬い。${S.side||'右'}胸が上がらない。`;
+  if(S.ev.plug)return '用手換気：バッグが硬い。吸引カテーテルの通りも悪そう。';
+  if(S.ev.ms)return '用手換気：やや硬い。右胸しか上がらない。';
+  if(S.ev.spasm>.2||p.R>25)return '用手換気：硬く、吐き切らないうちに押すと胸がどんどん張る。ゆっくり少ない回数で。';
+  if(S.ev.disc||S.ev.leak)return '用手換気：普通に押せて胸も上がる → 患者ではなく呼吸器・回路側の問題らしい。';
+  return '用手換気：問題なく換気できる（酸素100%）。'}},
+ {k:'suction',l:'気管吸引',f(){S.g.pao2*=.92;if(S.ev.plug){S.ev.plug=0;return '粘稠な痰が大量に引けた。'}return '少量の痰が引けた。'}},
+ {k:'tube',l:'チューブ位置・カフ圧',f(){
+  if(S.ev.extub)return '固定位置が 22cm → 14cm に抜けてきている。カフが声門より上、発声あり → 事故抜管。';
+  if(S.ev.ms){S.ev.ms=0;return '固定位置が門歯 27cm と深い → 22cm まで引き抜いて再固定。左の呼吸音が戻った。'}
+  if(S.ev.leak){S.ev.leak=0;return 'カフ圧が 6 cmH₂O に低下していた → 25 cmH₂O に再調整。'}
+  return '固定位置 22cm（門歯）、カフ圧 25 cmH₂O。屈曲なし。'}},
+ {k:'circuit',l:'回路を点検',f(){if(S.ev.disc){S.ev.disc=0;return 'Yピースとチューブの接続が外れていた → 再接続した。'}return '回路の外れ・破損なし。'}},
+ {k:'echo',l:'肺エコー',f(){
+  if(S.ev.extub||!conn()&&!S.bag&&!S.mask)return 'lung sliding が換気と同期していない（肺に空気が入っていない）。';
+  if(S.ev.ptx>.05)return `${S.side||'右'}前胸部で lung sliding 消失、lung point あり → 気胸。`;
+  if(S.ev.ms)return '右は lung sliding あり。左は lung sliding がなく、心拍に合わせて胸膜がかすかに動くだけ（lung pulse）→ 左に換気が入っていない。';
+  if(S.pt.sh>.4)return '両側に多数のB-line。lung sliding はあり。';
+  return '両側とも lung sliding あり。気胸なし。'}},
+ {k:'xray',l:'胸部X線',f(){S.pend.push({at:rt()+40,f(){
+  if(S.ev.ptx>.05||S.ev.ptxOn)return `X線結果：${S.side||'右'}の緊張性気胸（縦隔が${S.side==='左'?'右':'左'}へ偏位）。`;
+  if(S.ev.extub)return 'X線結果：チューブ先端が声門より上（気管の外）。';
+  if(S.ev.ms)return 'X線結果：チューブ先端が右主気管支に入っている。左肺の透過性が低下（無気肺になりかけ）。';
+  if(S.ev.plug)return 'X線結果：右上葉の無気肺（痰による閉塞を疑う）。';
+  if(S.pt.sh>.4)return 'X線結果：両側びまん性の浸潤影。';
+  if(S.pt.sh>.2)return 'X線結果：右下肺野に浸潤影。';
+  return 'X線結果：チューブ先端は気管分岐部の上4cm。特記所見なし。'}});
+  if(M.sc&&M.sc.id==='ptx'&&S.ev.ptxOn&&!did('decomp'))pen('緊張性気胸を疑う状況でX線を待った');
+  return 'ポータブルX線をオーダー（結果まで約40秒）。'}},
+ {k:'decomp',l:'胸腔穿刺で脱気',f(){if(S.ev.ptx>.03||S.ev.ptxOn){S.ev.ptxOn=0;S.ev.ptx=0;return `${S.side||'右'}第2肋間鎖骨中線を穿刺 → 脱気できた。胸腔ドレーンを手配。`}pen('気胸がないのに穿刺した（医原性気胸のリスク）');return '空気は引けない。'}},
+ {k:'mask',l:'抜去してマスク換気',f(){if(S.ev.extub){S.mask=1;S.bag=0;return 'ずれたチューブを抜去し、BVMで100%酸素のマスク換気。胸が上がる。'}return 'チューブは正しく入っているので不要。'}},
+ {k:'reintub',l:'再挿管',f(){if(S.ev.extub){S.ev.extub=0;S.mask=0;S.bag=0;return '再挿管。ETCO₂波形が戻り、両側呼吸音を確認。呼吸器に再接続。'}pen('不要な再挿管（チューブは正しい位置）');return 'チューブを入れ替えた（不要だった）。'}},
+ {k:'bd',l:'気管支拡張薬',f(){S.bd=1;return 'β₂刺激薬を回路から吸入＋ステロイド静注。'}},
+ {k:'sed',l:'鎮痛・鎮静を追加',f(){if(S.sed)return 'すでに鎮痛・鎮静を追加している。';S.sed=1;return 'フェンタニル（鎮痛）＋プロポフォール（鎮静）を追加。体動がおさまり、呼吸が落ち着いてきた。'}},
+ {k:'drain',l:'回路を外して呼出',f(){if(!conn())return '今は回路が外れている。';S.drain=rt()+15;return '回路を外し、胸を押して溜まった空気を吐かせる（15秒）。'}},
+ {k:'prone',l:'腹臥位にする',f(){if(S.prone){S.prone=0;return '仰臥位に戻した。'}S.prone=1;if(S.pt.sh<.35)return '腹臥位にした（この患者では酸素化はほとんど変わらない）。';return '5〜6人で腹臥位に体位変換した。チューブ・ライン類の位置を確認。背側の肺に空気が入りやすくなる。'}},
+ {k:'fluid',l:'輸液・昇圧薬',f(){if(M.kind==='bridge'){if((S.fluidB||0)>=2)return 'すでに十分に輸液している。これ以上は肺水腫のリスクがある。昇圧薬はシリンジポンプで。';S.fluidB=(S.fluidB||0)+1;return '細胞外液 500 mL をボーラス投与した。昇圧薬はシリンジポンプで開始する。'}if(S.fluid>=2)return 'すでに十分に投与している。これ以上は肺水腫のリスクがある。';S.fluid++;S.pt.bp+=S.fluid===1?22:12;return S.fluid===1?'細胞外液をボーラス投与し、ノルアドレナリンを開始した。':'ノルアドレナリンを増量した。'}},
+ {k:'sbt',l:'RSBIを計算',f(){const vt=S.m.vte/1000;if(vt<.05)return '換気量が測れない。';S.rsbi=S.m.rr/vt;return `RSBI = 呼吸数 ${S.m.rr.toFixed(0)} ÷ VT ${vt.toFixed(2)} L = ${S.rsbi.toFixed(0)}（105未満が目安）`}}
+];
+const sbtCond=()=>S.v.mode==='PSV'&&S.v.ps<=8&&S.v.peep<=5&&S.v.fio2<=.4&&rt()-S.flags.sbt.slice(-1)[0]<60;
+const sbtPass=()=>S.g.spo2d>=92&&S.m.rr<35&&S.rsbi!=null&&S.rsbi<105;
+const JUDGE={k:'judge',l:'抜管できると判断',f(){
+ if(!sbtCond())return '判断が早い：PS 5〜8・PEEP 5・FiO₂ 40%以下のSBT条件で、直近のRSBIを確認してから判断しよう。';
+ if(sbtPass()){S.judge=true;finishLater();return '判断：SBT成功 → 抜管。適切な判断です。'}
+ S.judge=false;pen('SBTの失敗徴候があるのに抜管と判断した');return '呼吸が速く浅い（RSBI高値）。この状態で抜管すると再挿管になる可能性が高い。'}};
+const JUDGE2={k:'judgeNo',l:'抜管は見送ると判断',f(){
+ if(!sbtCond())return 'まずSBTの条件（PS 5〜8・PEEP 5・FiO₂ 40%以下）でしばらく観察して、RSBIを計算しよう。';
+ if(sbtPass()){pen('SBTに合格しているのに抜管を見送った');return 'この患者さんはSBTに合格している。抜管を見送ると人工呼吸が長引き、合併症が増える。'}
+ S.judge2=true;return '判断：SBT失敗 → 抜管は見送り。適切な判断です。サポートを元に戻し、失敗の原因を探してください。'}};
+function act(k){const a=k==='judge'?JUDGE:k==='judgeNo'?JUDGE2:ACT.find(x=>x.k===k);if(!a||!S||S.over)return;
+ if(M.kind==='bridge'&&window.__ventPost)setTimeout(()=>window.__ventPost('act',{k}),0);
+ if((k==='judge'||k==='judgeNo')&&!S.flags.sbt){note('先に RSBI を計算しよう。','w');return}
+ mark(k);note(a.l+'：'+a.f(),'n');ui()}
+
+/* ---------- scenarios ---------- */
+const vtk=()=>S.m.vte/IBW(S.pt);
+const SC=[
+{id:'tutorial',cat:'操作練習',lv:'入門',t:'操作練習：呼吸器の使い方',pre:'normal',sum:'最初にここから。設定の変え方、ポーズ測定、モード変更、処置のしかたを順に練習する。',
+ stem:'操作の練習用シナリオです。患者さんは安定しています（術後、鎮静中）。課題を上から順にやってみましょう。わからなければ「ヒントを見る」か、上の「操作ガイド」を押してください。',
+ v:{mode:'VCV',fio2:.5,peep:5,vt:450,pinsp:15,rr:14,ti:1,ps:10,phigh:40},lim:900,
+ ev:[{t:2,msg:'まずは画面下の「FiO₂」をタッチしてみましょう。'}],
+ obj:[{l:'① FiO₂を40%に変える',h:0,f:()=>S.v.fio2<=.4},
+  {l:'② 吸気ポーズでプラトー圧を測る',h:0,f:()=>did('ihold')},
+  {l:'③ 計測値の2ページ目を見る',h:0,f:()=>did('pg')},
+  {l:'④ 呼気ポーズで総PEEPを測る',h:0,f:()=>did('ehold')},
+  {l:'⑤ モードをPC-A/Cに変える',h:0,f:()=>S.v.mode==='PCV'||did('modePCV')},
+  {l:'⑥ モードをVC-A/Cに戻す',h:0,f:()=>did('modePCV')&&S.v.mode==='VCV'},
+  {l:'⑦ 聴診する（処置ボタン）',h:0,f:()=>did('listen')},
+  {l:'⑧ 血ガスをとる',h:0,f:()=>did('abg')},
+  {l:'⑨ トレンドを見る',h:0,f:()=>did('trend')}],
+ tips:['① 画面下の「FiO₂」をタッチ → 右のダイヤルの外側を左に回して40にする → ダイヤルの真ん中を押し込んで確定。マウスならダイヤルの上でホイールを回してもよい。',
+  '② 画面右の「測定」をタッチ → ダイヤルで「吸気ポーズ」を選ぶ（最初から選ばれている）→ 真ん中を押し込む。次の呼吸の終わりで測定され、記録と計測値の「プラトー圧」に出る。計測値の「プラトー圧」をタッチしても同じメニューが開く。',
+  '③ 画面右の列のいちばん下、「▶▶ 1/2」をタッチすると、計測値の2ページ目（VTi、平均気道内圧、総PEEPなど）に切り替わる。',
+  '④ 「測定」→ ダイヤルで「呼気ポーズ」を選ぶ → 真ん中を押し込む。結果は計測値2ページ目の「総PEEP」と「内因性PEEP」に出る。',
+  '⑤ 画面右下の「VC-A/C」をタッチ → ダイヤルで「PC-A/C」を選ぶ → 真ん中を押し込む。画面下の設定が「吸気圧」に変わり、波形が四角くなる。',
+  '⑥ もう一度「PC-A/C」のボタンをタッチ → ダイヤルで「VC-A/C」を選ぶ → 真ん中を押し込む。',
+  '⑦ 右側（スマホでは下）の「処置・評価」から「聴診・視診」を押す。所見は記録に出る。',
+  '⑧ 「処置・評価」の「血ガス採取」を押す。結果は「血液ガス」の欄に出る。',
+  '⑨ 画面右の「トレンド」をタッチ。波形に戻るときは左上の家のマーク（ホーム）。'],
+ deb:['設定は「タッチ → ダイヤルを回す → 真ん中を押し込んで確定」。確定するまでは反映されない。','プラトー圧は吸気ポーズ、内因性PEEPは呼気ポーズで測る（右の「測定」ボタン）。','困ったら上の「操作ガイド」で、ボタンの場所と使い方を確認できる。']},
+{id:'init',cat:'救急対応',lv:'初級',t:'挿管直後の初期設定',pre:'pneu',sum:'前の患者の設定のまま接続されている。理想体重からVTを決め、酸素化と換気を調整する。',
+ stem:'70歳男性、身長165cm・体重80kg。重症肺炎で救急外来にて挿管。人工呼吸器につないだが、設定が前の患者のまま。',
+ v:{mode:'VCV',fio2:.3,peep:0,vt:700,pinsp:15,rr:10,ti:1,ps:10,phigh:40},lim:480,
+ ev:[{t:2,msg:'看護師「呼吸器の設定をお願いします。前の患者さんの設定のままです」'}],
+ obj:[{l:'VT 6〜8 mL/kg（理想体重）',h:6,f:()=>vtk()>=5.8&&vtk()<=8.2},
+  {l:'PEEP 5以上',h:3,f:()=>S.v.peep>=5},
+  {l:'SpO₂ 92〜96%を維持',h:15,f:()=>S.g.spo2d>=92&&S.g.spo2d<=96.5},
+  {l:'FiO₂ 60%以下でSpO₂ 92%以上',h:10,f:()=>S.v.fio2<=.6&&S.g.spo2d>=92},
+  {l:'PaCO₂ 35〜50（VTは守ったまま）',h:15,f:()=>S.g.paco2>=35&&S.g.paco2<=50&&vtk()<=8.2},
+  {l:'血ガスで確認',h:0,f:()=>did('abg',30)}],
+ tips:['理想体重：男性 50+0.91×(165−152.4) ≈ 61.5 kg。VTは 370〜490 mL。','PEEP 0 だと肺胞がつぶれて酸素化が悪い。まず PEEP 5〜8 に。','迷ったら一度 FiO₂ 100%。SpO₂が安定したら少しずつ下げる。','VTを下げると分時換気量が減ってCO₂がたまる → 換気回数を16〜20に上げる。','設定を変えたら少し待ってから血ガスで確認。'],
+ deb:['VTは実体重（80kg）ではなく理想体重（約62kg）で決める。','酸素化（FiO₂・PEEP）と換気（VT・回数）は別のつまみ。','高濃度酸素は肺に悪い。安定したらFiO₂を下げる。']},
+{id:'ards',cat:'ICU管理',lv:'中級',t:'ARDS：肺保護換気',pre:'ards',sum:'VT 550 mLでプラトー圧が高い。VT・PEEP・回数を調整する。',
+ stem:'45歳女性、身長160cm・体重70kg。敗血症性ショックからARDSに。VT 550 mL・PEEP 5で換気中。酸素化は悪く、プラトー圧も高い。',
+ v:{mode:'VCV',fio2:.6,peep:5,vt:550,pinsp:20,rr:14,ti:1,ps:10,phigh:40},lim:540,
+ ev:[{t:2,msg:'指導医「肺保護換気に変更しましょう。まずプラトー圧を測ってください」'}],
+ obj:[{l:'吸気ポーズでPplat測定',h:0,f:()=>did('ihold')},
+  {l:'VT 4〜6.5 mL/kg',h:6,f:()=>vtk()>=4&&vtk()<=6.5},
+  {l:'Pplat 30以下',h:8,f:()=>S.endPl<=30},
+  {l:'ΔP（Pplat−PEEP）15以下',h:8,f:()=>S.endPl-S.eep<=15},
+  {l:'PEEP 10以上',h:3,f:()=>S.v.peep>=10},
+  {l:'SpO₂ 88〜96%',h:12,f:()=>S.g.spo2d>=88&&S.g.spo2d<=96.5},
+  {l:'pH 7.20以上',h:15,f:()=>S.g.ph>=7.2}],
+ tips:['まずプラトー圧を測る。（操作：画面右の「測定」→ ダイヤルで「吸気ポーズ」を選ぶ → 真ん中を押し込む。次の呼吸で測定され、記録と計測値の「プラトー圧」に出る）','理想体重：女性 45.5+0.91×(160−152.4) ≈ 52 kg → VT 6 mL/kg ≈ 310 mL。','VTを下げるとCO₂が上がる。回数を26〜30まで増やしてOK。','PEEPを上げると肺胞が開いて酸素化が良くなり、肺も少し柔らかくなる（ΔPが下がる）。','回数を増やしたら吸気時間を短めに（0.7〜0.8秒）して呼気時間を確保。','pH 7.2くらいまでは高CO₂を許容（permissive hypercapnia）。'],
+ deb:['ARDSでは VT 6 mL/kg（理想体重）、Pplat ≤ 30、ΔP ≤ 15 を目安に。','PEEPは酸素化だけでなく肺胞の虚脱・再開通を防ぐ。','CO₂はある程度許容し、回数で補う。']},
+{id:'asthma',hide:1,cat:'救急対応',lv:'中級',t:'喘息重積：auto-PEEP',pre:'asthma',sum:'挿管後に血圧低下と高圧アラーム。auto-PEEPへの対応。',
+ stem:'28歳男性、身長172cm。喘息重積で挿管し、筋弛緩薬を投与した。挿管後から血圧が下がり、高圧アラームが鳴り続けている。',
+ v:{mode:'VCV',fio2:.6,peep:5,vt:550,pinsp:20,rr:20,ti:1,ps:10,phigh:40},lim:480,
+ ev:[{t:3,msg:'看護師「血圧が80台です。高圧アラームも鳴っています」'}],
+ obj:[{l:'呼気ポーズで内因性PEEP測定',h:0,f:()=>did('ehold')},
+  {l:'内因性PEEP 4未満',h:10,f:()=>conn()&&S.eep-S.v.peep<4},
+  {l:'高圧アラームなし',h:10,f:()=>S.t-S.hit>10&&conn()},
+  {l:'収縮期血圧 95以上',h:10,f:()=>S.h.sys>=95},
+  {l:'気管支拡張薬',h:0,f:()=>did('bd')},
+  {l:'pH 7.15以上（高CO₂は許容）',h:10,f:()=>S.g.ph>=7.15}],
+ tips:['流量波形をよく見て。呼気が0に戻る前に次の吸気が来ていない？','呼気ポーズで総PEEPを測ると、肺に溜まった圧（内因性PEEP）がわかる。（操作：画面右の「測定」→ ダイヤルで「呼気ポーズ」を選ぶ → 真ん中を押し込む。結果は記録と計測値2ページ目の「総PEEP」に出る）','回数を10〜12に減らし、吸気時間を0.8秒くらいに短くして呼気時間を延ばす。','血圧がかなり低いなら「回路を外して呼出」で一気に吐かせる。','CO₂は高くなるが、pH 7.15〜7.2程度までは許容して空気とらえ込みを防ぐ方が大事。'],
+ deb:['喘息・COPDでは「吐く時間」が最優先。回数↓・吸気時間↓で呼気時間を延ばす。','内因性PEEPは呼気ポーズで測る。流量波形が0に戻らないのがサイン。','危険な低血圧なら回路を外して呼出させる。']},
+{id:'plug',cat:'トラブル対応',lv:'初級',t:'高圧アラーム',pre:'normal',sum:'術後の患者で高圧アラームが鳴った。原因を調べて対応する。',
+ stem:'68歳男性、身長168cm。腹部手術後でICUに入室し、VCVで安定して換気中。',
+ v:{mode:'VCV',fio2:.4,peep:5,vt:450,pinsp:15,rr:14,ti:1,ps:10,phigh:40},lim:300,
+ ev:[{t:15,f(){S.ev.plug=1}},{t:19,msg:'看護師「気道内圧のアラームが鳴っています」'}],
+ obj:[{l:'吸気ポーズでPpeakとPplatを比較',h:0,f:()=>did('ihold',15)},
+  {l:'原因を除去',h:0,f:()=>rt()>15&&!S.ev.plug},
+  {l:'Ppeak 30未満に戻る',h:8,f:()=>rt()>15&&!S.ev.plug&&S.m.ppk<30},
+  {l:'SpO₂ 94%以上に回復',h:10,f:()=>rt()>15&&!S.ev.plug&&S.g.spo2d>=94}],
+ tips:['まず患者を見て、波形を見る。Ppeakが上がっている。','吸気ポーズでPplatを測ってみよう。Ppeakとの差が大きければ「気道抵抗」の問題。（操作：画面右の「測定」→ ダイヤルで「吸気ポーズ」を選ぶ → 真ん中を押し込む。次の呼吸で測定され、記録と計測値の「プラトー圧」に出る）','気道抵抗↑の原因：痰、チューブの屈曲・噛みしめ、気管支攣縮。','聴診で痰の音がすれば吸引する。'],
+ deb:['Ppeak↑でPplatは変わらない → 気道抵抗の問題（痰・屈曲・攣縮）。','高圧アラームが鳴るとVCVはその呼吸を打ち切るので、換気量が減る。','痰詰まりはまず吸引。']},
+{id:'ptx',hide:1,cat:'トラブル対応',lv:'中級',t:'SpO₂と血圧の低下',pre:'pneu',sum:'CV挿入後にSpO₂と血圧が下がってきた。DOPEで原因を考える。',
+ stem:'60歳男性、身長165cm。肺炎で人工呼吸中。先ほど右内頸静脈から中心静脈カテーテルを入れた。',
+ v:{mode:'VCV',fio2:.5,peep:8,vt:450,pinsp:15,rr:18,ti:1,ps:10,phigh:40},lim:300,
+ ev:[{t:18,f(){S.ev.ptxOn=1}},{t:38,msg:'看護師「SpO₂と血圧が下がってきています」'}],
+ obj:[{l:'聴診かエコーで診察',h:0,f:()=>did('listen',18)||did('echo',18)},
+  {l:'脱気した',h:0,f:()=>did('decomp',18)},
+  {l:'発症から90秒以内に脱気',h:0,f:()=>(S.flags.decomp||[]).some(t=>t>=18&&t<=108)},
+  {l:'収縮期血圧 95以上に回復',h:10,f:()=>did('decomp',18)&&S.h.sys>=95},
+  {l:'SpO₂ 92%以上に回復',h:10,f:()=>did('decomp',18)&&S.g.spo2d>=92}],
+ tips:['Ppeakだけ？ それともPplatも上がっている？','DOPE：位置ずれ・閉塞・気胸・器械。直前の処置は？','両側を聴診するか、エコーで lung sliding を見よう。','緊張性気胸は臨床診断。X線を待たずに脱気する。'],
+ deb:['Ppeak・Pplatともに↑＋血圧↓＋片側呼吸音消失 → 緊張性気胸。','陽圧換気中の気胸は急速に緊張性になる。','X線を待たず、診察・エコーで判断して脱気 → ドレーン。']},
+{id:'extub',hide:1,cat:'トラブル対応',lv:'中級',t:'EtCO₂の消失',pre:'pneu',sum:'鎮静を浅くしたあと体動が増え、低圧アラームが鳴った。',
+ stem:'55歳女性、身長158cm。肺炎で挿管中。鎮静を浅くしたところ体動が激しい。PSVで管理している。',
+ pt:{sex:'F',age:55,h:158,w:55,C:40,R:10,sh:.15,rec:.3,co2:1,hco3:24,vdx:10,spont:15,pmus:6,agit:1.3,bp:135,hr:105},
+ v:{mode:'PSV',fio2:.35,peep:5,vt:400,pinsp:12,rr:14,ti:1,ps:8,phigh:40},lim:300,
+ ev:[{t:20,f(){S.ev.extub=1}},{t:24,msg:'看護師「患者さんの声が出ています」'}],
+ obj:[{l:'チューブ位置を確認',h:0,f:()=>did('tube',20)},
+  {l:'酸素化を確保（マスク換気 or 再挿管）',h:0,f:()=>did('mask',20)||did('reintub',20)},
+  {l:'再挿管',h:0,f:()=>did('reintub',20)},
+  {l:'SpO₂ 92%以上に回復',h:10,f:()=>did('reintub',20)&&S.g.spo2d>=92},
+  {l:'鎮静を見直す',h:0,f:()=>did('sed')}],
+ tips:['ETCO₂がゼロ＝換気されていない。チューブ・回路・心停止を考える。','声が出る＝チューブが声門を越えていない。','チューブの固定位置とカフを確認しよう。','抜けかけたチューブでバッグを押しても換気できない。抜去してマスク換気 → 再挿管。','再発予防に鎮静も見直そう。'],
+ deb:['ETCO₂の消失は事故抜管・回路外れ・心停止のサイン。','発声がある＝チューブは気管内にない。','抜けかけたチューブにこだわらず、マスク換気で酸素化 → 再挿管。']},
+{id:'sbt',cat:'ウィーニング',lv:'初級',t:'SBT（抜管可能な例）',pre:'wean',sum:'肺炎は改善。SBTで抜管できるか評価する。',
+ stem:'65歳男性、身長170cm。肺炎は改善し、鎮静も中止した。自発呼吸がある。今日は抜管できるか評価（SBT）しよう。',
+ v:{mode:'VCV',fio2:.5,peep:8,vt:450,pinsp:15,rr:14,ti:1,ps:10,phigh:40},lim:420,
+ ev:[{t:2,msg:'指導医「SBTの条件に設定を変えて評価してください」'}],
+ obj:[{l:'FiO₂ 40%以下でSpO₂ 92%以上',h:8,f:()=>S.v.fio2<=.4&&S.g.spo2d>=92},
+  {l:'PEEP 5以下',h:3,f:()=>S.v.peep<=5},
+  {l:'PSV・PS 5〜8で安定',h:20,f:()=>S.v.mode==='PSV'&&S.v.ps>=5&&S.v.ps<=8&&!S.backup&&S.m.rr<35},
+  {l:'RSBIを計算',h:0,f:()=>S.rsbi!=null&&S.v.mode==='PSV'},
+  {l:'抜管可と判断',h:0,f:()=>S.judge===true}],
+ tips:['まずFiO₂とPEEPを下げても酸素化が保てるか確認。','モードをPSVにして、PSを5〜8に。（操作：画面右下の「VC-A/C」ボタン → ダイヤルで「CPAP/PS」を選ぶ → 真ん中を押し込む。PSは画面下の設定で変える）','しばらく呼吸数と換気量を観察。','RSBI＝呼吸数÷VT(L)。105未満なら良好。','条件がそろったら「抜管できると判断」。'],
+ deb:['SBTの前提：原因改善・低いFiO₂/PEEPで酸素化OK・循環安定・自発呼吸あり。','PS 5〜8/PEEP 5（またはTピース）で30〜120分観察。','RSBI＜105、呼吸数・SpO₂・循環・努力呼吸をあわせて判断。']}
+
+,{id:'mainstem',hide:1,cat:'救急対応',lv:'初級',t:'挿管直後にSpO₂が上がらない',pre:'normal',sum:'挿管後、SpO₂が上がらず、ピーク圧も高い。',
+ stem:'50歳男性、身長170cm。交通外傷で救急外来にて挿管した。呼吸器につないだが、思ったほどSpO₂が上がらない。',
+ v:{mode:'VCV',fio2:1,peep:5,vt:450,pinsp:15,rr:14,ti:1,ps:10,phigh:40},lim:300,init(){S.ev.ms=1},
+ ev:[{t:3,msg:'看護師「SpO₂が90%前後から上がりません」'}],
+ obj:[{l:'聴診で左右差を確認',h:0,f:()=>did('listen')},{l:'チューブの位置を直す',h:0,f:()=>!S.ev.ms},
+  {l:'SpO₂ 95%以上',h:10,f:()=>!S.ev.ms&&S.g.spo2d>=95},{l:'Ppeak 25未満',h:8,f:()=>!S.ev.ms&&S.m.ppk<25}],
+ tips:['挿管直後のトラブルはDOPEで。まず胸の上がりと呼吸音の左右差を見よう。','左の呼吸音が弱い場合は、チューブが深すぎる可能性がある。','右の主気管支は太くまっすぐなので、チューブが入り込みやすい。','チューブの固定位置を確認して、引き抜いて調整しよう。'],
+ deb:['挿管後は必ず両側の胸の上がりと呼吸音、EtCO₂を確認する。','片肺挿管では、片側だけに換気が入るためPpeak・Pplatが上がり、SpO₂が下がる。','成人の固定位置の目安は、門歯で男性 22〜23cm・女性 20〜21cm 程度。最終的にX線で確認する。']},
+{id:'dka',cat:'救急対応',lv:'中級',t:'代謝性アシドーシスの挿管後',pre:'normal',sum:'挿管前は過呼吸で代償していた患者。挿管後の換気設定を考える。',
+ stem:'25歳男性、身長170cm。糖尿病性ケトアシドーシスで意識障害が進み、挿管した。挿管前は呼吸数40回で、PaCO₂ 20 mmHg まで下げて代償していた（HCO₃⁻ 10）。',
+ pt:{sex:'M',age:25,h:170,w:65,C:50,R:8,sh:.05,rec:.2,co2:1.2,hco3:10,vdx:0,spont:0,pmus:6,bp:110,hr:125},
+ v:{mode:'VCV',fio2:.5,peep:5,vt:450,pinsp:15,rr:12,ti:1,ps:10,phigh:40},lim:300,
+ ev:[{t:3,msg:'指導医「挿管後の換気設定に注意してください。血ガスを確認して」'}],
+ obj:[{l:'血ガスで確認',h:0,f:()=>did('abg')},{l:'分時換気量 12 L/分以上',h:10,f:()=>S.m.mv>=12},
+  {l:'PaCO₂ 30以下',h:10,f:()=>S.g.paco2<=30},{l:'pH 7.15以上',h:10,f:()=>S.g.ph>=7.15},{l:'VTは8 mL/kg以下を守る',h:10,f:()=>vtk()<=8.3&&S.g.ph>=7.1}],
+ tips:['HCO₃⁻が10しかない。CO₂を40にしたらpHはどうなる？','代謝性アシドーシスでは、呼吸で代償していたぶんを呼吸器が肩代わりしないといけない。','換気回数を26〜30回に上げよう。VTは8 mL/kgくらいまで。','回数を増やしたら吸気時間を短めにして、吐く時間を確保。'],
+ deb:['重い代謝性アシドーシスの患者では、挿管前の過呼吸による代償を、挿管後も続ける必要がある。','「いつもの設定（回数12）」にすると、PaCO₂が上がって一気にpHが下がり、心停止の危険がある。','挿管前の呼吸数・PaCO₂を参考に、分時換気量を大きめに設定し、すぐに血ガスで確認する。']},
+{id:'tbi',cat:'救急対応',lv:'中級',t:'頭部外傷のCO₂管理',pre:'normal',sum:'頭蓋内圧の上昇が懸念される患者。PaCO₂を正常範囲に調整する。',
+ stem:'40歳男性、身長175cm。重症頭部外傷で挿管。頭蓋内圧の上昇が心配される。今の設定では換気が少なめのよう。',
+ pt:{sex:'M',age:40,h:175,w:75,C:50,R:8,sh:.08,rec:.2,co2:1,hco3:24,vdx:0,spont:0,pmus:6,bp:135,hr:70},
+ v:{mode:'VCV',fio2:.5,peep:5,vt:480,pinsp:15,rr:10,ti:1,ps:10,phigh:40},lim:300,
+ tick(dt){if(S.g.paco2<30){S.hyp=(S.hyp||0)+dt;if(S.hyp>20&&!S.hypPen){S.hypPen=1;pen('PaCO₂ 30未満の過換気が続いた（脳血流が減って脳虚血の危険）')}}},
+ ev:[{t:3,msg:'脳外科医「PaCO₂は正常範囲でお願いします。下げすぎないように」'}],
+ obj:[{l:'血ガスで確認',h:0,f:()=>did('abg')},{l:'PaCO₂ 35〜40',h:15,f:()=>S.g.paco2>=35&&S.g.paco2<=40.5},
+  {l:'SpO₂ 94%以上',h:10,f:()=>S.g.spo2d>=94},{l:'VT 6〜8 mL/kg',h:6,f:()=>vtk()>=5.8&&vtk()<=8.2}],
+ tips:['CO₂が上がると脳の血管が広がり、頭蓋内圧が上がる。','逆に下げすぎると脳の血管が縮んで、脳への血流が減ってしまう。','計算式：新しい回数 ≈ 今の回数 × 今のPaCO₂ ÷ 目標のPaCO₂'],
+ deb:['頭部外傷では、高CO₂（頭蓋内圧↑）も低CO₂（脳虚血）も避け、PaCO₂ 35〜40くらいの正常範囲を保つ。','予防的な過換気はしない。脳ヘルニア徴候があるときの一時的な手段にとどめる。','低酸素も二次性脳損傷の原因になるので、SpO₂も十分に保つ。']},
+{id:'rosc',cat:'救急対応',lv:'初級',t:'心拍再開後の呼吸器設定',pre:'normal',sum:'ROSC後、FiO₂ 100%のまま。酸素とCO₂の目標に合わせて調整する。',
+ stem:'62歳男性、身長168cm。院外心停止でCPRを行い、心拍が再開（ROSC）した。蘇生中から FiO₂ 100%のまま呼吸器につながっている。',
+ pt:{sex:'M',age:62,h:168,w:70,C:45,R:10,sh:.2,rec:.3,co2:1,hco3:20,vdx:10,spont:0,pmus:5,bp:100,hr:105},
+ v:{mode:'VCV',fio2:1,peep:5,vt:450,pinsp:15,rr:20,ti:1,ps:10,phigh:40},lim:300,
+ ev:[{t:3,msg:'指導医「ROSC後の呼吸器設定を調整してください」'}],
+ obj:[{l:'血ガスで確認',h:0,f:()=>did('abg')},{l:'FiO₂を下げてSpO₂ 92〜98%',h:12,f:()=>S.v.fio2<=.6&&S.g.spo2d>=92&&S.g.spo2d<=98.5},
+  {l:'PaCO₂ 35〜45',h:12,f:()=>S.g.paco2>=35&&S.g.paco2<=45},{l:'VT 6〜8 mL/kg',h:6,f:()=>vtk()>=5.8&&vtk()<=8.2}],
+ tips:['SpO₂ 100%＝PaO₂がとても高い可能性がある。','心拍再開後は、低酸素も高酸素も避ける。SpO₂ 92〜98%が目安。','蘇生中の勢いで回数が多いまま。CO₂を下げすぎていない？'],
+ deb:['心拍再開後は、SpO₂ 92〜98%を目標にFiO₂を下げる。高酸素は再灌流障害を悪くする可能性がある。','PaCO₂は正常範囲（35〜45）に。過換気は脳血流を減らす。','血圧も低めになりやすいので、陽圧換気の影響にも注意する。']},
+{id:'edema',cat:'救急対応',lv:'中級',t:'心原性肺水腫',pre:'normal',sum:'泡沫状の痰が多く、FiO₂を上げても酸素化が改善しない。',
+ stem:'78歳女性、身長150cm。急性心不全（心原性肺水腫）で呼吸不全が進み、挿管した。泡沫状の痰が多い。',
+ pt:{sex:'F',age:78,h:150,w:55,C:30,R:12,sh:.55,rec:.75,co2:1.1,hco3:22,vdx:20,spont:0,pmus:5,bp:165,hr:120},
+ v:{mode:'VCV',fio2:.6,peep:5,vt:350,pinsp:15,rr:16,ti:1,ps:10,phigh:40},lim:300,
+ ev:[{t:3,msg:'看護師「FiO₂ 60%でもSpO₂が上がりません」'}],
+ obj:[{l:'PEEP 8以上',h:3,f:()=>S.v.peep>=8},{l:'SpO₂ 92%以上',h:12,f:()=>S.g.spo2d>=92},
+  {l:'FiO₂ 60%以下で保つ',h:12,f:()=>S.v.fio2<=.6&&S.g.spo2d>=92},{l:'VT 6〜8 mL/kg',h:6,f:()=>vtk()>=5.8&&vtk()<=8.2}],
+ tips:['肺胞が水でつぶれている。FiO₂を上げるだけでは届かない（シャント）。','PEEPで肺胞を開くと酸素化が改善する。','陽圧は左心室の負担（後負荷）も減らしてくれる。','理想体重：女性 45.5+0.91×(150−152.4) ≈ 43 kg。VTは小さめに。'],
+ deb:['心原性肺水腫では、PEEPが肺胞を開いて酸素化を大きく改善する。','陽圧換気は胸の中の圧を上げ、静脈還流と左室の後負荷を減らすので、心不全にはむしろ有利に働く。','ただし血圧が低い患者では、陽圧で血圧がさらに下がることがあるので注意。']},
+{id:'copd',cat:'ICU管理',lv:'中級',t:'COPD急性増悪',pre:'copd',sum:'慢性的にCO₂が高い患者。PaCO₂の目標とauto-PEEPに注意する。',
+ stem:'75歳男性、身長162cm。COPD急性増悪で挿管。ふだんの血ガスは PaCO₂ 55・HCO₃⁻ 32 くらい（慢性的にCO₂が高い）。今は回数20回で換気中。',
+ pt:{sex:'M',age:75,h:162,w:52,C:60,R:25,sh:.18,rec:.15,co2:1.4,hco3:32,vdx:60,spont:0,pmus:5,bp:125,hr:105},
+ v:{mode:'VCV',fio2:.4,peep:5,vt:500,pinsp:15,rr:20,ti:1.1,ps:10,phigh:40},lim:360,
+ ev:[{t:3,msg:'指導医「血ガスと流量波形を見て、設定を見直してください」'}],
+ obj:[{l:'呼気ポーズで内因性PEEP測定',h:0,f:()=>did('ehold')},{l:'内因性PEEP 3未満',h:10,f:()=>conn()&&S.eep-S.v.peep<3},
+  {l:'pH 7.35〜7.45（CO₂は高めでOK）',h:15,f:()=>S.g.ph>=7.35&&S.g.ph<=7.45},{l:'血ガスで確認',h:0,f:()=>did('abg',20)}],
+ tips:['auto-PEEPを確認する。（操作：画面右の「測定」→ ダイヤルで「呼気ポーズ」を選ぶ → 真ん中を押し込む。結果は記録と計測値2ページ目の「総PEEP」に出る）','HCO₃⁻ 32は、長い時間をかけて腎臓が代償した結果。','この人のPaCO₂を40まで下げると、pHはアルカリに大きく傾く。','目標は「pHが正常になるPaCO₂」。この人なら50〜55くらい。','回数を下げて吐く時間を長くすれば、auto-PEEPも減らせる。'],
+ deb:['慢性的にCO₂が高い患者では、PaCO₂を正常値（40）ではなく、pHが正常になる値（ふだんの値）を目標にする。','急にCO₂を下げると、代償していたHCO₃⁻が残って強いアルカレミアになる（けいれん・不整脈の原因）。','COPDもauto-PEEPを起こしやすい。回数を減らして呼気時間を確保する。']},
+{id:'fight',hide:1,cat:'ICU管理',lv:'中級',t:'ファイティング',pre:'normal',sum:'術後に覚醒し、頻呼吸でアラームが続いている。',
+ stem:'58歳男性、身長172cm。開腹術後でICUに入室。鎮静が切れてきて、痛みで体を動かしている。呼吸がとても速い。',
+ pt:{sex:'M',age:58,h:172,w:70,C:45,R:9,sh:.1,rec:.3,co2:1.3,hco3:24,vdx:0,spont:30,pmus:12,agit:1.2,bp:125,hr:95},
+ v:{mode:'VCV',fio2:.4,peep:5,vt:500,pinsp:15,rr:14,ti:1.2,ps:10,phigh:35},lim:300,
+ ev:[{t:3,msg:'看護師「呼吸がかなり速く、アラームが続いています。痛がっているようです」'}],
+ obj:[{l:'聴診・診察（気胸や痰を除外）',h:0,f:()=>did('listen')},{l:'鎮痛・鎮静を追加',h:0,f:()=>did('sed')},
+  {l:'呼吸回数 25回未満',h:12,f:()=>S.m.rr<25},{l:'アラームなし',h:12,f:()=>!S.al.some(x=>x[0]!=='info')}],
+ tips:['まずは患者さんを診察。痰・気胸・チューブのずれなど、命にかかわる原因がないか確認。','術後の痛みは大きな原因。鎮痛が先、鎮静はそのあと。','呼吸が速すぎて、吐き切る前に次の呼吸が来ている（ダブルトリガー・auto-PEEP）。'],
+ deb:['呼吸器との非同調（ファイティング）では、まず患者側の原因（痛み・不安・低酸素・気胸・痰・チューブ位置）を探す。','術後なら「鎮痛ファースト」。痛みをとってから必要な分だけ鎮静する。','設定の工夫（PSVへの変更、吸気流量や吸気時間の調整）で合うようになることもある。']},
+{id:'leak',cat:'トラブル対応',lv:'初級',t:'低換気量アラーム',pre:'normal',sum:'VTiに比べてVTeが少ない。原因を調べる。',
+ stem:'70歳女性、身長155cm。肺炎でICU管理中。VCVで安定していた。',
+ pt:{sex:'F',age:70,h:155,w:50,C:40,R:10,sh:.15,rec:.3,co2:1,hco3:24,vdx:10,spont:0,pmus:5,bp:125,hr:85},
+ v:{mode:'VCV',fio2:.4,peep:5,vt:350,pinsp:15,rr:16,ti:1,ps:10,phigh:40},lim:240,
+ ev:[{t:12,f(){S.ev.leak=.45}},{t:16,msg:'看護師「換気量のアラームが鳴っています。口元からシューシュー音がします」'}],
+ obj:[{l:'VTiとVTeの差に気づく（換気量の波形）',h:0,f:()=>did('tube',12)||did('circuit',12)},{l:'原因を直す',h:0,f:()=>rt()>12&&!S.ev.leak},
+  {l:'VTe 300 mL以上に回復',h:8,f:()=>rt()>12&&!S.ev.leak&&S.m.vte>=300}],
+ tips:['計測値のVTi（入った量）とVTe（出てきた量）を比べてみよう。','換気量の波形が0まで戻っていない＝リーク。','口元から音がする場合は、カフ圧を確認する。'],
+ deb:['VTi ＞ VTe はリークのサイン。換気量の波形が0まで戻らない。','よくある原因はカフ圧の低下。カフ圧は20〜30 cmH₂Oを目安に定期的に確認する。','回路のゆるみ・破損、チューブが浅くなっていないかも確認する。']},
+{id:'disc',hide:1,cat:'トラブル対応',lv:'初級',t:'体位変換後のアラーム',pre:'normal',sum:'体位変換の直後に気道内圧低下アラームが鳴った。',
+ stem:'65歳男性、身長165cm。ICUで人工呼吸中。看護師と一緒に体位変換をした直後。',
+ v:{mode:'VCV',fio2:.4,peep:5,vt:420,pinsp:15,rr:14,ti:1,ps:10,phigh:40},lim:240,
+ ev:[{t:12,f(){S.ev.disc=1}}],
+ obj:[{l:'回路を点検して再接続',h:0,f:()=>did('circuit',12)},{l:'30秒以内に換気を再開',h:0,f:()=>(S.flags.circuit||[]).some(t=>t>=12&&t<=42)},
+  {l:'SpO₂ 94%以上に回復',h:8,f:()=>rt()>12&&!S.ev.disc&&S.g.spo2d>=94}],
+ tips:['気道内圧が0近く、呼気がまったく返ってこない。','体位変換のときに一番起こりやすいトラブルは？','回路を目でたどって確認しよう。'],
+ deb:['気道内圧低下＋呼気が返ってこない＝回路外れを最初に疑う。','体位変換・移動の前後は、回路の接続とチューブの固定を必ず確認する。','すぐに見つからなければ、迷わずバッグ換気に切り替える。']},
+{id:'sbtfail',hide:1,cat:'ウィーニング',lv:'中級',t:'SBT（抜管困難な例）',pre:'wean',sum:'長期人工呼吸の患者でSBTを行い、抜管の可否を判断する。',
+ stem:'72歳女性、身長152cm。肺炎で10日間人工呼吸中。かなり良くなってきたので、今日もSBTをやってみる。現在 VCV、PEEP 6、FiO₂ 40%。',
+ pt:{sex:'F',age:72,h:152,w:45,C:32,R:11,sh:.1,rec:.3,co2:1.3,hco3:26,vdx:15,spont:22,pmus:3,bp:130,hr:90},
+ v:{mode:'VCV',fio2:.4,peep:6,vt:300,pinsp:15,rr:14,ti:1,ps:10,phigh:40},lim:420,
+ ev:[{t:2,msg:'看護師「SBTの準備ができました」'}],
+ obj:[{l:'SBTの条件にする（PSV・PS 5〜8・PEEP 5）',h:10,f:()=>S.v.mode==='PSV'&&S.v.ps>=5&&S.v.ps<=8&&S.v.peep<=5},
+  {l:'RSBIを計算',h:0,f:()=>S.rsbi!=null&&S.v.mode==='PSV'},{l:'正しく判断する',h:0,f:()=>S.judge2===true},
+  {l:'判断後にサポートを戻す',h:5,f:()=>S.judge2===true&&(S.v.mode!=='PSV'||S.v.ps>=10)}],
+ tips:['SBTの条件にしたら、すぐ判断せずに呼吸数とVTの変化をしばらく観察しよう。','呼吸数が増えて、1回換気量が小さくなっていない？','RSBI＝呼吸数÷VT(L)。105以上は失敗のサイン。','失敗したら無理をせず、サポートを戻して休ませる。'],
+ deb:['SBT中に「速くて浅い呼吸」になったら失敗のサイン（RSBI ≥ 105、呼吸数 ≥ 35など）。','失敗したらサポートを元に戻して休ませ、原因（筋力低下・水分過多・心不全・痰など）を探す。','長期の人工呼吸では横隔膜が弱っている（人工呼吸器誘発性横隔膜機能不全）ことも多い。']}
+,{id:'adv_chain',hide:1,cat:'上級',lv:'上級',t:'夜間の連続トラブル',pre:'pneu',sum:'ひとつ解決すると、次のトラブルが起こる。DOPEを順に使って対応する。',
+ stem:'68歳男性、身長165cm。肺炎でICU管理中の夜間。VCVで安定していたが、このあと複数のトラブルが続けて起こる。',
+ v:{mode:'VCV',fio2:.4,peep:8,vt:420,pinsp:15,rr:16,ti:1,ps:10,phigh:40},lim:540,
+ ev:[{t:15,f(){S.ev.plug=1}},{t:19,msg:'看護師「気道内圧のアラームが鳴っています」'},
+  {c:()=>S.fixT.plug!=null&&rt()>S.fixT.plug+25,f(){S.ev.ms=1},msg:'看護師「吸引のあと体動がありました。またSpO₂が下がってきています」'},
+  {c:()=>S.fixT.ms!=null&&rt()>S.fixT.ms+30,f(){S.ev.ptxOn=1}},
+  {c:()=>S.fixT.on_ptx!=null&&rt()>S.fixT.on_ptx+20,msg:'看護師「血圧が下がってきています」'}],
+ obj:[{l:'痰づまりを解除',h:0,f:()=>S.fixT.plug!=null},{l:'チューブ位置を修正',h:0,f:()=>S.fixT.ms!=null},{l:'気胸を脱気',h:0,f:()=>S.fixT.ptx!=null},
+  {l:'すべて解除後、SpO₂ 92%以上・収縮期血圧 90以上',h:15,f:()=>S.fixT.ptx!=null&&S.g.spo2d>=92&&S.h.sys>=90},
+  {l:'不要な処置をしない',h:0,f:()=>S.fixT.ptx!=null&&S.pen.length===0}],
+ tips:['トラブルごとに、Ppeak・Pplat・呼吸音・血圧の組み合わせを見る。','Ppeakだけ上昇 → 閉塞。PpeakとPplatが上昇し左右差あり → 位置ずれか気胸。','片肺挿管と気胸は、呼吸音が消える側と血圧で区別する。','迷ったらバッグ換気に切り替えて、患者側か器械側かを分ける。'],
+ deb:['トラブルが続くときも、毎回DOPEの順に原因を確認する。','吸引や体位変換のあとはチューブ位置がずれやすい。固定位置を毎回確認する。','高い陽圧（PEEP 8＋閉塞時の高圧）は気胸の誘因になる。']},
+{id:'adv_ards_ptx',hide:1,cat:'上級',lv:'上級',t:'ARDS管理中の気胸',pre:'ards',sum:'高いプラトー圧のまま管理されていたARDS患者に、圧損傷が起こる。',
+ stem:'45歳女性、身長160cm。重症ARDS。前任者の設定でVT 520 mL・PEEP 14と、プラトー圧が高いまま管理されている。',
+ v:{mode:'VCV',fio2:.7,peep:14,vt:520,pinsp:20,rr:18,ti:.9,ps:10,phigh:45},lim:480,
+ ev:[{t:3,msg:'指導医「プラトー圧を確認して、設定を見直してください」'},{t:50,f(){S.ev.ptxOn=1}},{t:70,msg:'看護師「SpO₂と血圧が下がってきています」'}],
+ obj:[{l:'吸気ポーズでPplat測定',h:0,f:()=>did('ihold')},{l:'VT 4〜6.5 mL/kg',h:6,f:()=>vtk()>=4&&vtk()<=6.5},
+  {l:'気胸を発症90秒以内に脱気',h:0,f:()=>(S.flags.decomp||[]).some(x=>x>=50&&x<=140)},
+  {l:'脱気後 Pplat 30以下・ΔP 15以下',h:10,f:()=>did('decomp',50)&&S.endPl<=30&&S.endPl-S.eep<=15},
+  {l:'脱気後 SpO₂ 88%以上',h:15,f:()=>did('decomp',50)&&S.g.spo2d>=88}],
+ tips:['まずプラトー圧を測る。（操作：画面右の「測定」→ ダイヤルで「吸気ポーズ」を選ぶ → 真ん中を押し込む。次の呼吸で測定され、記録と計測値の「プラトー圧」に出る）','まずPplatを測る。30を超えていれば、VTを6 mL/kgまで下げる。','ARDS管理中の急なPpeak・Pplat上昇と血圧低下は、圧損傷による気胸を疑う。','脱気後も、肺保護換気の条件を満たすように設定を見直す。'],
+ deb:['高いプラトー圧は圧損傷（気胸）の原因になる。Pplat ≤ 30、ΔP ≤ 15を守る。','陽圧換気中のARDS患者の気胸は、急速に緊張性気胸になる。画像を待たずに脱気する。','脱気後も、低いVTと適切なPEEPで管理を続ける。']},
+{id:'adv_prone',hide:1,cat:'上級',lv:'上級',t:'重症ARDS：腹臥位の判断',pre:'ards',sum:'肺保護換気をしても酸素化が保てない。次の対応を判断する。',
+ stem:'52歳男性、身長170cm。重症ARDS。VT 6 mL/kg・PEEP 12・FiO₂ 100%でもSpO₂が上がらない。',
+ pt:{sex:'M',age:52,h:170,w:80,C:20,R:12,sh:.72,rec:.3,co2:1.3,hco3:22,vdx:50,spont:0,pmus:5,bp:110,hr:115},
+ v:{mode:'VCV',fio2:1,peep:12,vt:390,pinsp:20,rr:26,ti:.8,ps:10,phigh:40},lim:480,
+ ev:[{t:3,msg:'指導医「血ガスでP/F比を確認して、次の対応を考えてください」'}],
+ obj:[{l:'血ガスでP/F比を確認',h:0,f:()=>did('abg')},{l:'Pplat 30以下を保つ',h:10,f:()=>S.endPl<=30},
+  {l:'腹臥位にする',h:0,f:()=>S.prone===1},{l:'腹臥位後、FiO₂ 60%以下でSpO₂ 88%以上',h:15,f:()=>S.prone&&S.v.fio2<=.6&&S.g.spo2d>=88}],
+ tips:['P/F比 ＝ PaO₂ ÷ FiO₂。150未満なら腹臥位を考える。','PEEPを上げすぎると、プラトー圧が30を超える。','腹臥位で背側の肺に空気が入り、シャントが減る。改善したらFiO₂を下げる。'],
+ deb:['重症ARDS（P/F比150未満）では、腹臥位で1日16時間以上管理すると死亡率が下がることが示されている。','腹臥位では背側のつぶれた肺に空気が入りやすくなり、換気と血流のバランスが改善する。','体位変換は多人数で行い、チューブやラインの事故抜去に注意する。']},
+{id:'adv_tbi_ards',hide:1,cat:'上級',lv:'上級',t:'頭部外傷＋肺挫傷',pre:'normal',sum:'肺保護換気をしたいが、頭蓋内圧のためにCO₂は上げられない。両立させる。',
+ stem:'35歳男性、身長175cm。交通外傷で重症頭部外傷と両側肺挫傷。VT 600 mL（約8.5 mL/kg）で換気中。死腔が大きく、VTを下げるとCO₂が上がりやすい。',
+ pt:{sex:'M',age:35,h:175,w:75,C:30,R:10,sh:.35,rec:.5,co2:1.1,hco3:24,vdx:80,spont:0,pmus:5,bp:140,hr:75},
+ v:{mode:'VCV',fio2:.6,peep:5,vt:600,pinsp:20,rr:14,ti:1,ps:10,phigh:40},lim:480,
+ tick(dt){const p=S.g.paco2;if(p>50||p<30){S.badC=(S.badC||0)+dt;if(S.badC>40&&!S.badPen){S.badPen=1;pen('PaCO₂が目標から大きく外れた時間が長かった（頭蓋内圧への影響）')}}},
+ ev:[{t:3,msg:'脳外科医「PaCO₂は35〜45で。SpO₂も94%以上を保ってください」'}],
+ obj:[{l:'VT 5.5〜6.5 mL/kg',h:6,f:()=>vtk()>=5.5&&vtk()<=6.5},{l:'Pplat 30以下',h:8,f:()=>S.endPl<=30},
+  {l:'VTを守ったままPaCO₂ 35〜45',h:20,f:()=>vtk()<=6.6&&S.g.paco2>=35&&S.g.paco2<=45},{l:'SpO₂ 94%以上',h:15,f:()=>S.g.spo2d>=94},{l:'血ガスで確認',h:0,f:()=>did('abg',30)}],
+ tips:['VTを6 mL/kgに下げたぶんの分時換気量を、回数で補う。','死腔が大きいので、回数はかなり多く必要になる（25回以上）。','回数を上げたら吸気時間を短くし、auto-PEEPが出ていないか流量波形で確認する。','酸素化はPEEPとFiO₂で調整する。'],
+ deb:['頭部外傷では高CO₂を許容できないため、肺保護換気のpermissive hypercapniaが使えない。','VTを下げたぶんは回数で補い、PaCO₂を正常範囲に保つ。死腔が大きい肺では必要な回数が増える。','回数を増やすときはauto-PEEPと平均気道内圧の上昇にも注意する。']},
+{id:'adv_shock',hide:1,cat:'上級',lv:'上級',t:'敗血症性ショックの挿管後',pre:'normal',sum:'重いアシドーシスとショック。換気設定と循環管理の両方が必要。',
+ stem:'60歳男性、身長168cm。敗血症性ショック（乳酸アシドーシス、HCO₃⁻ 12）で意識が低下し挿管した。挿管前は呼吸数36回で代償していた。',
+ pt:{sex:'M',age:60,h:168,w:60,C:45,R:9,sh:.15,rec:.3,co2:1.3,hco3:12,vdx:20,spont:0,pmus:5,bp:88,hr:130},
+ v:{mode:'VCV',fio2:.6,peep:5,vt:450,pinsp:15,rr:12,ti:1,ps:10,phigh:40},lim:420,
+ ev:[{t:3,msg:'看護師「挿管後、血圧が60台まで下がっています」'}],
+ obj:[{l:'血ガスで確認',h:0,f:()=>did('abg')},{l:'分時換気量 12 L/分以上',h:10,f:()=>S.m.mv>=12},{l:'pH 7.20以上',h:10,f:()=>S.g.ph>=7.2},
+  {l:'VT 8 mL/kg以下',h:10,f:()=>vtk()<=8.3&&S.m.mv>=10},{l:'輸液・昇圧薬で血圧を支える',h:0,f:()=>did('fluid')},{l:'収縮期血圧 90以上',h:15,f:()=>S.h.sys>=90}],
+ tips:['挿管後の低血圧には、陽圧換気・鎮静薬・アシドーシスの悪化が重なっている。','まず換気を増やして、挿管前の代償を再現する（回数25〜30）。','アシドーシスを補正しても血圧が足りなければ、輸液と昇圧薬。','回数を増やしすぎるとauto-PEEPで血圧がさらに下がるので、流量波形も確認する。'],
+ deb:['ショック＋代謝性アシドーシスの挿管は危険度が高い。挿管前から輸液・昇圧薬を準備する。','挿管後は代償していた分時換気量を呼吸器で再現し、すぐに血ガスで確認する。','陽圧換気は静脈還流を減らすので、循環血液量が少ないと血圧が下がりやすい。']}
+,{id:'hypervent',cat:'救急対応',lv:'初級',t:'換気しすぎ',pre:'normal',sum:'「とりあえず多めに」の設定のまま。血ガスを見て換気を合わせる。',
+ stem:'55歳男性、身長170cm。薬物中毒で意識障害が強く、気道確保のため挿管した。肺に問題はない。前の当直が「とりあえず多めに」と、VT 700 mL・回数24回に設定している。',
+ v:{mode:'VCV',fio2:.4,peep:5,vt:700,pinsp:15,rr:24,ti:1,ps:10,phigh:40},lim:360,
+ ev:[{t:3,msg:'指導医「この設定で大丈夫？ 血ガスを見てみて」'}],
+ obj:[{l:'血ガスで確認',h:0,f:()=>did('abg')},{l:'VT 6〜8 mL/kg',h:6,f:()=>vtk()>=5.8&&vtk()<=8.2},
+  {l:'PaCO₂ 35〜45',h:15,f:()=>S.g.paco2>=35&&S.g.paco2<=45},{l:'pH 7.35〜7.45',h:15,f:()=>S.g.ph>=7.35&&S.g.ph<=7.45}],
+ tips:['肺に問題のない人に大きなVTと多い回数で換気すると、CO₂が下がりすぎる。','理想体重：50+0.91×(170−152.4) ≈ 66 kg → VT 400〜530 mL。','VTを下げたら、回数も12〜16回に下げる。計算式：新しい回数 ≈ 今の回数 × 今のPaCO₂ ÷ 目標のPaCO₂。'],
+ deb:['過換気は呼吸性アルカローシスを起こし、脳血管の収縮、低K血症、不整脈の原因になる。','肺に問題がなくても、VTは理想体重で6〜8 mL/kgにする。','分時換気量の初期値は「予測体重 ÷ 10」L/分が目安。']},
+{id:'apnea_psv',cat:'ICU管理',lv:'初級',t:'鎮静を深めたら無呼吸',pre:'wean',sum:'PSVで管理中、鎮静を深めたあとに無呼吸アラームが鳴り始めた。',
+ stem:'65歳男性、身長170cm。肺炎で人工呼吸中。自発呼吸があるのでPSVで管理していた。体動が強くなったため、看護師が鎮静薬を増量した。',
+ v:{mode:'PSV',fio2:.4,peep:5,vt:450,pinsp:15,rr:14,ti:1,ps:8,phigh:40},lim:300,
+ ev:[{t:12,f(){S.pt.spont=0},msg:'看護師「プロポフォールを増量しました」'},{t:40,msg:'看護師「無呼吸のアラームが鳴っています」'}],
+ obj:[{l:'A/Cモードに変える',h:0,f:()=>S.v.mode!=='PSV'&&rt()>12},{l:'換気回数 12以上',h:5,f:()=>S.v.mode!=='PSV'&&S.v.rr>=12},
+  {l:'VT 6〜8 mL/kg',h:8,f:()=>S.v.mode!=='PSV'&&vtk()>=5.8&&vtk()<=8.2},{l:'アラームなしで安定',h:15,f:()=>S.v.mode!=='PSV'&&!S.al.some(a=>a[0]!=='info')}],
+ tips:['PSVは患者さんが吸わないと何も起きない。鎮静を深めると自発呼吸が止まることがある。','バックアップ換気は一時的な安全装置。自発呼吸が戻らないなら、A/Cに切り替える。','（操作：画面右下の「CPAP/PS」→ ダイヤルで「VC-A/C」→ 真ん中を押し込む。そのあとVTと回数を設定）'],
+ deb:['PSV中に鎮静を深めると、自発呼吸が減って無呼吸になることがある。','自発呼吸が不十分なときは、回数が保証されるA/Cに戻す。','鎮静を深める前に、モードが今の呼吸状態に合っているか確認する。']},
+{id:'spasm',cat:'ICU管理',lv:'中級',hide:1,t:'急な高圧アラームとwheeze',pre:'normal',sum:'ICUで安定していた患者に、高圧アラームと呼気の延長が出てきた。',
+ stem:'48歳女性、身長160cm。喘息の既往がある。腹部手術後でICUにて人工呼吸中。気管吸引の直後から様子が変わってきた。',
+ pt:{sex:'F',age:48,h:160,w:60,C:45,R:10,sh:.08,rec:.2,co2:1.1,hco3:24,vdx:0,spont:0,pmus:6,bp:125,hr:85},
+ v:{mode:'VCV',fio2:.4,peep:5,vt:350,pinsp:15,rr:16,ti:.8,ps:10,phigh:35},lim:360,
+ ev:[{t:15,f(){S.ev.spasm=1.8}},{t:20,msg:'看護師「気道内圧のアラームが鳴っています。ゼーゼーいっています」'}],
+ obj:[{l:'吸気ポーズでPpeakとPplatを比較',h:0,f:()=>did('ihold',15)},{l:'聴診',h:0,f:()=>did('listen',15)},
+  {l:'気管支拡張薬',h:0,f:()=>did('bd',15)},{l:'内因性PEEP 3未満',h:10,f:()=>rt()>20&&conn()&&S.eep-S.v.peep<3},
+  {l:'高圧アラームなし',h:10,f:()=>rt()>20&&S.t-S.hit>10}],
+ tips:['PpeakとPplatの差を見る（操作：画面右の「測定」→「吸気ポーズ」→ 真ん中を押し込む）。','差が大きければ通り道の問題。痰か、チューブか、気管支攣縮か。聴診で区別する。','気管支攣縮ならβ₂刺激薬を回路から吸入。','吐く時間が足りないとauto-PEEPになる。回数を少し下げて呼気時間を確保する。'],
+ deb:['Ppeakだけ上昇 → 気道抵抗の問題。wheezeがあれば気管支攣縮を考える。','吸引などの刺激が気管支攣縮のきっかけになることがある。','気管支攣縮ではauto-PEEPも起こりやすい。呼気時間を確保し、気管支拡張薬を使う。']},
+{id:'pcvdrop',cat:'ICU管理',lv:'中級',t:'PCVで換気量が減ってきた',pre:'normal',sum:'PCVで管理中の術後患者。設定は変えていないのに、1回換気量が減ってきた。',
+ stem:'70歳男性、身長168cm。腸閉塞の開腹術後でICUにてPCV管理中。お腹がだんだん張ってきている。',
+ pt:{sex:'M',age:70,h:168,w:65,C:48,R:9,sh:.1,rec:.3,co2:1.1,hco3:24,vdx:10,spont:0,pmus:5,bp:120,hr:95},
+ v:{mode:'PCV',fio2:.4,peep:5,vt:450,pinsp:10,rr:16,ti:1,ps:10,phigh:40},lim:360,
+ ev:[{t:15,f(){S.pt.C*=.55;S.pt.sh+=.12},msg:'看護師「換気量のアラームが鳴っています。お腹がパンパンです」'}],
+ obj:[{l:'VTe 6 mL/kg以上に戻す',h:10,f:()=>rt()>15&&vtk()>=6},{l:'吸気圧＋PEEP 30以下を保つ',h:10,f:()=>rt()>15&&S.v.pinsp+S.v.peep<=30&&vtk()>=5.5},
+  {l:'SpO₂ 92%以上',h:10,f:()=>rt()>15&&S.g.spo2d>=92},{l:'血ガスで確認',h:0,f:()=>did('abg',15)}],
+ tips:['PCVは圧が一定。肺や胸が硬くなると、入る量（VT）が減る。','お腹の張りで横隔膜が押し上げられ、胸が硬くなっている（胸壁のコンプライアンス低下）。','吸気圧を少しずつ上げてVTを戻す。ただしプラトー圧（吸気圧＋PEEP）は30以下に。','酸素化が落ちたらPEEPやFiO₂も見直す。お腹の張り自体の治療（減圧）も必要。'],
+ deb:['PCVでVTが減ったら、肺・胸が硬くなったか、通り道が狭くなったかを考える。','腹部膨満や腹部コンパートメント症候群では、胸壁が硬くなり換気量が落ちる。','吸気圧を上げるときはプラトー圧30以下を守る。原因（腹部の減圧など）の治療も並行する。']},
+{id:'adv_asthma_shock',cat:'上級',lv:'上級',hide:1,t:'喘息：過膨張によるショック',pre:'asthma',sum:'挿管直後から血圧が下がり続ける喘息患者。猶予はあまりない。',
+ stem:'24歳女性、身長158cm。喘息重積で挿管した。挿管後、バッグで速く換気していた流れのまま、呼吸器も回数20回で設定された。血圧がどんどん下がっている。',
+ pt:{sex:'F',age:24,h:158,w:50,C:50,R:45,sh:.15,rec:.2,co2:1.3,hco3:24,vdx:10,spont:0,pmus:8,bp:110,hr:125},
+ v:{mode:'VCV',fio2:.6,peep:5,vt:500,pinsp:20,rr:20,ti:1,ps:10,phigh:45},lim:360,
+ ev:[{t:2,msg:'看護師「血圧60台です！」'}],
+ obj:[{l:'回路を外して呼出させる（開始60秒以内）',h:0,f:()=>(S.flags.drain||[]).some(x=>x<=60)},{l:'換気回数 12以下',h:5,f:()=>S.v.rr<=12},
+  {l:'VT 8 mL/kg以下',h:5,f:()=>vtk()<=8.3},{l:'気管支拡張薬',h:0,f:()=>did('bd')},
+  {l:'内因性PEEP 4未満',h:10,f:()=>conn()&&S.eep-S.v.peep<4},{l:'収縮期血圧 90以上',h:10,f:()=>S.h.sys>=90}],
+ tips:['挿管直後の喘息患者の低血圧は、まずauto-PEEP（過膨張）を疑う。','いちばん早く効くのは、回路を外してたまった空気を吐かせること（処置の「回路を外して呼出」）。','再接続する前に、回数を10〜12回に下げ、吸気時間を短くしておく。','女性 身長158cm → 理想体重 ≈ 50 kg。VTは400 mL以下に。'],
+ deb:['喘息の挿管直後は、バッグでの速い換気や回数の多い設定で過膨張になりやすい。','過膨張で血圧が下がったら、回路を外して呼出させる。改善すればauto-PEEPが原因。','再開後は、回数を減らし、吸気時間を短くし、VTを控えめにして呼気時間を確保する。']}
+
+];
+
+/* ---------- start ---------- */
+const VN=300,VB={p:new Float32Array(VN),f:new Float32Array(VN),v:new Float32Array(VN),i:0};
+const MN=500,MB={e:new Float32Array(MN),p:new Float32Array(MN),c:new Float32Array(MN),i:0};
+const U={kind:null,sel:null,pv:null,idx:0,lanes:3,trend:0,frz:0,lock:0,night:0,pg:0,lockMsg:0};
+function start(pt,v,sc){
+ S=mk(pt,v);if(sc){S.os=sc.obj.map(()=>({d:0,s:0}));if(sc.init)sc.init()}
+ S.warm=1;for(let i=0;i<3000;i++){step(.01);if(i%10===9)slow(.1,true)}S.warm=0;
+ S.t0=S.t;S.hit=-99;S.flags={};S.g.spo2d=S.g.spo2;S.nibp={s:Math.round(S.h.sys),d:Math.round(S.h.dia),t:0};S.nibp.m=Math.round((S.nibp.s+2*S.nibp.d)/3);S.nibpAt=60;
+ VB.p.fill(0);VB.f.fill(0);VB.v.fill(0);VB.i=0;MB.e.fill(0);MB.p.fill(0);MB.c.fill(0);MB.i=0;
+ Object.assign(U,{kind:null,sel:null,pv:null,trend:0,frz:0,pg:0});
+ clearLog();renderDev();renderActs();renderAdj();
+ $('#abg').innerHTML='';$('#abg').hidden=true;
+}
+function startFree(pre,ev){
+ M={kind:'free',pre};show('sim');
+ start(PRE[pre],DV);
+ if(ev)S.ev[ev]=ev==='leak'?.45:1;
+ renderBar();ui();note(`フリー操作：${PRE[pre].name}（${PRE[pre].sex==='M'?'男性':'女性'}・身長${PRE[pre].h}cm、理想体重 ${IBW(PRE[pre]).toFixed(0)} kg）`,'info');
+}
+function startCase(id){
+ const sc=SC.find(x=>x.id===id);M={kind:'case',sc};show('sim');
+ start(sc.pt||PRE[sc.pre],sc.v,sc);
+ renderBar();ui();note(sc.stem,'info');
+}
+function caseTick(dt){
+ const sc=M.sc,t=rt();if(sc.tick)sc.tick(dt);
+ ['plug','ms','ptx','disc','extub','leak'].forEach(k=>{const on=k==='ptx'?!!(S.ev.ptxOn||S.ev.ptx>.02):!!S.ev[k];if(S.lastEv[k]&&!on)S.fixT[k]=t;if(on&&!S.lastEv[k])S.fixT['on_'+k]=t;S.lastEv[k]=on});
+ sc.ev.forEach((e,i)=>{if(!S.fired[i]&&(e.c?e.c():t>=e.t)){S.fired[i]=1;if(e.f)e.f();if(e.msg)note(e.msg,/^[^「]{1,8}「/.test(e.msg)?'call':'info')}});
+ sc.obj.forEach((o,i)=>{const st=S.os[i];if(st.d)return;if(o.f()){st.s+=dt;if(st.s>=o.h){st.d=t;note('達成：'+o.l,'g')}}else st.s=0});
+ if(S.os.every(x=>x.d)&&!S.allDone){S.allDone=1;note('すべての課題を達成しました。「終了して評価」で結果を確認できます。','g')}
+ if(t>=sc.lim&&!S.over)finish('時間切れ');
+}
+function finishLater(){setTimeout(()=>{if(S&&!S.over)finish()},1500)}
+function arrest(){if(M.kind==='bridge'){S.lowT=0;if(window.__ventPost)window.__ventPost('lowT');return}S.arr=1;note('心停止（心静止）。シナリオ終了です。','w');if(M.kind==='case')finish('心停止');else S.over=1}
+function finish(why){
+ if(!S||S.over&&!S.arr)return;S.over=1;
+ const sc=M.sc;if(!sc)return;
+ const n=S.os.filter(x=>x.d).length,tot=sc.obj.length;
+ if(S.t85>60)S.pen.push(`SpO₂ 85%未満の時間が ${Math.round(S.t85)} 秒`);
+ let p=Math.round(n/tot*100)-S.pen.length*8;if(why==='心停止')p=Math.min(p,20);p=cl(p,0,100);
+ try{const k='vdojo-'+sc.id,b=+localStorage.getItem(k)||0;if(p>b)localStorage.setItem(k,p)}catch(e){}
+ $('#mbox').innerHTML=`<p class="mut">${esc(sc.t)}　${why?esc(why)+'　':''}経過 ${mmss(rt())}</p>
+ <div class="sc num">${p}<span style="font-size:20px"> 点</span></div>
+ <h3 style="margin-top:14px">課題</h3><ul>${sc.obj.map((o,i)=>`<li class="${S.os[i].d?'ok':'ng'}">${S.os[i].d?'✓':'✗'} ${esc(o.l)}${S.os[i].d?` <span class="mut small">${mmss(S.os[i].d)}</span>`:''}</li>`).join('')}</ul>
+ ${S.pen.length?`<h3>減点</h3><ul>${S.pen.map(x=>`<li class="ng">${esc(x)}</li>`).join('')}</ul>`:''}
+ <h3>学びのポイント</h3><ul>${sc.deb.map(d=>`<li>${esc(d)}</li>`).join('')}</ul>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:16px"><button class="btn pri" id="m-re">もう一度</button><button class="btn" id="m-list">シナリオ一覧</button><button class="btn" id="m-close">記録を見る</button></div>`;
+ $('#modal').classList.add('on');
+ $('#m-re').onclick=()=>{closeM();startCase(sc.id)};$('#m-list').onclick=()=>{closeM();location.hash='cases';route()};$('#m-close').onclick=closeM;
+}
+function closeM(){$('#modal').classList.remove('on')}
+
+/* ---------- log ---------- */
+const TAG={n:'所見',w:'警告',g:'達成',set:'設定',call:'連絡',info:'案内',hint:'ヒント',meas:'測定','':'記録'};
+function clearLog(){$('#log').innerHTML=''}
+function note(s,c=''){if(!S)return;const d=document.createElement('div');d.className='lr '+c;d.innerHTML=`<span class="tm num">${mmss(rt())}</span><span class="tg">${TAG[c]||'記録'}</span><span class="tx">${esc(s)}</span>`;const L=$('#log');L.prepend(d);L.scrollTop=0;while(L.children.length>200)L.lastChild.remove()}
+
+/* ---------- canvases ---------- */
+const cv=$('#cv'),vx=cv.getContext('2d'),mcv=$('#mcv'),mx=mcv.getContext('2d');
+let VW=0,VH=0,MW=0,MH=0;
+function fit(c,x){const r=c.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width)return[0,0];c.width=r.width*d;c.height=r.height*d;x.setTransform(d,0,0,d,0,0);return[r.width,r.height]}
+const roV=new ResizeObserver(()=>{[VW,VH]=fit(cv,vx)});roV.observe(cv);
+const roM=new ResizeObserver(()=>{[MW,MH]=fit(mcv,mx)});roM.observe(mcv);
+const LT=['Pressure（cmH₂O）','Flow（L/分）','Volume（mL）'],LC=['#ffe14d','#ffe14d','#7dff9a'];
+function rng(i){const v=S.v;if(i===0)return[0,Math.max(40,Math.ceil((v.phigh+5)/10)*10)];if(i===1){const m=S.ev.disc||S.ev.extub?120:80;return[-m,m]}return[0,Math.ceil(Math.max(600,(v.mode==='VCV'?v.vt:500)*1.5)/100)*100]}
+function drawVent(){
+ if(!VW||!S)return;const c=vx;c.fillStyle='#14223b';c.fillRect(0,0,VW,VH);
+ c.font='12px "Zen Kaku Gothic New",sans-serif';
+ if(U.trend){drawTrend();return}
+ const L=U.lanes===2?[1,0]:[0,1,2],n=L.length,pl=36,pr=8,bot=18,lh=(VH-bot)/n,W=VW-pl-pr;
+ L.forEach((li,j)=>{
+  const y0=j*lh,py=y0+18,ph=lh-24,[a,b]=rng(li),buf=[VB.p,VB.f,VB.v][li];
+  c.fillStyle='#e6eefc';c.textAlign='left';c.fillText(LT[li],6,y0+13);
+  c.fillStyle='#000';c.fillRect(pl,py,W,ph);
+  const Y=v=>py+ph-cl((v-a)/(b-a),0,1)*ph;
+  for(let s=1;s<6;s++){const x=Math.round(pl+W*s/6)+.5;c.strokeStyle='#2a3a55';c.beginPath();c.moveTo(x,py);c.lineTo(x,py+ph);c.stroke()}
+  const tk=li===1?[a,0,b]:[a,(a+b)/2,b];c.textAlign='right';
+  tk.forEach(t=>{const y=Math.round(Y(t))+.5;c.fillStyle='#c9d6ee';c.fillText(String(Math.round(t)),pl-4,y+4);c.strokeStyle=t===0&&li===1?'#9aa9c4':'#2a3a55';c.beginPath();c.moveTo(pl,y);c.lineTo(pl+W,y);c.stroke()});
+  c.strokeStyle='#fff';c.beginPath();c.moveTo(pl+.5,py);c.lineTo(pl+.5,py+ph);c.stroke();
+  c.strokeStyle=LC[li];c.lineWidth=2;c.beginPath();let pen=0;
+  for(let i=0;i<VN;i++){if((i-VB.i+VN)%VN<4){pen=0;continue}const x=pl+W*i/(VN-1),y=Y(buf[i]);if(!pen){c.moveTo(x,y);pen=1}else c.lineTo(x,y)}
+  c.stroke();c.lineWidth=1;
+ });
+ c.textAlign='center';c.fillStyle='#c9d6ee';for(let s=0;s<=6;s+=2)c.fillText(String(s),pl+W*s/6,VH-4);c.textAlign='right';c.fillText('秒',VW-4,VH-4);
+}
+function drawTrend(){
+ const c=vx,T=S.tr,D=[['SpO₂（%）','spo2',50,100,'#4fe0ff'],['ピーク圧（cmH₂O）','ppk',0,50,'#ffe14d'],['VTe（mL）','vte',0,900,'#7dff9a']];
+ const pl=36,pr=8,bot=18,lh=(VH-bot)/3,W=VW-pl-pr;
+ D.forEach(([l,k,a,b,col],j)=>{const y0=j*lh,py=y0+18,ph=lh-24,Y=v=>py+ph-cl((v-a)/(b-a),0,1)*ph;
+  c.fillStyle='#e6eefc';c.textAlign='left';c.fillText(l,6,y0+13);c.fillStyle='#000';c.fillRect(pl,py,W,ph);
+  c.textAlign='right';c.fillStyle='#c9d6ee';c.fillText(String(b),pl-4,py+10);c.fillText(String(a),pl-4,py+ph);
+  c.strokeStyle=col;c.lineWidth=2;c.beginPath();T.forEach((p,i)=>{const x=pl+W*(1-(T.length-1-i)/149),y=Y(p[k]);i?c.lineTo(x,y):c.moveTo(x,y)});c.stroke();c.lineWidth=1});
+ c.textAlign='left';c.fillStyle='#c9d6ee';c.fillText('−5分',pl,VH-4);c.textAlign='right';c.fillText('現在',VW-4,VH-4);
+}
+function monSample(dt){
+ const iv=60/Math.max(20,S.h.hr);S.mb+=dt;
+ if(S.mb>=iv){S.mb-=iv;pulseBeep()}
+ const tb=S.mb,k=Math.min(1,iv/.8);
+ const e=.12*gs(tb,.1*k,.025)-.12*gs(tb,.2*k,.008)+gs(tb,.22*k,.011)-.28*gs(tb,.245*k,.01)+.3*gs(tb,.45*k,.055);
+ const pl=cl(S.h.sys/120,.05,1.2)*(gs(tb,.25*k+.08,.09)+.35*gs(tb,.5*k+.1,.08));
+ const on=conn(),vb=(S.bag&&!S.ev.extub)||S.mask;
+ const ex=on?(S.phase==='exp'||S.phase==='eh'):vb?(S.t%5)>=1.2:false;
+ S.cap+=((ex&&S.g.etco2>0?S.g.etco2:0)-S.cap)*Math.min(1,dt/(ex?.12:.05));
+ MB.e[MB.i]=e+(Math.random()-.5)*.03;MB.p[MB.i]=pl;MB.c[MB.i]=S.cap;MB.i=(MB.i+1)%MN;
+}
+function monFlat(n){for(let j=0;j<n;j++){MB.e[MB.i]=(Math.random()-.5)*.04;MB.p[MB.i]=0;MB.c[MB.i]=0;MB.i=(MB.i+1)%MN}}
+function drawMon(){
+ if(!MW||!S)return;const c=mx;c.fillStyle='#000';c.fillRect(0,0,MW,MH);
+ const L=[['II',MB.e,-.45,1.15,'#3ef06a',.42],['Pleth',MB.p,-.1,1.4,'#4fe0ff',.29],['CO₂',MB.c,-2,50,'#ffe14d',.29]];
+ let y0=0;c.font='11px "Zen Kaku Gothic New",sans-serif';
+ L.forEach(([l,buf,a,b,col,fr])=>{const h=MH*fr,Y=v=>y0+h-3-cl((v-a)/(b-a),0,1)*(h-14);
+  c.fillStyle=col;c.textAlign='left';c.fillText(l,4,y0+11);
+  if(l==='CO₂'){c.strokeStyle='#333';c.setLineDash([2,4]);c.beginPath();c.moveTo(0,Y(40)+.5);c.lineTo(MW,Y(40)+.5);c.stroke();c.setLineDash([]);c.fillStyle='#776';c.textAlign='right';c.fillText('40',MW-3,Y(40)-2)}
+  c.strokeStyle=col;c.lineWidth=1.6;c.beginPath();let pen=0;
+  for(let i=0;i<MN;i++){if((i-MB.i+MN)%MN<8){pen=0;continue}const x=MW*i/(MN-1),y=Y(buf[i]);if(!pen){c.moveTo(x,y);pen=1}else c.lineTo(x,y)}
+  c.stroke();y0+=h});
+}
+
+/* ---------- device UI ---------- */
+const MT=[[{k:'vtk',l:'VTe/PBW',u:'mL/kg'},{k:'ppk',l:'ピーク圧',u:'cmH₂O',hi:'phigh',lo:'pL'},{k:'vte',l:'VTe',u:'mL',lo:'vteL'},{k:'peepm',l:'PEEP',u:'cmH₂O'},{k:'mv',l:'MVe',u:'L/分',hi:'mvH',lo:'mvL'},{k:'rr',l:'呼吸回数',u:'回/分',hi:'rrH'},{k:'etco2',l:'EtCO₂',u:'mmHg'},{k:'ppl',l:'プラトー圧',u:'cmH₂O'}],
+ [{k:'vti',l:'VTi',u:'mL'},{k:'pm',l:'平均気道内圧',u:'cmH₂O'},{k:'pet',l:'総PEEP',u:'cmH₂O'},{k:'ipeep',l:'内因性PEEP',u:'cmH₂O'},{k:'dp',l:'駆動圧 ΔP',u:'cmH₂O'},{k:'cst',l:'静的コンプライアンス',u:'mL/cmH₂O'},{k:'fio2m',l:'FiO₂',u:'%'},{k:'ie',l:'I:E',u:''}]];
+const limv=k=>k==='phigh'?S.v.phigh:S.lim[k];
+function mval(k){const m=S.m,t=rt(),v=S.v;if(S.standby&&!['fio2m','etco2'].includes(k))return'--';
+ const ppl=m.ppl!=null&&t-m.pplT<120?m.ppl:null,pet=m.pet!=null&&t-m.petT<120?m.pet:null;
+ switch(k){case'vtk':return(m.vte/IBW(S.pt)).toFixed(1);case'ppk':return m.ppk.toFixed(0);case'vte':return m.vte.toFixed(0);case'peepm':return conn()?v.peep.toFixed(0):'0';
+ case'mv':return m.mv.toFixed(1);case'rr':return m.rr.toFixed(0);case'etco2':return Math.round(S.g.etco2);case'ppl':return ppl==null?'--':ppl.toFixed(0);
+ case'vti':return m.vti.toFixed(0);case'pm':return m.pm.toFixed(0);case'pet':return pet==null?'--':pet.toFixed(1);case'ipeep':return pet==null?'--':Math.max(0,pet-v.peep).toFixed(1);
+ case'dp':return ppl==null?'--':(ppl-(pet??v.peep)).toFixed(0);case'cst':return ppl==null?'--':(m.vte/Math.max(1,ppl-(pet??v.peep))).toFixed(0);
+ case'fio2m':return Math.round(fiNow()*100);case'ie':return v.mode==='PSV'?'--':'1:'+Math.max(0,(60/v.rr-v.ti)/v.ti).toFixed(1)}}
+function renderDev(){
+ const v=S.v;
+ const MI={ppl:0,dp:0,cst:0,pet:1,ipeep:1};
+ $('#mts').innerHTML=MT[U.pg].map(d=>{const L=d.hi||d.lo,mi=MI[d.k];return `<button class="mt" ${L?'data-sk="alset" title="タップでアラーム設定"':mi!=null?`data-sk="meas" data-mi="${mi}" title="タップで${mi?'呼気':'吸気'}ポーズ測定"`:'tabindex="-1"'}><span class="nm"><span>${d.l}</span><i>${d.u}</i></span><span class="lm">${L?`<span class="num">${d.hi?fmtL(d.hi):'OFF'}</span><span class="num">${d.lo?fmtL(d.lo):'OFF'}</span>`:''}</span><span class="vv num" id="mv-${d.k}">--</span></button>`}).join('');
+ $('#pgn').textContent=(U.pg+1)+'/2';
+ const T=TILES[v.mode];
+ $('#sts').innerHTML=T.map(k=>{const d=SETS[k];return `<button class="st" data-st="${k}" id="st-${k}"><span class="stl"><span>${d.l}</span><small>${d.u}</small></span><span class="stv num" id="sv-${k}"></span></button>`}).join('')+Array(5-T.length).fill('<div class="st blank"></div>').join('');
+ $('#mname').textContent=MODES[v.mode].n;
+}
+const fmtL=k=>{const d=LIMS[k];return d.f?d.f(limv(k)):limv(k)};
+const fmtS=(k,v)=>{const d=SETS[k];return d.f?d.f(v):v};
+function renderActs(){
+ const list=[...ACT];if(M.kind==='case'&&['sbt','sbtfail'].includes(M.sc.id))list.push(JUDGE,JUDGE2);
+ $('#acts').innerHTML=list.map(a=>`<button class="btn" data-act="${a.k}" id="ab-${a.k}">${a.l}</button>`).join('');
+}
+function renderBar(){
+ const snd=`<button class="btn" data-head>${document.body.classList.contains('hidehead')?'ヘッダーを表示':'ヘッダーを隠す'}</button><button class="btn" data-guide>操作ガイド</button><button class="btn ${SND.breath?'on':''}" data-snd="breath">呼吸音 ${SND.breath?'ON':'OFF'}</button><button class="btn ${SND.mon?'on':''}" data-snd="mon">モニター音 ${SND.mon?'ON':'OFF'}</button>`;
+ if(M.kind==='bridge'){
+  $('#bar').innerHTML=`<span class="ttl">人工呼吸器（通しシナリオ）</span>${snd}`;
+  $('#stem').innerHTML=`<div class="stem"><div>${esc(S.pt.name)}　${S.pt.sex==='M'?'男性':'女性'}・身長 ${S.pt.h} cm　<b>理想体重 ${IBW(S.pt).toFixed(1)} kg</b></div></div>`;
+ }else if(M.kind==='free'){
+  $('#bar').innerHTML=`<span class="ttl">フリー操作</span><label class="small mut" for="pre">患者</label><select id="pre">${Object.entries(PRE).map(([k,p])=>`<option value="${k}" ${k===M.pre?'selected':''}>${p.name}</option>`).join('')}</select><button class="btn" id="b-reset">リセット</button>${snd}`;
+  $('#stem').innerHTML=`<div class="stem"><div class="free"><span class="small mut">トラブルを起こす（もう一度押すと解除）：</span>${[['plug','痰詰まり'],['ms','片肺挿管'],['spasm','気管支攣縮'],['ptxOn','緊張性気胸'],['disc','回路外れ'],['extub','事故抜管'],['leak','カフ漏れ'],['agit','不穏・頻呼吸']].map(([k,l])=>`<button class="btn" data-ev="${k}">${l}</button>`).join('')}<button class="btn" data-ev="clear">すべて解除</button></div></div>`;
+  $('#pre').onchange=e=>startFree(e.target.value);$('#b-reset').onclick=()=>startFree(M.pre);
+ }else{
+  const sc=M.sc;
+  $('#bar').innerHTML=`<span class="ttl">${esc(sc.t)}</span><span class="timer num" id="tmr"></span><button class="btn pri" id="b-fin">終了して評価</button><button class="btn" id="b-back">一覧へ</button>${snd}`;
+  $('#stem').innerHTML=`<div class="stem"><div>${esc(sc.stem)} <span class="small mut">理想体重 ${IBW(S.pt).toFixed(1)} kg</span></div><div class="objrow"><b class="small">課題</b><div class="objs" id="objs"></div><button class="btn hb" id="b-obj"></button><button class="btn hb" id="b-hint">ヒントを見る</button></div><p class="hintx" id="hintx"></p></div>`;
+  $('#b-hint').onclick=()=>{const n=sc.tips.length,i=S.tip%n,t=sc.tips[i];$('#hintx').textContent=`ヒント ${i+1}/${n}：${t}`;note(t,'hint');S.tip++;$('#b-hint').textContent=i+1<n?'次のヒント':'最初のヒントに戻る'};
+  U.hideObj=!!sc.hide;const ob=$('#b-obj');ob.textContent=U.hideObj?'課題を表示':'課題を隠す';ob.onclick=()=>{U.hideObj=!U.hideObj;ob.textContent=U.hideObj?'課題を表示':'課題を隠す';ui()};
+  $('#b-fin').onclick=()=>finish();$('#b-back').onclick=()=>{location.hash='cases';route()};
+ }
+}
+function evOn(k){return k==='agit'?(S.pt.agit||1)>1:k==='ptxOn'?!!(S.ev.ptxOn||S.ev.ptx>.02):!!S.ev[k]}
+function ui(){
+ if(!S)return;
+ document.querySelectorAll('#stem [data-ev]').forEach(b=>{if(b.dataset.ev!=='clear'){const on=evOn(b.dataset.ev);b.classList.toggle('evon',on);b.setAttribute('aria-pressed',on)}});const v=S.v,g=S.g,h=S.h,t=rt();
+ // top bar
+ const A=S.al;$('#dal').innerHTML=A.length?`<span class="a ${A[0][0]}">${A[0][1]}</span>${A.length>1?`<span class="more">ほか${A.length-1}件</span>`:''}`:'<span class="none">アラームなし</span>';
+ $('#dclk').textContent=hms(t);
+ const mu=muteT>Date.now();$('#mutex').setAttribute('opacity',mu?1:0);$('#mutec').textContent=mu?Math.ceil((muteT-Date.now())/1000)+'秒':'';$('#sk-mute').classList.toggle('act',mu);
+ $('#sk-lock').classList.toggle('act',!!U.lock);$('#lk').setAttribute('d',U.lock?'M12 15v-4a5 5 0 0 1 8 0v4':'M12 15v-4a5 5 0 0 1 10 0');
+ $('#sk-o2').classList.toggle('act',S.o2b>t);$('#sk-meas').classList.toggle('act',!!S.hold);$('#sk-trend').classList.toggle('act',!!U.trend);$('#sk-frz').classList.toggle('act',!!U.frz);
+ $('#sk-stby').classList.toggle('act',!!S.standby);$('#stbyi').textContent=S.standby?'▶':'||';
+ MT[U.pg].forEach(d=>{const e=$('#mv-'+d.k);if(!e)return;const x=mval(d.k);e.textContent=x;
+  const n=parseFloat(x),bad=(d.hi&&n>=limv(d.hi))||(d.lo&&n<limv(d.lo));e.classList.toggle('bad',!!bad)});
+ TILES[v.mode].forEach(k=>{const e=$('#sv-'+k);if(!e)return;const sel=U.kind==='set'&&U.sel===k;e.textContent=fmtS(k,sel?U.pv:v[k]);$('#st-'+k).classList.toggle('sel',sel)});
+ // monitor
+ const sp=Math.round(g.spo2d),hr=Math.round(h.hr),nb=S.nibp;
+ $('#mn-hr').textContent=S.arr?'0':hr;$('#mn-hrb').classList.toggle('bad',S.arr||hr>130||hr<50);
+ $('#mn-sp').textContent=S.arr?'--':sp;$('#mn-spb').classList.toggle('bad',sp<90);
+ $('#mn-bp').textContent=S.nibpM?'測定中':nb?`${nb.s}/${nb.d}`:'--';$('#mn-map').textContent=nb&&!S.nibpM?`(${nb.m})`:'';$('#mn-bpt').textContent=nb?mmss(nb.t):'';$('#mn-bpb').classList.toggle('bad',!!nb&&nb.s<90);
+ $('#mn-co').textContent=Math.round(g.etco2);$('#mn-rr').textContent='awRR '+(S.standby?0:Math.round(S.m.rr));$('#mn-cob').classList.toggle('bad',g.etco2<10);
+ {const L=S.mal,el=$('#malm');if(L.length){const top=L[0];el.className='ma l'+top[0];el.textContent=(top[0]===2?'*** ':'** ')+top[1]+(L.length>1?'  (+'+(L.length-1)+')':'')+(muteMon>Date.now()?'  Alarm Paused':'')}else{el.className='';el.textContent=''}}
+ $('#mclk').textContent=mmss(t);const mm=$('#mmute');if(mm){const on=muteMon>Date.now();mm.textContent=on?'消音中 '+Math.ceil((muteMon-Date.now())/1000)+'秒':'アラーム消音';mm.classList.toggle('on',on)}
+ const bb=$('#ab-bag');if(bb)bb.textContent=S.bag||S.mask?'人工呼吸器に戻す':'用手換気に切替';const bp=$('#ab-prone');if(bp)bp.textContent=S.prone?'仰臥位に戻す':'腹臥位にする';
+ if(M.kind==='case'){const tm=$('#tmr');if(tm)tm.textContent=mmss(t)+' / '+mmss(M.sc.lim);
+  const o=$('#objs');if(o)o.innerHTML=M.sc.obj.map((x,i)=>S.os[i].d||!U.hideObj?`<span class="obj ${S.os[i].d?'ok':''}">${S.os[i].d?'✓ ':''}${esc(x.l)}</span>`:`<span class="obj hid">課題${i+1}　？</span>`).join('')}
+ if(U.kind)renderAdj();
+}
+function renderABG(){
+ const a=S.abg;if(!a)return;const pf=a.pao2/a.fi,out=[];
+ if(a.ph<7.35)out.push(a.paco2>45?'呼吸性アシドーシス（CO₂がたまっている＝換気不足）':'代謝性アシドーシスが主体');
+ else if(a.ph>7.45)out.push(a.paco2<35?'呼吸性アルカローシス（換気しすぎ）':'代謝性アルカローシスが主体');
+ else out.push('pHは正常範囲');
+ out.push(`P/F比 ${pf.toFixed(0)}`+(pf<100?'（重度の酸素化障害）':pf<200?'（中等度の酸素化障害）':pf<300?'（軽度の酸素化障害）':'（良好）'));
+ if(a.on&&a.mode!=='PSV'&&(a.paco2>45||a.paco2<35))out.push(`PaCO₂を40にするなら換気回数 ≈ ${Math.round(a.rr*a.paco2/40)} 回/分（VT一定の場合）`);
+ const r=(k,v,u,bad)=>`<tr><td>${k}</td><td class="r num ${bad?'x':''}">${v}</td><td class="small mut">${u}</td></tr>`;
+ $('#abg').hidden=false;$('#abg').innerHTML=`<h3>血液ガス <span class="small mut">（${mmss(a.t)} 採取・FiO₂ ${Math.round(a.fi*100)}%）</span></h3><table>${r('pH',a.ph.toFixed(2),'7.35–7.45',a.ph<7.35||a.ph>7.45)}${r('PaCO₂',a.paco2.toFixed(0),'35–45 mmHg',a.paco2<35||a.paco2>45)}${r('PaO₂',a.pao2.toFixed(0),'80–100 mmHg',a.pao2<60)}${r('HCO₃⁻',a.hco3.toFixed(0),'22–26 mEq/L',a.hco3<22||a.hco3>26)}</table><ul>${out.map(x=>`<li>${esc(x)}</li>`).join('')}</ul>`;
+}
+
+/* ---------- adjust panel + dial ---------- */
+const MEAS=[['i','吸気ポーズ','次の吸気の終わりで0.8秒止めて、プラトー圧を測る'],['e','呼気ポーズ','次の呼気の終わりで1.2秒止めて、総PEEP（内因性PEEP）を測る']];
+const ML=Object.keys(MODES),AL=Object.keys(LIMS);
+function open(kind,sel){
+ if(U.lock&&kind!=='lockmsg'){U.kind='lockmsg';U.lockMsg=Date.now()+1800;renderAdj();return}
+ U.kind=kind;U.sel=sel||null;
+ if(kind==='set')U.pv=S.v[sel];
+ else if(kind==='lim')U.pv=limv(sel);
+ else if(kind==='mode'){U.pv=S.v.mode;U.idx=ML.indexOf(S.v.mode)}
+ else if(kind==='alset')U.idx=0;
+ else if(kind==='meas')U.idx=0;
+ renderAdj();ui();
+}
+function closeAdj(){U.kind=null;U.sel=null;renderAdj();ui()}
+function subInfo(k,pv){const v=S.v,ib=IBW(S.pt);
+ if(k==='vt')return `${(pv/ib).toFixed(1)} mL/kg（理想体重 ${ib.toFixed(0)} kg）`;
+ if(k==='rr')return `I:E 1:${Math.max(0,(60/pv-v.ti)/v.ti).toFixed(1)}　呼吸周期 ${(60/pv).toFixed(1)} 秒`;
+ if(k==='ti')return `I:E 1:${Math.max(0,(60/v.rr-pv)/pv).toFixed(1)}`+(pv>=60/v.rr*.6?'（呼気が短い）':'');
+ if(k==='pinsp')return `最高圧 ${v.peep+pv} cmH₂O`;if(k==='ps')return `吸気時 ${v.peep+pv} cmH₂O`;
+ if(k==='fio2')return pv>=.6?'高濃度酸素は長時間使わない':'';return ''}
+function renderAdj(){
+ const a=$('#adj'),k=U.kind;$('#knob').classList.toggle('on',!!k&&k!=='lockmsg');
+ if(!k||(k==='lockmsg'&&Date.now()>U.lockMsg)){if(k==='lockmsg')U.kind=null;a.classList.remove('on');$('#khint').textContent='設定をタッチ → 回す → 真ん中を押し込んで確定';return}
+ a.classList.add('on');let h='';
+ if(k==='lockmsg')h='<h4>画面ロック中</h4><p style="margin:0">上の鍵マークをタッチして解除してください。</p>';
+ else if(k==='set'||k==='lim'){const d=k==='set'?SETS[U.sel]:LIMS[U.sel],cur=k==='set'?S.v[U.sel]:limv(U.sel),f=x=>d.f?d.f(x):x;
+  h=`<h4>${d.ln||d.l}</h4><div class="row"><span class="cur">現在 <b class="num">${f(cur)}</b> ${d.u}　→</span><span class="nv num ${U.pv!==cur?'chg':''}">${f(U.pv)}</span><span class="cur">${d.u}</span></div><div class="sub">${k==='set'?esc(subInfo(U.sel,U.pv)):''}</div>`;}
+ else if(k==='mode')h=`<h4>換気モード</h4><div class="mdl">${ML.map((m,i)=>`<button data-pick="${i}" class="${i===U.idx?'on':''}"><b>${MODES[m].n}${m===S.v.mode?'（現在）':''}</b><span>${MODES[m].d}</span></button>`).join('')}</div>`;
+ else if(k==='alset')h=`<h4>アラーム設定</h4><div class="lml">${AL.map((x,i)=>`<button data-pick="${i}" class="${i===U.idx?'on':''}" style="${i===U.idx?'background:#ffe48a;border-color:#c99a10':''}"><span>${LIMS[x].l}</span><b>${fmtL(x)} <small>${LIMS[x].u}</small></b></button>`).join('')}</div>`;
+ else if(k==='meas')h=`<h4>測定</h4><div class="mdl">${MEAS.map((m,i)=>`<button data-pick="${i}" class="${i===U.idx?'on':''}"><b>${m[1]}${S.hold===m[0]?'（予約中）':''}</b><span>${m[2]}</span></button>`).join('')}</div>`;
+ else if(k==='stby')h='<h4>換気を停止（スタンバイ）しますか？</h4><p style="margin:0">患者さんは無呼吸になります。</p>';
+ const pr=k==='stby'?'ダイヤルの真ん中を押し込むと停止':k==='alset'||k==='meas'||k==='mode'?'回して選ぶ → 真ん中を押し込んで決定':'回して調整 → 真ん中を押し込んで確定';
+ h+=k==='lockmsg'?'':`<div class="ft"><span class="kp">${pr}</span><button data-adj="cancel">取消</button></div>`;
+ a.innerHTML=h;
+ $('#khint').textContent=k==='stby'?'真ん中を押し込んで停止':k==='alset'||k==='meas'||k==='mode'?'回して選ぶ → 真ん中を押し込んで決定':'回して調整 → 真ん中を押し込んで確定';
+}
+function turn(d){
+ if(!S)return;const k=U.kind;
+ if(k==='set'||k==='lim'){const df=k==='set'?SETS[U.sel]:LIMS[U.sel];let st=df.st;if(U.sel==='fio2')st=.01;U.pv=+cl(U.pv+d*st,df.min,df.max).toFixed(2);tick();renderAdj();ui()}
+ else if(k==='mode'||k==='alset'||k==='meas'){const n=k==='mode'?3:k==='alset'?AL.length:2;U.idx=(U.idx+d+n)%n;tick();renderAdj()}
+ else if(!k){$('#khint').textContent='先に画面の設定をタッチしてください'}
+}
+function press(){
+ const k=U.kind;if(!k||k==='lockmsg')return;
+ if(k==='set'){const old=S.v[U.sel];if(U.pv!==old){S.v[U.sel]=U.pv;note(`${SETS[U.sel].ln||SETS[U.sel].l} ${fmtS(U.sel,old)} → ${fmtS(U.sel,U.pv)} ${SETS[U.sel].u}`,'set')}closeAdj()}
+ else if(k==='lim'){const old=limv(U.sel);if(U.pv!==old){if(U.sel==='phigh')S.v.phigh=U.pv;else S.lim[U.sel]=U.pv;note(`アラーム ${LIMS[U.sel].l} ${old} → ${U.pv} ${LIMS[U.sel].u}`,'set')}renderDev();open('alset');U.idx=AL.indexOf(U.sel)}
+ else if(k==='mode'){const m=ML[U.idx];if(m!==S.v.mode){S.v.mode=m;S.backup=0;if(m==='PCV')mark('modePCV');if(S.hold==='i'&&m==='PSV')S.hold=null;note('モード → '+MODES[m].n,'set');renderDev()}closeAdj()}
+ else if(k==='alset'){open('lim',AL[U.idx])}
+ else if(k==='meas'){const h=MEAS[U.idx][0];if(h==='i'&&S.v.mode==='PSV'){note('PSVでは吸気ポーズは使えません','w')}else{S.hold=S.hold===h?null:h;note(S.hold?MEAS[U.idx][1]+'を予約（次の呼吸で実行）':'測定を取り消した','set')}closeAdj()}
+ else if(k==='stby'){S.standby=1;S.hold=null;note('換気をスタンバイ（停止）にした','w');closeAdj()}
+}
+// dial: 外側のリングをドラッグで回す、真ん中を押し込んで確定
+{const kn=$('#knob'),cap=kn.querySelector('.kcap');let drag=null,acc=0;
+ const ang=e=>{const r=kn.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
+ const inCap=e=>{const r=cap.getBoundingClientRect(),dx=e.clientX-(r.left+r.width/2),dy=e.clientY-(r.top+r.height/2);return Math.hypot(dx,dy)<=r.width/2};
+ kn.addEventListener('pointerdown',e=>{audioInit();e.preventDefault();
+  if(inCap(e)){kn.classList.add('pr');drag=null;kn.setPointerCapture(e.pointerId);kn.dataset.cap='1';return}
+  kn.dataset.cap='';drag=ang(e);acc=0;kn.setPointerCapture(e.pointerId)});
+ kn.addEventListener('pointermove',e=>{if(drag==null)return;let a=ang(e),d=a-drag;if(d>180)d-=360;if(d<-180)d+=360;drag=a;acc+=d;
+  while(acc>=18){acc-=18;rot(1)}while(acc<=-18){acc+=18;rot(-1)}});
+ kn.addEventListener('pointerup',e=>{if(kn.dataset.cap){kn.classList.remove('pr');kn.dataset.cap='';if(inCap(e))press()}drag=null});
+ kn.addEventListener('pointercancel',()=>{drag=null;kn.dataset.cap='';kn.classList.remove('pr')});
+ kn.addEventListener('wheel',e=>{e.preventDefault();rot(e.deltaY<0?1:-1)},{passive:false});
+ kn.addEventListener('keydown',e=>{if(e.key==='ArrowUp'||e.key==='ArrowRight'){e.preventDefault();rot(1)}else if(e.key==='ArrowDown'||e.key==='ArrowLeft'){e.preventDefault();rot(-1)}else if(e.key==='Enter'||e.key===' '){e.preventDefault();press()}else if(e.key==='Escape')closeAdj()});
+ let deg=0;function rot(d){deg+=d*18;$('#kring').style.transform=`rotate(${deg}deg)`;turn(d)}}
+
+/* ---------- events ---------- */
+document.addEventListener('pointerdown',()=>audioInit(),{capture:true});
+document.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.v){location.hash=b.dataset.v;route();return}
+ if(b.dataset.try){startFree(b.dataset.try,b.dataset.ev);history.replaceState(null,'','#free');tabs('free');return}
+ if(b.dataset.case){startCase(b.dataset.case);history.replaceState(null,'','#cases');tabs('cases');return}
+ if(b.hasAttribute('data-head')){const on=document.body.classList.toggle('hidehead');b.textContent=on?'ヘッダーを表示':'ヘッダーを隠す';try{localStorage.setItem('vdojo-hh',on?'1':'')}catch(x){}return}
+ if(b.hasAttribute('data-guide')){guide(!document.body.classList.contains('guide'));return}
+ if(b.dataset.snd){SND[b.dataset.snd]^=1;try{localStorage.setItem('vdojo-snd',JSON.stringify(SND))}catch(x){}renderBar();ui();return}
+ if(b.dataset.lf){$('#log').dataset.f=b.dataset.lf;document.querySelectorAll('#lf button').forEach(x=>x.classList.toggle('on',x===b));return}
+ if(!S)return;
+ if(b.dataset.st){if(!(U.kind==='set'&&U.sel===b.dataset.st))open('set',b.dataset.st);return}
+ if(b.dataset.pick!=null){U.idx=+b.dataset.pick;renderAdj();return}
+ if(b.dataset.adj){b.dataset.adj==='ok'?press():closeAdj();return}
+ if(b.hasAttribute('data-mmute')){muteMon=muteMon>Date.now()?0:Date.now()+120000;ui();return}
+ if(b.hasAttribute('data-nibp')){if(!S.nibpM){S.nibpM=rt()+4;note('NIBP測定を開始')}ui();return}
+ const sk=b.dataset.sk;
+ if(sk){
+  if(sk==='lock'){U.lock^=1;if(U.kind==='lockmsg')U.kind=null;renderAdj();ui();return}
+  if(U.lock&&!['frz'].includes(sk)){open('lockmsg');return}
+  if(sk==='home'){U.trend=0;U.frz=0;closeAdj()}
+  else if(sk==='lanes')U.lanes=U.lanes===3?2:3;
+  else if(sk==='mute'){muteT=muteT>Date.now()?0:Date.now()+60000;mark('mute')}
+  else if(sk==='night'){U.night^=1;$('#dev').classList.toggle('night',!!U.night)}
+  else if(sk==='frz')U.frz^=1;
+  else if(sk==='trend'){U.trend^=1;mark('trend')}
+  else if(sk==='pg'){U.pg^=1;renderDev();mark('pg')}
+  else if(sk==='o2'){if(S.o2b>rt()){S.o2b=-1;note('100% O₂ を解除','set')}else{S.o2b=rt()+120;note('100% O₂（2分間）を開始','set')}}
+  else if(sk==='meas'){open('meas');if(b.dataset.mi!=null){U.idx=+b.dataset.mi;renderAdj()}}
+  else if(sk==='alset')open('alset');
+  else if(sk==='mode')open('mode');
+  else if(sk==='stby'){if(S.standby){S.standby=0;S.phase='exp';S.tB=99;note('換気を再開した','set')}else open('stby')}
+  ui();return}
+ if(b.dataset.act){act(b.dataset.act);return}
+ if(b.dataset.ev){const k=b.dataset.ev;
+  if(k==='clear'){Object.assign(S.ev,{plug:0,spasm:0,ptx:0,ptxOn:0,disc:0,extub:0,leak:0,ms:0});S.pt.agit=1;S.mask=0;note('トラブルを解除した')}
+  else if(evOn(k)){if(k==='agit')S.pt.agit=1;else if(k==='ptxOn'){S.ev.ptxOn=0;S.ev.ptx=0}else S.ev[k]=0;note('トラブル解除：'+b.textContent)}
+  else if(k==='agit'){S.pt.spont=S.pt.spont||14;S.pt.agit=2;S.sed=0;note('患者が覚醒して不穏に（自発呼吸↑）','w')}
+  else{S.ev[k]=k==='leak'?.45:1;note('トラブル発生：'+b.textContent,'w')}
+  ui();return}
+});
+$('#modal').addEventListener('click',e=>{if(e.target.id==='modal')closeM()});
+
+/* ---------- sound ---------- */
+let SND={breath:1,mon:1};try{const x=JSON.parse(localStorage.getItem('vdojo-snd'));if(x)SND=x}catch(e){}
+let AU=null,muteT=0,lastBeep=0;
+function audioInit(){
+ if(AU){if(AU.ac.state==='suspended')AU.ac.resume();return}
+ try{
+  const ac=new(window.AudioContext||window.webkitAudioContext)(),mst=ac.createGain();mst.gain.value=.9;mst.connect(ac.destination);
+  const nb=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=nb.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;
+  const src=ac.createBufferSource();src.buffer=nb;src.loop=true;
+  const mk=(type,f,q)=>{const fl=ac.createBiquadFilter();fl.type=type;fl.frequency.value=f;if(q)fl.Q.value=q;const g=ac.createGain();g.gain.value=0;src.connect(fl);fl.connect(g);g.connect(mst);return g};
+  const gi=mk('bandpass',1100,.6),ge=mk('lowpass',480),gh=mk('highpass',2600);
+  const ow=ac.createOscillator();ow.type='triangle';ow.frequency.value=420;const lf=ac.createOscillator();lf.frequency.value=6;const lg=ac.createGain();lg.gain.value=30;lf.connect(lg);lg.connect(ow.frequency);const gw=ac.createGain();gw.gain.value=0;ow.connect(gw);gw.connect(mst);ow.start();lf.start();
+  const or=ac.createOscillator();or.type='sawtooth';or.frequency.value=120;const rf=ac.createBiquadFilter();rf.type='lowpass';rf.frequency.value=500;const gr=ac.createGain();gr.gain.value=0;or.connect(rf);rf.connect(gr);gr.connect(mst);or.start();
+  const cb=ac.createBuffer(1,Math.round(ac.sampleRate*.012),ac.sampleRate),cd=cb.getChannelData(0);for(let i=0;i<cd.length;i++)cd[i]=(Math.random()*2-1)*Math.exp(-i/(cd.length*.18));
+  src.start();AU={ac,mst,gi,ge,gh,gw,ow,gr,cb};
+ }catch(e){AU=null}
+}
+function sndUpd(){
+ if(!AU||!S)return;const ac=AU.ac,n=ac.currentTime,on=SND.breath&&simOn()&&!S.over;
+ const qv=S.Qv,ql=S.Ql,p=S.pt;
+ const ins=on?Math.min(.2,Math.max(0,qv)/1400*.2):0,hiss=on&&!conn()&&!S.standby?Math.min(.1,Math.max(0,qv)/1500*.1):0;
+ const exs=on?Math.min(.13,Math.max(0,-ql)/900*.13)+(S.bag||S.mask?Math.min(.1,Math.max(0,ql)/900*.1):0):0;
+ const wz=on&&(p.R>22||S.ev.spasm>.2)&&ql<-20?Math.min(.045,-ql/600*.045):0;
+ const rh=on&&S.ev.plug&&Math.abs(ql)>40?.035:0;
+ AU.gi.gain.setTargetAtTime(ins,n,.03);AU.ge.gain.setTargetAtTime(exs+ins*.25,n,.05);AU.gh.gain.setTargetAtTime(hiss,n,.03);
+ AU.gw.gain.setTargetAtTime(wz,n,.05);AU.ow.frequency.setTargetAtTime(380+60*Math.sin(S.t*.7),n,.2);AU.gr.gain.setTargetAtTime(rh,n,.05);
+}
+function crackles(ti){
+ if(!AU||!S||S.warm||S.over||!SND.breath||!simOn()||!conn()||S.sh<.3)return;
+ const ac=AU.ac,n=ac.currentTime,cnt=Math.min(8,Math.round(2+(S.sh-.3)*14));
+ for(let i=0;i<cnt;i++){const s=ac.createBufferSource(),f=ac.createBiquadFilter(),g=ac.createGain();
+  s.buffer=AU.cb;f.type='bandpass';f.frequency.value=700+Math.random()*700;f.Q.value=1.2;g.gain.value=.025+Math.random()*.025;
+  s.connect(f);f.connect(g);g.connect(AU.mst);s.start(n+ti*(.55+Math.random()*.4))}
+}
+/* 人工呼吸器のアラーム音：高優先度は「ピピピ・ピピ」、中優先度は「ピピピ」（モニターとは別の音色） */
+function ventTone(hi){if(!AU)return;const a=AU.ac,t0=a.currentTime+.05,f=hi?740:523,pat=hi?[0,.16,.32,.62,.78]:[0,.2,.4];
+ pat.forEach(d=>{const o=a.createOscillator(),o2=a.createOscillator(),lp=a.createBiquadFilter(),g=a.createGain(),t=t0+d,len=hi?.11:.15;
+  o.type='square';o.frequency.value=f;o2.type='sine';o2.frequency.value=f*2;lp.type='lowpass';lp.frequency.value=1800;
+  g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(hi?.035:.028,t+.008);g.gain.setValueAtTime(hi?.035:.028,t+len-.02);g.gain.linearRampToValueAtTime(0,t+len);
+  o.connect(lp);o2.connect(lp);lp.connect(g);g.connect(a.destination);o.start(t);o2.start(t);o.stop(t+len+.02);o2.stop(t+len+.02)})}
+function tone(f,dur,vol,when=0){if(!AU)return;try{const o=AU.ac.createOscillator(),g=AU.ac.createGain(),t=AU.ac.currentTime+when;o.frequency.value=f;g.gain.setValueAtTime(vol,t);g.gain.exponentialRampToValueAtTime(.0001,t+dur);o.connect(g);g.connect(AU.ac.destination);o.start(t);o.stop(t+dur+.02)}catch(e){}}
+function pulseBeep(){if(!(SND.mon&&simOn()&&S&&!S.over&&S.h.sys>45)||!AU)return;const a=AU.ac,o=a.createOscillator(),g=a.createGain(),f=380+(S.g.spo2d-60)*13,d=.07,v=.022,t0=a.currentTime;o.type='sine';o.frequency.value=f;g.gain.setValueAtTime(0,t0);g.gain.linearRampToValueAtTime(v,t0+.006);g.gain.setValueAtTime(v,t0+d-.02);g.gain.linearRampToValueAtTime(0,t0+d);o.connect(g);g.connect(a.destination);o.start(t0);o.stop(t0+d+.03)}
+/* 蘇生モニター道場と同じアラーム音（赤：ベル7連、黄：ハープ2音） */
+let ALF=null,HB=null;
+function almOut(a){if(!ALF){ALF=a.createBiquadFilter();ALF.type='peaking';ALF.frequency.value=3000;ALF.Q.value=.9;ALF.gain.value=1;ALF.connect(a.destination)}return ALF}
+function almBell(f,when,vol,k){k=k||1;if(!AU)return;const a=AU.ac,t=a.currentTime+when,out=almOut(a);
+ [['sine',1,vol,.34],['sine',1.003,vol*.5,.34],['sine',2,vol*.22,.18],['sine',2.76,vol*.18,.1],['triangle',1,vol*.35,.25]].forEach(([ty,m,v,d])=>{const o=a.createOscillator(),g=a.createGain();o.type=ty;o.frequency.value=f*m;g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(v,t+.003);g.gain.setValueAtTime(v,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+d*k);o.connect(g).connect(out);o.start(t);o.stop(t+d*k+.02)})}
+function harpBus(a){if(HB)return HB;const m=a.createGain(),sh=a.createBiquadFilter(),lp=a.createBiquadFilter(),cp=a.createDynamicsCompressor();
+ sh.type='lowshelf';sh.frequency.value=320;sh.gain.value=2.5;lp.type='lowpass';lp.frequency.value=6000;lp.Q.value=.4;
+ cp.threshold.value=-18;cp.knee.value=24;cp.ratio.value=3.5;cp.attack.value=.004;cp.release.value=.16;
+ m.connect(sh);sh.connect(lp);lp.connect(cp);cp.connect(a.destination);
+ const n=Math.floor(a.sampleRate*1.4),b=a.createBuffer(2,n,a.sampleRate);for(let c=0;c<2;c++){const d=b.getChannelData(c);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/n,3.2)}
+ const cv=a.createConvolver();cv.buffer=b;const vg=a.createGain();vg.gain.value=.24;const send=a.createGain();send.gain.value=1.17;send.connect(cv);cv.connect(vg);vg.connect(m);
+ HB={m,send};return HB}
+function almHarp(f,when,len,vol){if(!AU)return;const a=AU.ac,B=harpBus(a),t=a.currentTime+when,dur=len*2,out=a.createGain();out.connect(B.m);out.connect(B.send);
+ [[1,1],[2,.36],[3,.18],[4,.09],[5,.05]].forEach((p,i)=>{const o=a.createOscillator(),g=a.createGain();o.type='triangle';o.frequency.value=f*p[0]*(1+(i?(i%2?1:-1)*.0016:0));
+  const pv=Math.max(.0001,vol*p[1]);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(pv,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur*(i?Math.max(.35,1-i*.22):1));
+  o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05)})}
+function playRed(){for(let i=0;i<7;i++)almBell(987.8,i*.07,.07)}
+function playYellow(){almHarp(880,0,.16,.12);almHarp(698.5,.16,.5,.12)}
+function tick(){tone(1800,.02,.03)}
+let lastMon=0,muteMon=0;
+function beep(){
+ if(!AU||!S||S.over||!simOn())return;
+ const t=performance.now();
+ if(muteT<=Date.now()&&!S.drain){const hi=S.al.some(a=>a[0]==='hi'),mid=S.al.some(a=>a[0]==='mid');
+  if(hi&&t-lastBeep>2600){lastBeep=t;ventTone(true)}else if(!hi&&mid&&t-lastBeep>4500){lastBeep=t;ventTone(false)}}
+ if(SND.mon&&muteMon<=Date.now()&&S.mal.length){
+  const lv=S.mal[0][0];
+  if(lv===2&&t-lastMon>1100){lastMon=t;playRed()}
+  else if(lv===1&&t-lastMon>1000){lastMon=t;playYellow()}
+ }
+}
+
+/* ---------- 操作ガイド ---------- */
+const GD=[['#sts','設定（FiO₂・PEEPなど）','変えたい設定をタッチすると黄色く光る。そのあとダイヤルで調整する。'],
+ ['#knob','ダイヤル','外側をドラッグして回す（マウスならホイール）。真ん中を押し込んで確定。'],
+ ['#sk-mode','モード','タッチ → ダイヤルで VC-A/C・PC-A/C・CPAP/PS を選ぶ → 真ん中を押し込む。'],
+ ['#sk-meas','測定（吸気・呼気ポーズ）','タッチ → ダイヤルで「吸気ポーズ」か「呼気ポーズ」を選ぶ → 真ん中を押し込む。次の呼吸で測定される。'],
+ ['#mts','計測値','プラトー圧・総PEEPなどをタップすると、すぐ測定メニューが開く。右の ▶▶ で2ページ目へ。'],
+ ['#sk-o2','100% O₂','2分間だけFiO₂ 100%にする（吸引の前など）。'],
+ ['#sk-trend','トレンド','SpO₂・ピーク圧・VTeの5分間の推移を表示。ホーム（家のマーク）で波形に戻る。'],
+ ['#sk-alset','アラーム設定','上限・下限を選んでダイヤルで変更。'],
+ ['#sk-stby','スタンバイ','換気を止める／再開する。止めると患者は無呼吸になる。'],
+ ['#sk-mute','呼吸器のアラーム消音','60秒間、呼吸器のアラーム音を止める。'],
+ ['#smon','モニター','心電図・SpO₂・NIBP・EtCO₂。NIBPの数字をタップで測定。右上で消音。'],
+ ['#acts','処置・評価','聴診、吸引、血ガス、脱気など。結果は記録に出る。'],
+ ['.logc','記録','設定変更・所見・アラームがすべて残る。上のボタンで絞り込める。']];
+function guide(on){
+ if(!document.body)return;
+ document.querySelectorAll('.gb').forEach(e=>e.remove());document.body.classList.toggle('guide',on);
+ let p=$('#gpanel');if(p)p.remove();if(!on)return;
+ GD.forEach(([sel],i)=>{const el=$(sel);if(!el)return;el.classList.add('gt');const s=document.createElement('span');s.className='gb';s.textContent=i+1;el.appendChild(s)});
+ p=document.createElement('div');p.id='gpanel';p.className='gpanel';
+ p.innerHTML=`<div class="gph"><b>操作ガイド</b><button class="btn" data-guide>閉じる</button></div>
+ <div class="gpb"><h4>よく使う操作</h4>
+ <p><b>設定を変える</b>：画面下の設定をタッチ → ダイヤルの外側を回す → ダイヤルの真ん中を押し込む。</p>
+ <p><b>プラトー圧を測る</b>：右の「測定」→ ダイヤルで「吸気ポーズ」→ 真ん中を押し込む。計測値の「プラトー圧」をタップしても開ける。</p>
+ <p><b>内因性PEEPを測る</b>：右の「測定」→ ダイヤルで「呼気ポーズ」→ 真ん中を押し込む。結果は計測値2ページ目の「総PEEP」。</p>
+ <p><b>モードを変える</b>：右下の「VC-A/C」→ ダイヤルで選ぶ → 真ん中を押し込む。</p>
+ <h4>画面の番号</h4><ol>${GD.map(g=>`<li><b>${g[1]}</b>：${g[2]}</li>`).join('')}</ol></div>`;
+ document.body.appendChild(p);
+ try{localStorage.setItem('vdojo-guide','1')}catch(e){}
+}
+
+/* ---------- routing ---------- */
+const simOn=()=>$('#v-sim').classList.contains('on');
+function tabs(v){document.querySelectorAll('nav.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.v===v))}
+function show(v){document.querySelectorAll('.view').forEach(x=>x.classList.toggle('on',x.id==='v-'+v));document.body.classList.toggle('simv',v==='sim');if(v!=='sim')document.body.classList.remove('hidehead');if(v!=='sim')guide(false);else{try{if(localStorage.getItem('vdojo-hh'))document.body.classList.add('hidehead')}catch(e){};let seen=0;try{seen=localStorage.getItem('vdojo-guide')}catch(e){}if(!seen&&(document.documentElement.dataset.ui||'pc')==='pc')setTimeout(()=>guide(true),300)}}
+function renderCases(){
+ const lvs=[['入門','入門（操作練習）'],['初級','初級'],['中級','中級'],['上級','上級']],cats=['操作練習','救急対応','ICU管理','トラブル対応','ウィーニング','上級'];
+ $('#caselist').innerHTML=lvs.map(([lv,lab])=>{const L=SC.filter(s=>s.lv===lv).sort((x,y)=>cats.indexOf(x.cat)-cats.indexOf(y.cat));if(!L.length)return'';
+  return `<h3 class="cath">${lab}</h3><div class="cases">${L.map(s=>{let b=0;try{b=+localStorage.getItem('vdojo-'+s.id)||0}catch(e){}
+  return `<button class="case" data-case="${s.id}"><span class="lv">${s.cat==='上級'||s.cat==='操作練習'?s.lv:s.lv+'・'+s.cat}</span><h3>${esc(s.t)}</h3><span>${esc(s.sum)}</span>${b?`<span class="best">ベスト ${b} 点</span>`:''}</button>`}).join('')}</div>`}).join('');
+}
+function route(){
+ const h=(location.hash||'#learn').slice(1),v=['learn','cases','free'].includes(h)?h:'learn';
+ tabs(v);
+ if(v==='learn')show('learn');
+ else if(v==='cases'){renderCases();show('cases')}
+ else{if(!S||M.kind!=='free')startFree(M.pre||'normal');else show('sim')}
+ window.scrollTo(0,0);
+}
+window.addEventListener('hashchange',route);
+/* 講義：1章ずつ表示 */
+const CHS=[...document.querySelectorAll('.ch')];let curCh=0;try{curCh=cl(+localStorage.getItem('vdojo-ch')||0,0,CHS.length-1)}catch(e){}
+CHS.forEach((c,i)=>{const nv=document.createElement('div');nv.className='chnav';
+ nv.innerHTML=`<button class="btn" data-ch="${i-1}" ${i===0?'disabled':''}>← 前の章</button><span class="small mut">${i+1} / ${CHS.length}</span><button class="btn pri" data-ch="${i+1}" ${i===CHS.length-1?'disabled':''}>次の章 →</button>`;c.appendChild(nv)});
+const PARTS={0:'基礎',6:'波形',9:'トラブル対応',11:'応用',14:'離脱',15:'付録'};
+function renderToc(){$('#toc').innerHTML=CHS.map((c,i)=>{const q=c.querySelector('.quiz'),done=q&&q.querySelectorAll('.qq[data-done]').length===q.querySelectorAll('.qq').length&&q.querySelectorAll('.qq').length;return (PARTS[i]?`<span class="tp">${PARTS[i]}</span>`:'')+`<button class="tc ${i===curCh?'on':''}" data-ch="${i}">${esc(c.querySelector('h2').textContent)}${done?' <span class="ok">✓</span>':''}</button>`}).join('')}
+function showCh(i){curCh=cl(i,0,CHS.length-1);CHS.forEach((c,j)=>c.classList.toggle('on',j===curCh));try{localStorage.setItem('vdojo-ch',curCh)}catch(e){}renderToc();
+ const t=$('#toc .tc.on');if(t&&window.innerWidth<=760)t.scrollIntoView({inline:'center',block:'nearest'});window.scrollTo(0,0)}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-ch]');if(!b||b.disabled)return;showCh(+b.dataset.ch)});
+document.addEventListener('click',e=>{if(e.target.closest('[data-qa]'))setTimeout(renderToc,0)});
+showCh(curCh);
+
+/* ---------- quizzes ---------- */
+const QZ={
+c1:[['酸素が足りない（SpO₂が低い）とき、まず上げる設定は？',['換気回数','FiO₂ か PEEP','吸気時間','アラームの上限'],1,'酸素化はFiO₂とPEEPで調整します。換気回数はCO₂の調整に使います。'],
+ ['PaCO₂が高い（CO₂がたまっている）ときの調整は？',['FiO₂を上げる','PEEPを上げる','換気回数か1回換気量を上げる','PEEPを下げる'],2,'CO₂は分時換気量（1回換気量×回数）を増やすと下がります。']],
+c2:[['PEEPの効果として正しくないものは？',['肺胞がつぶれるのを防いで酸素化を改善する','無気肺損傷を防ぐ','静脈還流を増やして血圧を上げる','左心室の後負荷を減らす'],2,'PEEPは胸の中の圧を上げるので、静脈還流は減ります。循環血液量が少ない人では血圧が下がる原因になります。'],['PEEPのおもな役割は？',['吸気のスピードを決める','吐き終わりに圧を残して、肺胞がつぶれるのを防ぐ','CO₂を下げる','アラームを止める'],1,'PEEPで肺胞を開いたままにしておくと、酸素化が良くなります。'],
+ ['ふつうの空気のFiO₂は？',['15%','21%','40%','100%'],1,'空気中の酸素濃度は約21%です。']],
+c3:[['急性呼吸不全の初期設定でA/Cを選ぶ理由として、正しくないものは？',['呼吸筋を休ませられる','SIMVは非同調を起こしやすい','死亡率改善を示した研究の多くがA/Cを使っている','自発呼吸を最大限に引き出せる'],3,'急性期は呼吸筋を休ませることが目的です。自発呼吸を優先するのは、状態が落ち着いてサポートを減らす時期からです。'],['PCVで肺が硬くなると、何が変わる？',['気道内圧が上がる','1回換気量が減る','FiO₂が下がる','何も変わらない'],1,'PCVは圧が一定なので、肺が硬くなると入る量（VT）が減ります。低換気量アラームに注意。'],
+ ['VCVで痰がつまると、何が変わる？',['1回換気量が減る','気道内圧（Ppeak）が上がる','PEEPが下がる','呼吸回数が増える'],1,'VCVは量を保証するので、通り道が狭くなると圧が上がります。'],
+ ['PSVで自発呼吸が止まると？',['そのまま換気されない','無呼吸アラームが鳴り、バックアップ換気になる','自動でPEEPが上がる','FiO₂が100%になる'],1,'PSVは患者さんが吸わないと動かないので、無呼吸アラームとバックアップ換気が安全装置です。']],
+c4:[['予測体重60 kgの患者さん。分時換気量の初期値の目安は？',['3 L/分','6 L/分','12 L/分','20 L/分'],1,'予測体重 ÷ 10 L/分 ＝ 6 L/分から始め、EtCO₂と血ガスで調整します。'],['身長170cmの男性。理想体重はおよそ？',['約56 kg','約66 kg','約76 kg','約86 kg'],1,'50 + 0.91 ×（170 − 152.4）≈ 66 kg です。'],
+ ['1回換気量を決めるときに使う体重は？',['今の体重','入院時の体重','身長から計算した理想体重','体重は使わない'],2,'肺の大きさは身長で決まるので、理想体重（予測体重）を使います。']],
+c5:[['VCVで Ppeak 40、Pplat 18。考えられる原因は？',['気胸','痰づまり・チューブの折れ','肺水腫','正常'],1,'PpeakだけがPplatより大きく上がっている＝通り道の問題（気道抵抗↑）です。'],
+ ['VCVで Ppeak 40、Pplat 36。考えられる原因は？',['痰づまり','気管支攣縮','気胸・無気肺など、肺が硬くなった','チューブを噛んでいる'],2,'Pplatも上がっている＝肺や胸が硬くなった（コンプライアンス↓）サインです。'],
+ ['圧の波形で、吸気の直前に小さな下向きのへこみがある。これは？',['回路の外れ','患者さんが自分で吸おうとした（トリガー）','PEEPの設定ミス','アラーム'],1,'患者さんの吸気努力で気道の圧が少し下がり、それを合図に器械が吸気を始めます。']],
+c6:[['VCVの吸気の流量波形はどんな形？',['四角（一定の速さ）','最初が速く、だんだん減る','三角形','ギザギザ'],0,'VCVは決まった速さでガスを入れるので四角になります。だんだん減る形はPCV・PSVです。'],
+ ['呼気の流量が0に戻る前に、次の吸気が始まっている。何を疑う？',['リーク','auto-PEEP（吐き切れていない）','回路外れ','正常'],1,'吐き切れずに空気がたまっています。回数を減らす・吸気時間を短くするなどで呼気時間を延ばします。'],
+ ['流量の波形がノコギリのようにギザギザしている。まず何をする？',['FiO₂を上げる','回路の結露や痰を確認する（水抜き・吸引）','PEEPを下げる','様子を見る'],1,'回路の水や気道の痰が揺れると、波形がギザギザになります。']],
+c7:[['換気量の波形が0まで戻らずに、途中でストンと落ちる。何を疑う？',['auto-PEEP','リーク（カフ漏れなど）','痰づまり','正常'],1,'入れた量より出てきた量が少ない＝どこかから漏れています。'],
+ ['VTi 500 mL、VTe 300 mL。まず確認するのは？',['FiO₂','カフ圧と回路','換気回数','血ガス'],1,'200 mLが漏れています。カフ圧と回路のゆるみ・破損を確認しましょう。']],
+c8:[['肺保護換気で、プラトー圧の目安は？',['20以下','30以下','40以下','上限はない'],1,'プラトー圧は30 cmH₂O以下を目安にします。'],
+ ['駆動圧（ΔP）の求め方は？',['Ppeak − Pplat','Pplat − PEEP','Ppeak − PEEP','PEEP − 0'],1,'ΔP ＝ プラトー圧 − PEEP。15以下がひとつの目安です。']],
+c9:[['換気回数14でPaCO₂ 56。40にしたいときの回数はおよそ？',['10回','14回','20回','30回'],2,'14 × 56 ÷ 40 ≈ 20回/分です。'],
+ ['PaO₂ 80、FiO₂ 0.5 のときのP/F比は？',['40','80','160','400'],2,'80 ÷ 0.5 ＝ 160。中等度の酸素化障害です。']],
+c10:[['原因がわからないまま患者さんが悪くなっていく。まずやることは？',['設定を全部リセット','回路を外して、酸素100%でバッグ換気','X線を待つ','アラームを消す'],1,'バッグに替えると、器械側の問題か患者さん側の問題かを切り分けられます。'],
+ ['EtCO₂が急に0になった。まず考えるのは？',['肺炎の悪化','事故抜管・回路外れ・心停止','発熱','鎮静が深い'],1,'EtCO₂が消える＝肺からCO₂が出てこない。チューブ・回路・循環をすぐ確認します。']],
+c11:[['auto-PEEPへの対処として、まちがっているものは？',['回数を減らす','吸気時間を短くする','回数を増やす','気管支拡張薬を使う'],2,'回数を増やすと吐く時間がさらに短くなり、悪化します。'],
+ ['内因性PEEPを測る方法は？',['吸気ポーズ','呼気ポーズ','100% O₂','血ガス'],1,'呼気の終わりで止めると、肺の中に残った圧（総PEEP）が測れます。']],
+c12:[['RSBIの計算方法は？',['1回換気量 ÷ 呼吸数','呼吸数 ÷ 1回換気量（L）','呼吸数 × 1回換気量','PaO₂ ÷ FiO₂'],1,'呼吸数 ÷ VT（L）。速くて浅い呼吸ほど大きくなり、105未満が目安です。'],
+ ['SBTでよく使う設定は？',['PS 15 / PEEP 10','PS 5〜8 / PEEP 5','VCV 換気回数20','PEEP 0 だけ'],1,'低めのサポート（PS 5〜8 / PEEP 5）またはTピースで、自分の呼吸だけで大丈夫か試します。']],
+c15:[['当直で呼吸器の対応に迷ったとき、最初にすることとして適切でないものは？',['人を呼ぶ','BVMに戻す','DOPEで原因を考える','設定を全部初期値に戻す'],3,'迷ったら「人を呼ぶ・BVMに戻す・DOPEに戻る」。設定をむやみに変えると原因がわからなくなります。'],
+ ['COPDの患者さんのSpO₂の目標は？',['98〜100%','92〜95%','88〜92%','80%以上'],2,'CO₂がたまりやすい人では、SpO₂ 88〜92%を目標にします。'],
+ ['気管チューブ先端の位置の目安は？',['声門のすぐ下','気管分岐部から3〜5cm上','気管分岐部ちょうど','右主気管支の入口'],1,'X線で先端が気管分岐部から3〜5cm上が目安です。深すぎると片肺挿管になります。']],
+c8b:[['肺胞がつぶれたり開いたりをくり返すことで起こる肺傷害は？',['圧損傷','容量損傷','無気肺損傷','酸素毒性'],2,'無気肺損傷（atelectrauma）。PEEPで肺胞を開いたままにしておくのが予防です。'],
+ ['人工呼吸器関連肺炎（VAP）は、挿管後どのくらいたってから起こる肺炎？',['6時間以上','24時間以上','48時間以上','1週間以上'],2,'挿管後48時間以上たってから起こる肺炎をVAPといいます。'],
+ ['VAPの予防として正しいものは？',['頭を30〜45度上げる','回路を毎日交換する','カフ圧を10 cmH₂O以下にする','鎮静を深く保つ'],0,'頭部挙上で垂れ込みを減らします。カフ圧は20〜30、回路は必要以上に交換せず、鎮静は浅めにして毎日抜管を評価します。'],
+ ['人工呼吸器誘発性横隔膜機能不全（VIDD）の原因は？',['FiO₂が高すぎる','呼吸器が仕事を全部肩代わりして横隔膜を使わない','PEEPが低すぎる','カフ圧が高すぎる'],1,'横隔膜を使わないと、数日でやせ細ってしまいます。鎮静を深くしすぎず、早めに自発呼吸を出すのが予防です。']],
+c9b:[['重い代謝性アシドーシスの患者さんを挿管した。換気の設定はどうする？',['回数12のいつもの設定','分時換気量を大きめにする','PEEPを上げる','FiO₂を下げる'],1,'挿管前の過呼吸による代償を呼吸器が肩代わりしないと、pHが急落して心停止の危険があります。'],
+ ['頭部外傷でのPaCO₂の目標は？',['25〜30（しっかり過換気）','35〜40くらいの正常範囲','50〜55','気にしなくてよい'],1,'高CO₂は頭蓋内圧を上げ、低CO₂は脳虚血を起こします。予防的な過換気はしません。'],
+ ['心拍再開後（ROSC後）のSpO₂の目標は？',['100%を保つ','92〜98%','85〜90%','80%以上ならよい'],1,'低酸素も高酸素も避け、SpO₂ 92〜98%を目標にFiO₂を下げます。'],
+ ['ふだんPaCO₂ 55・HCO₃⁻ 32のCOPD患者。目標のPaCO₂は？',['40（正常値）','pHが正常になる値（50〜55くらい）','70以上','30以下'],1,'40まで下げると強いアルカレミアになります。その人のふだんの値を目標にします。']]
+};
+function renderQuiz(){
+ document.querySelectorAll('.quiz').forEach(el=>{const qs=QZ[el.dataset.q];if(!qs)return;
+  el.innerHTML=`<h3>小テスト</h3>`+qs.map((q,i)=>`<div class="qq" data-i="${i}"><p class="qt">Q${i+1}. ${esc(q[0])}</p><div class="qo">${q[1].map((o,j)=>`<button data-qa="${j}">${esc(o)}</button>`).join('')}</div><p class="qe"></p></div>`).join('')+`<p class="qs small mut"></p>`;
+ });
+}
+document.addEventListener('click',e=>{const b=e.target.closest('[data-qa]');if(!b)return;
+ const qq=b.closest('.qq'),qz=b.closest('.quiz'),q=QZ[qz.dataset.q][+qq.dataset.i],j=+b.dataset.qa;if(qq.dataset.done)return;qq.dataset.done=j===q[2]?'ok':'ng';
+ qq.querySelectorAll('button').forEach((x,k)=>{x.disabled=true;if(k===q[2])x.classList.add('right');else if(k===j)x.classList.add('wrong')});
+ qq.querySelector('.qe').innerHTML=`<b class="${j===q[2]?'ok':'ng'}">${j===q[2]?'正解':'不正解'}</b> ${esc(q[3])}`;
+ const all=[...qz.querySelectorAll('.qq')],dn=all.filter(x=>x.dataset.done);
+ if(dn.length===all.length)qz.querySelector('.qs').innerHTML=`${all.length}問中 <b>${dn.filter(x=>x.dataset.done==='ok').length}問</b> 正解 <button class="lf-re" data-qre>もう一度</button>`;});
+document.addEventListener('click',e=>{if(e.target.closest('[data-qre]'))renderQuiz()});
+renderQuiz();
+
+/* ---------- loop ---------- */
+let last=performance.now(),accT=0,uiT=0;
+function loop(now){
+ const el=Math.min(.1,(now-last)/1000);last=now;
+ if(S&&simOn()){
+  if(!S.over){accT+=el;
+   while(accT>=.01){step(.01);monSample(.01);accT-=.01;S.sT+=.01;
+    if(S.sT>=.02){S.sT=0;if(!U.frz){VB.p[VB.i]=S.Paw;VB.f[VB.i]=S.Qv*.06;VB.v[VB.i]=S.vol;VB.i=(VB.i+1)%VN}}
+    S.slT+=.01;if(S.slT>=.1){S.slT=0;slow(.1)}}
+  }else if(S.arr)monFlat(Math.round(el*100));
+  drawVent();drawMon();sndUpd();uiT+=el;if(uiT>.2){uiT=0;ui()}
+ }else{accT=0;if(AU)sndUpd()}
+ requestAnimationFrame(loop);
+}
+route();requestAnimationFrame(loop);
+
+/* ---------- 医療機器道場：通しシナリオ用の中継（親ページから操作される） ---------- */
+(function(){
+ if(window.parent===window)return;
+ const post=(type,d)=>{try{window.parent.postMessage(Object.assign({dojo:'vent',type},d||{}),'*')}catch(e){}};
+ window.__ventPost=post;
+ window.addEventListener('message',e=>{
+  if(e.source!==window.parent)return;const m=e.data||{};if(m.dojo!=='to-vent')return;
+  if(m.cmd==='start'){M={kind:'bridge'};show('sim');tabs('free');start(m.pt||PRE[m.pre||'normal'],Object.assign({},DV,m.v||{}));S.ext={sysAdd:0,hrAdd:0};S.side=m.side||'右';renderBar();ui();if(m.note)note(m.note,'info');post('started')}
+  if(!S)return;
+  if(m.cmd==='ext'){S.ext=Object.assign(S.ext||{},m.ext||{});if(m.ptx!=null){S.ev.ptxOn=0;S.ev.ptx=Math.max(0,Math.min(1,m.ptx))}if(m.bp!=null)S.pt.bp=m.bp}
+  if(m.cmd==='note')note(m.text,m.cls||'info');
+  if(m.cmd==='ev'){S.ev[m.k]=m.v;if(m.k==='plug'&&m.v)note('（痰が増えている）','')}
+  if(m.cmd==='pt'){Object.assign(S.pt,m.pt||{})}
+  if(m.cmd==='testset'){Object.assign(S.v,m.v||{});if(m.ppl){S.m.ppl=m.ppl;S.m.pplT=rt()}}
+ });
+ setInterval(()=>{if(!S||M.kind!=='bridge')return;
+  post('state',{spo2:S.g.spo2d,paco2:S.g.paco2,pao2:S.g.pao2,ph:S.g.ph,etco2:S.g.etco2,sys:S.h.sys,dia:S.h.dia,hr:S.h.hr,rr:S.standby?0:S.m.rr,
+   ppk:S.m.ppk,ppl:S.m.ppl,pplT:S.m.pplT,vte:S.m.vte,ibw:IBW(S.pt),v:S.v,al:S.al.map(a=>a[1]),conn:conn(),t:rt(),fluid:S.fluidB||0,ipeep:conn()?Math.max(0,S.eep-S.v.peep):0,ehT:S.m.petT??-99,pet:S.m.pet??null,plug:!!S.ev.plug,bag:!!S.bag})},500);
+ post('ready');
+})();
+}
+</script>
+<script>
+/* スマホ・タブレットの画面（js/applayer.js）。PC の並びはそのまま */
+window.__VL=AppLayer({
+  wrap:'.simwrap',bar:'#bar',keepInBar:'.ttl,.timer',act:'.actc',intoAct:['#abg'],
+  tabs:[['case','症例'],['dev','呼吸器'],['mon','モニター'],['act','処置'],['log','記録']],
+  panes:[['case','症例・課題'],['act','処置・血ガス'],['log','記録']],
+  vit:[['HR','#mn-hr','hr'],['SpO₂','#mn-sp','sp'],['BP','#mn-bp','bp'],['EtCO₂','#mn-co','co']],
+  watch:[['#log','log'],['#abg','act']],
+  css:`
+.vl-nav,.vl-pnav,.vl-strip,.vl-more{display:none}
+.vl-menu{display:contents}
+/* ---- 共通：タブの部品 ---- */
+.vl-nav button,.vl-pnav button{flex:1;border:0;background:transparent;font-weight:500;border-radius:10px;position:relative;min-height:48px;padding:4px 2px;font-size:14px;color:var(--ink)}
+.vl-nav button[aria-current=true]{background:var(--brand);color:#fff}
+.vl-pnav button[aria-current=true]{background:var(--bg);box-shadow:0 1px 3px rgba(0,0,0,.15);font-weight:700}
+.vl-nav button i,.vl-pnav button i{position:absolute;top:7px;right:9px;width:8px;height:8px;border-radius:50%}
+.vl-nav button.new i,.vl-pnav button.new i{background:var(--red)}
+.vl-more{min-width:44px;min-height:44px;border-radius:10px;border:1px solid var(--line);background:var(--card);font-size:20px;align-items:center;justify-content:center;flex:none}
+/* ---- タブ（スマホ・道場のシナリオの中） ---- */
+[data-vl=tabs] body.simv header.top{display:none}
+[data-vl=tabs] body.simv .simwrap{display:flex;flex-direction:column;padding:0 0 calc(76px + env(safe-area-inset-bottom))}
+[data-vl=tabs][data-inset] body.simv .simwrap{padding-bottom:16px}
+[data-vl=tabs] body.simv .simgrid,[data-vl=tabs] body.simv .side{display:contents}
+[data-vl=tabs] body.simv #bar{order:0;position:sticky;top:0;z-index:30;flex-wrap:nowrap;margin:0;padding:6px 8px;min-height:56px;background:var(--bg);border-bottom:1px solid var(--line);gap:8px}
+[data-vl=tabs] body.simv #bar .ttl{font-size:16px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0}
+[data-vl=tabs] body.simv #bar .timer{font-size:20px;flex:none}
+[data-vl=tabs] body.simv #bar .vl-more{display:inline-flex}
+[data-vl=tabs] body.simv #bar .vl-menu{display:none;position:absolute;right:8px;top:54px;z-index:40;flex-direction:column;align-items:stretch;gap:8px;min-width:240px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.3)}
+[data-vl=tabs] body.simv #bar.vl-open .vl-menu{display:flex}
+[data-vl=tabs] body.simv #bar .vl-menu .btn,[data-vl=tabs] body.simv #bar .vl-menu select{width:100%;min-height:46px}
+[data-vl=tabs] body.simv .vl-strip{order:1;display:flex;justify-content:space-between;gap:6px;position:sticky;top:56px;z-index:25;background:#05090a;color:#c9d6ce;font-size:12px;padding:7px 12px}
+[data-vl=tabs] body.simv .vl-strip b{font:600 19px/1 "Barlow Semi Condensed",sans-serif;margin-left:2px}
+.vl-strip .hr b{color:#3ef06a}.vl-strip .sp b{color:#4fe0ff}.vl-strip .bp b{color:#f2f2f2}.vl-strip .co b{color:#ffe14d}
+[data-vl=tabs] body.simv[data-vm=mon] .vl-strip{display:none}
+[data-vl=tabs] body.simv .vl-nav{display:flex;gap:2px;position:fixed;left:0;right:0;bottom:0;z-index:35;background:color-mix(in srgb,var(--bg) 96%,transparent);backdrop-filter:blur(8px);border-top:1px solid var(--line);padding:6px 6px calc(6px + env(safe-area-inset-bottom))}
+[data-vl=tabs][data-inset] body.simv .vl-nav{order:2;position:sticky;top:90px;bottom:auto;padding:4px;border:0;border-bottom:1px solid var(--line)}
+[data-vl=tabs] body.simv #stem{order:3;margin:10px}
+[data-vl=tabs] body.simv .devcol{order:4;padding:8px}
+[data-vl=tabs] body.simv #smon{order:5;margin:10px}
+[data-vl=tabs] body.simv .actc{order:6;margin:10px}
+[data-vl=tabs] body.simv .logc{order:7;margin:10px}
+[data-vl=tabs] body.simv .simwrap>.note{order:8;margin:10px}
+[data-vl=tabs] body.simv:not([data-vm=case]) #stem,[data-vl=tabs] body.simv:not([data-vm=case]) .simwrap>.note,
+[data-vl=tabs] body.simv:not([data-vm=dev]) .devcol,[data-vl=tabs] body.simv:not([data-vm=mon]) #smon,
+[data-vl=tabs] body.simv:not([data-vm=act]) .actc,[data-vl=tabs] body.simv:not([data-vm=log]) .logc{display:none!important}
+[data-vl=tabs] body.simv:not([data-vm=dev]) .knobcol{display:none!important}
+[data-vl=tabs] body.simv .knobcol{bottom:calc(78px + env(safe-area-inset-bottom))}
+[data-vl=tabs] body.simv .knob{width:84px;height:84px}[data-vl=tabs] body.simv .kcap{inset:22px}
+[data-vl=tabs] body.simv[data-vm=dev] .devcol{padding-bottom:112px}
+:is([data-vl=tabs],[data-vl=cockpit]) body.simv [data-head]{display:none}
+html[data-ui=phone] nav.tabs{flex-wrap:nowrap;overflow-x:auto}html[data-ui=phone] nav.tabs button{flex:none}
+[data-vl=tabs][data-inset] body.simv .knobcol{bottom:10px}
+[data-vl=tabs] body.simv .log{height:auto;max-height:none;min-height:50dvh}
+[data-vl=tabs] body.simv .objrow .objs{flex:1 1 100%}
+[data-vl=tabs] body.simv .objrow .hb{margin-left:0}
+[data-vl=tabs] body.simv #smon .smc{min-height:min(460px,calc(100dvh - 320px))}
+[data-vl=tabs] body.simv .acts{grid-template-columns:minmax(0,1fr)}
+[data-vl=tabs] body.simv .acts .btn{min-height:50px}
+[data-vl=tabs] .gpanel{top:auto;bottom:calc(70px + env(safe-area-inset-bottom));max-height:45vh}
+/* ---- タブレット：画面いっぱいに固定 ---- */
+[data-vl=cockpit] body.simv header.top{display:none}
+[data-vl=cockpit] body.simv .simwrap{height:100dvh;overflow:hidden;display:grid;gap:10px 14px;padding:10px 14px calc(10px + env(safe-area-inset-bottom));
+  grid-template-columns:minmax(0,1fr) minmax(360px,36%);grid-template-rows:auto auto auto minmax(0,1fr);grid-template-areas:"bar bar" "dev mon" "dev pn" "dev pane"}
+[data-vl=cockpit] body.simv .simgrid,[data-vl=cockpit] body.simv .side{display:contents}
+[data-vl=cockpit] body.simv #bar{grid-area:bar;margin:0;flex-wrap:nowrap;position:relative}
+[data-vl=cockpit] body.simv #bar .ttl{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1}
+[data-vl=cockpit] body.simv #bar .vl-more{display:inline-flex;min-width:48px;min-height:48px}
+[data-vl=cockpit] body.simv #bar .vl-menu{display:none;position:absolute;right:0;top:54px;z-index:40;flex-direction:column;align-items:stretch;gap:8px;min-width:260px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);box-shadow:0 12px 32px rgba(0,0,0,.3)}
+[data-vl=cockpit] body.simv #bar.vl-open .vl-menu{display:flex}
+[data-vl=cockpit] body.simv #bar .vl-menu .btn,[data-vl=cockpit] body.simv #bar .vl-menu select{width:100%;min-height:48px}
+[data-vl=cockpit] body.simv .devcol{grid-area:dev;overflow-y:auto;overscroll-behavior:contain;min-height:0}
+[data-vl=cockpit] body.simv #smon{grid-area:mon;min-width:0}
+[data-vl=cockpit] body.simv .vl-pnav{grid-area:pn;display:flex;gap:4px;background:var(--card);border-radius:12px;padding:4px}
+[data-vl=cockpit] body.simv :is(#stem,.actc,.logc){grid-area:pane;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0}
+[data-vl=cockpit] body.simv #stem>.stem{margin:0}
+[data-vl=cockpit] body.simv:not([data-vp=case]) #stem,[data-vl=cockpit] body.simv:not([data-vp=act]) .actc,[data-vl=cockpit] body.simv:not([data-vp=log]) .logc{display:none!important}
+[data-vl=cockpit] body.simv .logc{display:flex;flex-direction:column}
+[data-vl=cockpit] body.simv .log{height:auto;flex:1;min-height:0}
+[data-vl=cockpit] body.simv .simwrap>.note{display:none}
+[data-vl=cockpit] body.simv .objrow .objs{flex:1 1 100%}
+[data-vl=cockpit] body.simv .acts .btn{min-height:50px}
+@media (orientation:portrait){
+  [data-vl=cockpit] body.simv .simwrap{grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);grid-template-rows:auto minmax(0,1fr) auto minmax(0,30dvh);grid-template-areas:"bar bar" "dev dev" "mon pn" "mon pane"}
+  [data-vl=cockpit] body.simv #smon{contain:size;overflow:hidden;display:flex;flex-direction:column}
+  [data-vl=cockpit] body.simv #smon .smb{flex:1}
+}
+/* ---- 道場の中のスマホ：上の道場バーを隠したので、見出しに「道場へ」 ---- */
+.vl-home{display:none}
+html.embedded[data-ui=phone]:not([data-inset]) .vl-home{display:inline-flex;align-items:center;gap:4px;border:1px solid rgba(255,255,255,.4);background:transparent;color:inherit;border-radius:999px;padding:4px 12px;font-size:13px;margin-bottom:8px;min-height:34px}
+`});
+(function(){const h=document.querySelector('header.top');if(!h)return;const b=document.createElement('button');b.type='button';b.className='vl-home';b.textContent='← ホーム';b.onclick=AppLayer.home;h.prepend(b)})();
+</script>
+</body></html>
