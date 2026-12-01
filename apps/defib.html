@@ -386,7 +386,13 @@ let nibp=null, nibpSeen=0, nibpSeenDev=0, measuring=false, silenceUntil=0, sound
 
 /* ---------- audio ---------- */
 let AC=null;
-function ac(){if(!AC){try{AC=new(window.AudioContext||window.webkitAudioContext)()}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
+/* 全体の音量（0〜1、端末に保存）。AudioContext の出力先を音量つまみに差し替える。ほかの画面で変えても storage イベントで追従 */
+const VOLK='kikidojo:vol';
+function volGet(){try{const v=parseFloat(localStorage.getItem(VOLK));return isFinite(v)?Math.min(1,Math.max(0,v)):.8}catch(e){return .8}}
+function volWrap(ac){try{if(!ac||ac.__vol)return ac;const real=ac.destination,g=ac.createGain();g.gain.value=volGet()**2;g.connect(real);
+  Object.defineProperty(ac,'destination',{value:g,configurable:true});ac.__vol=g;
+  addEventListener('storage',e=>{if(e.key===VOLK)g.gain.setTargetAtTime(volGet()**2,ac.currentTime,.03)})}catch(e){}return ac}
+function ac(){if(!AC){try{AC=volWrap(new(window.AudioContext||window.webkitAudioContext)())}catch(e){AC=null}}if(AC&&AC.state==='suspended')AC.resume().catch(()=>{});return AC}
 function tone(f,d,vol,type,when){if(!sound)return;const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain();o.type=type||'sine';o.frequency.value=f;const t=a.currentTime+(when||0);g.gain.setValueAtTime(0,t);g.gain.linearRampToValueAtTime(vol||.07,t+.006);g.gain.setValueAtTime(vol||.07,t+Math.max(.01,d-.02));g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d+.03)}
 function chargeSnd(d){if(!sound)return;const a=ac();if(!a)return;const o=a.createOscillator(),g=a.createGain(),t=a.currentTime;o.type='triangle';o.frequency.setValueAtTime(420,t);o.frequency.exponentialRampToValueAtTime(1600,t+d);g.gain.setValueAtTime(.05,t);g.gain.setValueAtTime(.05,t+d-.05);g.gain.linearRampToValueAtTime(0,t+d);o.connect(g).connect(a.destination);o.start(t);o.stop(t+d)}
 let ALF=null,ALW=null;

@@ -40,7 +40,14 @@ const mmss=s=>{s=Math.max(0,Math.floor(s));return `${Math.floor(s/60)}:${String(
 /* ---------- 音 ---------- */
 let actx=null,soundOn=store.get('sound',true);
 function setSound(v){soundOn=!!v;store.set('sound',soundOn);window.dispatchEvent(new Event('dojo:sound'))}
-document.addEventListener('pointerdown',()=>{try{actx=actx||new (window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume()}catch(e){}});
+/* 全体の音量（0〜1、端末に保存）。AudioContext の出力先を音量つまみに差し替える。ほかの画面で変えても storage イベントで追従 */
+const VOLK='kikidojo:vol';
+function volGet(){try{const v=parseFloat(localStorage.getItem(VOLK));return isFinite(v)?Math.min(1,Math.max(0,v)):.8}catch(e){return .8}}
+function volWrap(ac){try{if(!ac||ac.__vol)return ac;const real=ac.destination,g=ac.createGain();g.gain.value=volGet()**2;g.connect(real);
+  Object.defineProperty(ac,'destination',{value:g,configurable:true});ac.__vol=g;
+  addEventListener('storage',e=>{if(e.key===VOLK)g.gain.setTargetAtTime(volGet()**2,ac.currentTime,.03)})}catch(e){}return ac}
+function setVol(v){v=Math.min(1,Math.max(0,v));try{localStorage.setItem(VOLK,String(v))}catch(e){}if(actx&&actx.__vol)actx.__vol.gain.setTargetAtTime(v*v,actx.currentTime,.03);window.dispatchEvent(new Event('dojo:sound'))}
+document.addEventListener('pointerdown',()=>{try{actx=actx||volWrap(new (window.AudioContext||window.webkitAudioContext)());if(actx.state==='suspended')actx.resume()}catch(e){}});
 function beep(f=880,d=.12,v=.05){
   if(!soundOn||!actx)return;
   try{const o=actx.createOscillator(),g=actx.createGain();o.type='square';o.frequency.value=f;g.gain.value=v;o.connect(g);g.connect(actx.destination);o.start();o.stop(actx.currentTime+d)}catch(e){}
@@ -594,11 +601,25 @@ function route(){
   else{$('#crumb').textContent='';hub(app)}
 }
 function boot(){
-  const sb=$('#snd');const paint=()=>{sb.innerHTML='<span class="lg">アラーム</span>音：'+(soundOn?'オン':'オフ');sb.setAttribute('aria-pressed',soundOn)};paint();
-  sb.addEventListener('click',()=>setSound(!soundOn));window.addEventListener('dojo:sound',paint);
+  // 音のボタン：押すと、音のオン・オフと音量のつまみを出す（人工呼吸器・蘇生モニターの画面では音量だけ）
+  const sb=$('#snd'),emb=()=>document.documentElement.hasAttribute('data-embed');
+  const paint=()=>{const v=Math.round(volGet()*100);sb.innerHTML=emb()?`音量 ${v}%`:(soundOn?`<span class="lg">アラーム</span>音：${v}%`:'<span class="lg">アラーム</span>音：オフ');sb.setAttribute('aria-expanded',!!pop)};
+  let pop=null;const close=()=>{if(pop){pop.remove();pop=null;paint()}};
+  sb.addEventListener('click',e=>{e.stopPropagation();if(pop)return close();
+    pop=el(`<div class="volpop" role="dialog" aria-label="音量">
+      ${emb()?'':`<button class="btn vtg" type="button">${soundOn?'音を消す':'音を出す'}</button>`}
+      <label class="vrow"><span>音量</span><input type="range" min="0" max="100" step="5" value="${Math.round(volGet()*100)}" aria-label="音量"><b>${Math.round(volGet()*100)}%</b></label>
+      ${emb()?'<p class="vnote">機器の画面の「音」ボタンで、その機器の音のオン・オフを切り替えられます。</p>':''}</div>`);
+    document.body.appendChild(pop);const r=sb.getBoundingClientRect();pop.style.top=(r.bottom+8)+'px';pop.style.right=Math.max(8,innerWidth-r.right)+'px';
+    const rg=$('input',pop),lb=$('b',pop);let tT=0;
+    rg.addEventListener('input',()=>{setVol(rg.value/100);lb.textContent=rg.value+'%';const n=Date.now();if(n-tT>180&&soundOn&&!emb()){tT=n;beep(880,.08,.08)}});
+    const tg=$('.vtg',pop);tg&&tg.addEventListener('click',()=>{setSound(!soundOn);tg.textContent=soundOn?'音を消す':'音を出す'});
+    pop.addEventListener('click',e=>e.stopPropagation());paint()});
+  document.addEventListener('click',close);addEventListener('keydown',e=>{if(e.key==='Escape')close()});addEventListener('hashchange',close);
+  window.addEventListener('dojo:sound',paint);addEventListener('hashchange',()=>setTimeout(paint,50));paint();
   window.addEventListener('hashchange',route);route();
   window.addEventListener('message',e=>{const d=e.data;if(d&&d.dojoNav==='home'&&e.source&&e.source!==window){if(location.hash==='#home')route();else location.hash='#home'}});
 }
 
-window.Dojo={audio:()=>actx,sndOn:()=>soundOn,tipsOf,UI,detectUI,setSound,mobileKit,sat,esc,$,$$,el,store,fmt,clamp,mmss,beep,toast,modal,keypad,Sim,Patient,monitor,runScenario,register,boot,K_NAD};
+window.Dojo={audio:()=>actx,setVol,volGet,sndOn:()=>soundOn,tipsOf,UI,detectUI,setSound,mobileKit,sat,esc,$,$$,el,store,fmt,clamp,mmss,beep,toast,modal,keypad,Sim,Patient,monitor,runScenario,register,boot,K_NAD};
 })();

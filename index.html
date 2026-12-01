@@ -45,6 +45,8 @@ a{color:var(--pri)}
 html[data-ui=phone] header.top:has(.homebtn:not([hidden])) .brand{font-size:0;gap:0}html[data-ui=phone] header.top:has(.homebtn:not([hidden])) .crumb{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .crumb{color:var(--mut);font-size:14px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .snd{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:14px;min-height:36px}
+.volpop{position:fixed;z-index:60;width:min(300px,calc(100vw - 16px));background:var(--card,var(--bg));border:1px solid var(--line);border-radius:14px;padding:12px 14px;box-shadow:0 14px 34px -14px rgba(0,0,0,.35);display:grid;gap:10px}
+.volpop .vrow{display:grid;grid-template-columns:auto 1fr 3.2em;align-items:center;gap:10px;font-size:14px}.volpop input[type=range]{width:100%;accent-color:var(--ink);min-height:32px}.volpop b{text-align:right;font-variant-numeric:tabular-nums}.volpop .vnote{margin:0;font-size:12px;color:var(--mut)}
 .band{padding:clamp(20px,3vw,48px) max(2.5vw,14px);max-width:1760px;margin:0 auto}
 .btn{min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid var(--line);background:var(--panel);font-weight:500}
 .btn.pri{background:var(--pri);color:var(--prit);border-color:transparent}
@@ -194,7 +196,6 @@ th{font-weight:700;color:var(--mut);font-size:14px}
 
 /* embedded legacy apps: full-bleed under the top bar */
 html[data-embed] body{overflow:hidden}
-html[data-embed] #snd{display:none}
 html[data-ui=phone][data-embed] header.top{display:none}
 .emb{display:block;width:100%;border:0;margin:0;height:calc(100dvh - var(--toph,57px));background:var(--bg)}
 /* monitor */
