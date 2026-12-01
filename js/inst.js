@@ -34,6 +34,9 @@ const VIT=[['map',-10,'血圧 −10'],['map',10,'血圧 ＋10'],['hr',15,'脈 �
 
 /* ---------- 研修医の端末：シナリオに「指導者とつなぐ」を足す ---------- */
 const myKey=Math.random().toString(36).slice(2,10);
+// ほかの端末には本名を出さず、動物の名前で表示する（タブを閉じるまで同じ名前）
+const ANIMALS=['キリン','ペンギン','コアラ','カワウソ','ラッコ','パンダ','シロクマ','アルパカ','カピバラ','ハリネズミ','フクロウ','イルカ','クジラ','ウサギ','リス','キツネ','タヌキ','シマウマ','ゾウ','カバ','サイ','ライオン','トラ','チーター','オオカミ','クマ','シカ','ヒツジ','ヤギ','ウマ','インコ','ツバメ','カモメ','ペリカン','フラミンゴ','カメ','ヤモリ','カエル','オットセイ','モモンガ'];
+const myNick=(()=>{try{const v=sessionStorage.getItem('dojoNick');if(v&&ANIMALS.includes(v))return v;const n=ANIMALS[Math.floor(Math.random()*ANIMALS.length)];sessionStorage.setItem('dojoNick',n);return n}catch(e){return ANIMALS[Math.floor(Math.random()*ANIMALS.length)]}})();
 let link=null; // {room, code, off:[]}
 async function connect(ctx,node){
   const v=await D.keypad('指導者の部屋コード（4けた）',0,{unit:'',decimals:0,min:1000,max:9999});if(v==null)return;
@@ -42,7 +45,7 @@ async function connect(ctx,node){
   if(link)try{link.r.leave()}catch(e){}
   link={r,code:Math.round(v),ctx};
   r.on('cmd',m=>{const d=m.data||{};if(d.to!==myKey&&d.to!=='all')return;apply(d)});
-  toast(`部屋 ${link.code} につながりました`);paintBadge(node);
+  toast(`部屋 ${link.code} に「${myNick}」としてつながりました`);paintBadge(node);
 }
 function apply(d){
   const ctx=link&&link.ctx;if(!ctx||ctx.done)return;const p=ctx.patient;
@@ -53,16 +56,16 @@ function apply(d){
   if(d.type==='hint'&&typeof d.text==='string'){ctx.log('指導者：'+String(d.text).slice(0,160),'hint');toast('指導者からのヒント')}
   if(d.type==='pause'){ctx.sim.paused=!!d.on;const pb=document.querySelector('.play .b-pause');if(pb&&pb.textContent!=='開始する')pb.textContent=ctx.sim.paused?'再開':'一時停止'}
 }
-function paintBadge(node){const b=node&&node.querySelector('.b-inst');if(b)b.textContent=link?`指導者 ${link.code} に接続中`:'指導者とつなぐ'}
+function paintBadge(node){const b=node&&node.querySelector('.b-inst');if(b)b.textContent=link?`指導者 ${link.code} に接続中（${myNick}）`:'指導者とつなぐ'}
 setInterval(()=>{
   if(!link)return;const ctx=window.__ctx;if(!ctx||ctx!==link.ctx){return}
   const p=ctx.patient,m=ctx.monitor&&ctx.monitor.disp;
   const ev=ctx.events.slice(-4).map(e=>`${mmss(e.t)} ${e.msg}`.slice(0,90));
-  link.r.presence({role:'trainee',key:myKey,sc:ctx.sc.id,title:String(ctx.sc.title).slice(0,40),t:Math.round(ctx.sim.t),paused:!!ctx.sim.paused,done:!!ctx.done,
+  link.r.presence({role:'trainee',key:myKey,nick:myNick,sc:ctx.sc.id,title:String(ctx.sc.title).slice(0,40),t:Math.round(ctx.sim.t),paused:!!ctx.sim.paused,done:!!ctx.done,
     v:{hr:m?m.hr:Math.round(p.hr),bp:m?m.bp:`${p.sbp}/${p.dbp}`,sp:m?m.sp:Math.round(p.spo2),rr:m?m.rr:Math.round(p.rr)},
     got:ctx.marks.size,tot:(ctx.sc.steps||[]).length,ded:ctx.deds.reduce((a,x)=>a+x.pts,0),ev,tr:TR.filter(x=>{try{return x.ok(ctx)}catch(e){return false}}).map(x=>x.k)}).catch(()=>{});
 },1500);
-window.addEventListener('dojo:leave',()=>{if(link){try{link.r.presence({role:'trainee',key:myKey,sc:null,title:'（一覧を見ています）',t:0,ev:[],tr:[]})}catch(e){}link.ctx=null}});
+window.addEventListener('dojo:leave',()=>{if(link){try{link.r.presence({role:'trainee',key:myKey,nick:myNick,sc:null,title:'（一覧を見ています）',t:0,ev:[],tr:[]})}catch(e){}link.ctx=null}});
 // runScenario から呼ばれる
 D.instHook=(ctx,node)=>{
   const more=node.querySelector('.c-more');if(!more)return;
@@ -123,8 +126,8 @@ async function liveView(body){
           if(b.hasAttribute('data-reset'))send({to:k,type:'reset'});
           if(b.hasAttribute('data-call')||b.hasAttribute('data-hint')){const t=$('.i-txt',c).value.trim();if(!t)return;send({to:k,type:b.hasAttribute('data-call')?'call':'hint',text:t});$('.i-txt',c).value=''}
           if(b.hasAttribute('data-pause'))send({to:k,type:'pause',on:!c._paused})});
-        if(user&&p.by)user.profiles([p.by]).then(ps=>{const nm=ps&&ps[p.by]&&ps[p.by].name;if(nm)$('.i-nm',c).textContent=nm}).catch(()=>{});
       }
+      {const nk=ANIMALS.includes(s.nick)?s.nick:'研修医',dup=ts.filter(q=>q.presence&&q.presence.nick===s.nick).length>1;$('.i-nm',c).textContent=dup?nk+'（'+k.slice(0,3)+'）':nk}
       c._paused=!!s.paused;
       $('.i-sc',c).textContent=s.title||'';$('.i-t',c).textContent=s.sc?`${mmss(s.t||0)}${s.paused?'・停止中':''}${s.done?'・終了':''}`:'一覧';
       const v=s.v||{};$('.ivit',c).innerHTML=s.sc?`<span class="hr">HR <b>${esc(v.hr)}</b></span><span class="bp">BP <b>${esc(v.bp)}</b></span><span class="sp">SpO₂ <b>${esc(v.sp)}</b></span><span class="rr">RR <b>${esc(v.rr)}</b></span>`:'';

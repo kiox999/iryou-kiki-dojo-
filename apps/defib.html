@@ -688,16 +688,18 @@ async function joinRoom(code){
   try{if(R){await R.leave().catch(()=>{});R=null}R=await ns.join('rmd-'+code);setNet('接続済み');R.onPeers(onPeers,()=>setNet('接続が切れました'));R.onConnection(c=>setNet(c?'接続済み':'再接続中…'));pushPresence()}
   catch(e){setNet('接続できません（1台で動作中）')}
 }
-function pushPresence(){if(!R)return;const p={role,dev};p.pt=role==='inst'?pt:null;R.presence(p).catch(()=>{})}
+const ANIMALS=['キリン','ペンギン','コアラ','カワウソ','ラッコ','パンダ','シロクマ','アルパカ','カピバラ','ハリネズミ','フクロウ','イルカ','クジラ','ウサギ','リス','キツネ','タヌキ','シマウマ','ゾウ','カバ','サイ','ライオン','トラ','チーター','オオカミ','クマ','シカ','ヒツジ','ヤギ','ウマ','インコ','ツバメ','カモメ','ペリカン','フラミンゴ','カメ','ヤモリ','カエル','オットセイ','モモンガ'];
+const myNick=(()=>{try{const v=sessionStorage.getItem('dojoNick');if(v&&ANIMALS.includes(v))return v;const n=ANIMALS[Math.floor(Math.random()*ANIMALS.length)];sessionStorage.setItem('dojoNick',n);return n}catch(e){return ANIMALS[Math.floor(Math.random()*ANIMALS.length)]}})();
+function pushPresence(){if(!R)return;const p={role,dev,nick:myNick};p.pt=role==='inst'?pt:null;R.presence(p).catch(()=>{})}
 function onPeers(ch){
-  let others=0,inst=false;
+  let others=0,inst=false;const nicks=[];
   for(const p of ch.peers){
-    if(p.sameTab)continue;others++;const pr=p.presence||{};
+    if(p.sameTab)continue;others++;const pr=p.presence||{};if(pr.role==='mon'&&ANIMALS.includes(pr.nick))nicks.push(pr.nick);
     if(role==='mon'&&pr.role==='inst'&&pr.pt&&typeof pr.pt==='object'){inst=true;if(pr.pt.v!==pt.v)applyRemotePt(pr.pt)}
     if(pr.dev&&typeof pr.dev==='object'&&pr.dev.v>dev.v)applyRemoteDev(pr.dev);
   }
-  if(role==='inst')$('#peerCt').textContent='接続中の端末 '+others+'台';
-  if(role==='mon')$('#monSt').textContent=inst?'指導者と接続中':'指導者を待っています…';
+  if(role==='inst')$('#peerCt').textContent='接続中の端末 '+others+'台'+(nicks.length?'（'+nicks.join('・')+'）':'');
+  if(role==='mon')$('#monSt').textContent=(inst?'指導者と接続中':'指導者を待っています…')+'　あなたは「'+myNick+'」';
 }
 function num(x,d,a,b){x=Number(x);return Number.isFinite(x)?clamp(x,a,b):d}
 function applyRemotePt(q){
