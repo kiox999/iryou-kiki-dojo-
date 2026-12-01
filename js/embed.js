@@ -16,7 +16,7 @@ APPS.forEach(A=>D.register({id:A.id,name:A.name,progress:A.progress,
     const root=document.documentElement,prevTheme=root.getAttribute('data-theme');
     root.dataset.embed=A.id;if(A.theme)root.setAttribute('data-theme',A.theme);
     setTop();window.addEventListener('resize',setTop);
-    const fr=el(`<iframe class="emb" title="${esc(A.name)}" src="${A.file}${tab?'#'+tab:''}" allow="autoplay; fullscreen"></iframe>`);
+    const fr=el(`<iframe class="emb" title="${esc(A.name)}" src="${A.file}?v=${window.DOJO_V||''}${tab?'#'+tab:''}" allow="autoplay; fullscreen"></iframe>`);
     app.appendChild(fr);window.scrollTo(0,0);
     // 中で画面を移ったら、外の URL も合わせる（再読み込みや共有で同じ画面に戻れるように）
     fr.addEventListener('load',()=>{try{const w=fr.contentWindow;const sync=()=>{const h=w.location.hash.slice(1);const id=A.tabs.includes(h)?h:'';history.replaceState(null,'','#'+A.id+(id?'-'+id:''))};w.addEventListener('hashchange',sync)}catch(e){}});
