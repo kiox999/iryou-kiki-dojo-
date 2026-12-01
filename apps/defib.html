@@ -184,11 +184,11 @@ select{min-height:44px;border-radius:10px;border:1px solid var(--line);backgroun
   <span class="pill" id="modePill">ACLS / PALS</span>
   <span class="sp"></span>
   <span class="pill" id="net" hidden></span>
-  <button id="sndBtn" class="sm">音 OFF</button>
+  <button id="sndBtn" class="sm">音：オフ</button>
   <a class="back" id="backLnk" href="#" hidden>メニュー</a>
 </header>
 
-<script>if(document.documentElement.classList.contains("embedded")){const h=document.getElementById("appTtl");if(h)h.textContent="蘇生モニター（除細動器）"}</script>
+<script>if(document.documentElement.classList.contains("embedded")){const h=document.getElementById("appTtl");if(h){h.textContent="蘇生モニター（除細動器）";const d=document.createElement("p");d.className="dsub";d.textContent="心電図モニター・除細動器の扱いと、ACLS / PALS のリズム判断・電気ショックを練習します。";h.after(d)}}</script>
 <section id="home">
   <div class="linkhead"><h2>複数の端末でつなぐ</h2><p>指導者の端末でリズムやバイタルを動かし、受講者の端末にモニターを映します。指導者は「部屋を作る」、受講者は指導者の画面に出る4けたのコードを入れて「接続」。</p></div>
   <div class="hero">
@@ -421,8 +421,8 @@ function almHarp(f,when,len,vol){if(!sound)return;const a=ac();if(!a)return;cons
   const pv=Math.max(.0001,vol*p[1]);g.gain.setValueAtTime(.0001,t);g.gain.linearRampToValueAtTime(pv,t+.004);g.gain.exponentialRampToValueAtTime(.0001,t+dur*(i?Math.max(.35,1-i*.22):1));
   o.connect(g);g.connect(out);o.start(t);o.stop(t+dur+.05)})}
 function thump(){if(!sound)return;const a=ac();if(!a)return;const n=a.sampleRate*.35,b=a.createBuffer(1,n,a.sampleRate),d=b.getChannelData(0);for(let i=0;i<n;i++)d[i]=(Math.random()*2-1)*Math.exp(-i/(n*.18));const s=a.createBufferSource(),f=a.createBiquadFilter(),g=a.createGain();f.type='lowpass';f.frequency.value=600;g.gain.value=.6;s.buffer=b;s.connect(f).connect(g).connect(a.destination);s.start()}
-$('#sndBtn').textContent=sound?'音 ON':'音 OFF';$('#sndBtn').classList.toggle('on',sound);
-$('#sndBtn').addEventListener('click',()=>{sound=!sound;try{localStorage.setItem('rmdSnd',sound?'1':'0')}catch(e){}$('#sndBtn').textContent=sound?'音 ON':'音 OFF';$('#sndBtn').classList.toggle('on',sound);if(sound){ac();tone(880,.08)}});
+$('#sndBtn').textContent=sound?'音：オン':'音：オフ';$('#sndBtn').classList.toggle('on',sound);
+$('#sndBtn').addEventListener('click',()=>{sound=!sound;try{localStorage.setItem('rmdSnd',sound?'1':'0')}catch(e){}$('#sndBtn').textContent=sound?'音：オン':'音：オフ';$('#sndBtn').classList.toggle('on',sound);if(sound){ac();tone(880,.08)}});
 
 /* ---------- signal generation ---------- */
 let simT=0, ev=[], pl=[], vb=[], G={nA:0,nV:0,nP:0,k:0}, curR='', shockT=-99;
@@ -1614,6 +1614,27 @@ html.embedded:not(.inset) .linkhead{display:block}.linkhead h2{margin:8px 0 6px;
 html.embedded:not(.inset) #home .modes{grid-template-columns:repeat(auto-fit,minmax(260px,420px));margin-top:18px}
 html.embedded[data-ui=phone]:not(.inset) nav.dtabs{order:9;flex-basis:100%}html.embedded[data-ui=phone]:not(.inset) header.top h1{flex:1;font-size:16px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}html.embedded[data-ui=phone]:not(.inset) header.top .sp{display:none}html.embedded[data-ui=phone]:not(.inset) #sndBtn{min-height:34px;padding:2px 10px;font-size:13px}html.embedded[data-ui=phone]:not(.inset) nav.dtabs button{padding:6px 12px;font-size:14px;min-height:38px}
 html.embedded[data-ui=phone]:not(.inset) .vl-home{display:inline-flex;align-items:center;border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:2px 12px;font-size:13px;min-height:34px}
+
+/* 道場の中で開いたときの見出し：ほかの機器（ポンプなど）と同じ「大きな題名＋説明＋下線つきのタブ」に */
+.dsub{display:none}
+html.embedded:not(.inset) header.top{align-items:center;gap:10px 14px;margin:6px 0 16px}
+html.embedded:not(.inset) header.top h1{order:1;font-size:clamp(30px,4.4vw,44px);line-height:1.15;letter-spacing:0;white-space:normal;overflow:visible;flex:0 1 auto}
+html.embedded:not(.inset) header.top .sp{order:2;display:block!important;flex:1}
+html.embedded:not(.inset) #net{order:3}html.embedded:not(.inset) #sndBtn{order:4}
+html.embedded:not(.inset) .dsub{display:block;order:5;flex-basis:100%;margin:-4px 0 0;color:var(--mute);font-size:15px}
+html.embedded:not(.inset) nav.dtabs{order:6;flex-basis:100%;gap:6px;margin-top:8px;padding-bottom:0;border-bottom:1px solid var(--line)}
+html.embedded:not(.inset) nav.dtabs button{border-radius:10px 10px 0 0;min-height:44px;padding:10px 16px;font-size:15px;color:var(--mute);background:transparent}
+html.embedded:not(.inset) nav.dtabs button[aria-selected=true]{color:var(--ink);background:var(--case2);box-shadow:inset 0 -3px 0 #8ab6ff;font-weight:700}
+html.embedded[data-ui=tablet]:not(.inset) nav.dtabs button{min-height:52px;padding:13px 20px;font-size:16px}
+html.embedded[data-ui=phone]:not(.inset) header.top{gap:8px;margin:0 0 10px}
+html.embedded[data-ui=phone]:not(.inset) .vl-home{order:0}
+html.embedded[data-ui=phone]:not(.inset) header.top .sp{order:1}
+html.embedded[data-ui=phone]:not(.inset) #net,html.embedded[data-ui=phone]:not(.inset) #sndBtn{order:1}
+html.embedded[data-ui=phone]:not(.inset) header.top h1{order:2;flex:0 0 100%!important;font-size:26px!important;white-space:normal!important}
+html.embedded[data-ui=phone]:not(.inset) .dsub{order:3;font-size:14px;margin:-2px 0 0}
+html.embedded[data-ui=phone]:not(.inset) nav.dtabs{order:4;flex-basis:100%;margin-top:4px}
+html.embedded[data-ui=phone]:not(.inset) nav.dtabs button{padding:10px 12px;font-size:15px;min-height:44px}
+html.embedded:not(.inset) #sndBtn{border-radius:999px;background:var(--case2);border:1px solid var(--line);color:var(--ink);padding:6px 14px;min-height:36px}html.embedded:not(.inset) #sndBtn.on{border-color:var(--line);color:var(--ink)}
 </style>
 <script>(function(){const h=document.querySelector('header.top');if(!h)return;const b=document.createElement('button');b.type='button';b.className='vl-home';b.textContent='← ホーム';b.onclick=AppLayer.home;h.prepend(b)})();
 (function(){const F=window.__dfb;if(!F||!F.EMBT)return;const view=F.view,route=F.route;const h=document.querySelector('header.top'),t=document.getElementById('appTtl');
