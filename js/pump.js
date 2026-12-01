@@ -678,37 +678,54 @@ const PACT={
 const pumpActs=ks=>ks.map(k=>PACT[k]);
 const SHOCK={label:'68歳 男性',weight:60,dx:'敗血症性ショック',baseMap:55,baseHr:118,spo2:95};
 const SCN=[
-{id:'s0',title:'操作練習：ポンプの使い方',tag:'輸液・シリンジ',lv:'入門',summary:'はじめての人向け。輸液ポンプとシリンジポンプの基本操作を、順番に練習する。',
+{id:'s0',title:'操作練習：輸液ポンプの使い方',tag:'輸液',lv:'入門',summary:'はじめての人向け。輸液ポンプの基本操作を、順番に練習する。',
  speed:2,timeout:1800,patient:{label:'60歳 男性',weight:60,dx:'術後（安定）',baseMap:84,baseHr:78,spo2:98},
  lead:`<p>操作の練習用シナリオです。患者さんは安定しています（術後、病棟で経過観察中）。課題を左から順にやってみましょう。わからなければ「ヒントを見る」を押してください。</p>`,
- order:`<div class="rx">① ソルアセトF 500 mL　80 mL/h（輸液ポンプ）</div><div class="rx">② 練習用シリンジ 生食 50 mL　2.0 mL/h（シリンジポンプ）</div>`,
- steps:[['i_load','① 輸液セットを装着してドアを閉める'],['i_set','② 流量 80・予定量 500 を入れる'],['i_start','③ クレンメを開けて開始する'],['i_stop','④ 「停止・消音」でいったん止めて再開する'],['s_set','⑤ シリンジを装着して押子を固定する'],['s_prime','⑥ 接続前に早送りでプライミング'],['s_start','⑦ 患者につないで 2.0 mL/h で開始'],['trace','⑧ ルートを患者側からたどる']],
+ order:`<div class="rx">ソルアセトF 500 mL　80 mL/h（輸液ポンプ）</div>`,
+ steps:[['i_load','① 輸液セットを装着してドアを閉める'],['i_set','② 流量 80・予定量 500 を入れる'],['i_start','③ クレンメを開けて開始する'],['i_stop','④ 「停止・消音」でいったん止めて再開する'],['trace','⑤ ルートを患者側からたどる']],
  tips:['① 輸液ポンプの「ドア：開」を確認 →「輸液セットを装着」→「ドア：開（閉める）」で閉める。ドアを開けたままクレンメを開けるとフリーフローになるので、クレンメは最後。',
   '② 本体の「流量」キー → 数字 80 を入れて確定。続けて「予定量」キー → 500。入れ違いに注意（500 mL/h で入ってしまう）。',
   '③ 「クレンメ：閉（開ける）」でクレンメを開け、本体の「開始」を押す。動作ランプが緑で点滅し、滴下センサーが反応すれば送液中。',
   '④ 本体の「停止・消音」で止まる。もう一度「開始」で再開。アラームのときも、まず「停止・消音」。',
-  '⑤ シリンジポンプの「シリンジを装着」→「押子をスライダーに固定」。押子が外れたままだとサイフォニングの原因になる。',
-  '⑥ 患者に接続する前に、本体の「早送り ▶▶」を長押し。延長チューブの先端から薬液が出たらプライミング完了。',
-  '⑦ 「患者に接続する」→「流量 設定」で 2.0 → 「開始」。接続後に早送りするとボーラスになる。',
-  '⑧ 右の「処置・評価」から「ルートを患者側からたどる」。三方活栓やクレンメの向きが記録に出る。'],
+  '⑤ 右の「処置・評価」から「ルートを患者側からたどる」。三方活栓やクレンメの向きが記録に出る。'],
  acts:pumpActs(['trace','site','order']),
- debrief:`<ul><li>輸液ポンプは「装着 → ドアを閉める → 流量・予定量 → クレンメを開ける → 開始」。</li><li>シリンジポンプは「装着・固定 → 接続前にプライミング → 接続 → 流量 → 開始」。</li><li>アラームのときは、まず「停止・消音」。原因は患者側からたどって探す。</li></ul>`,
+ debrief:`<ul><li>輸液ポンプは「装着 → ドアを閉める → 流量・予定量 → クレンメを開ける → 開始」。</li><li>流量と予定量の入れ違いに注意する。</li><li>アラームのときは、まず「停止・消音」。原因は患者側からたどって探す。</li></ul><p>次は「操作練習：シリンジポンプの使い方」へ。</p>`,
  build(ctx){
-   const p=ctx.patient,ip=new InfusionPump({patient:p,bag:{name:'ソルアセトF 500 mL',vol:500,size:500}}),sp=new SyringePump({patient:p,connected:false});ctx.s.ip=ip;ctx.s.sp=sp;let sup=false;
+   const p=ctx.patient,ip=new InfusionPump({patient:p,bag:{name:'ソルアセトF 500 mL',vol:500,size:500}});ctx.s.ip=ip;
    ip.on(t=>{if(t==='start'){if(ctx.s.iStopped)ctx.mark('i_stop');ctx.log(`輸液ポンプ 開始 ${ip.rate} mL/h・${ip.vtbi} mL`)}if(t==='stop'&&ctx.marks.has('i_start'))ctx.s.iStopped=true;if(t==='freeflow')ctx.deduct('ff',10,'ドアを開けたままクレンメを開け、フリーフローを起こした')});
-   sp.on(t=>{if(t==='ffbolus')ctx.deduct('ffb',10,'接続したまま早送りした（ボーラス）');if(t==='start')ctx.log(`シリンジポンプ 開始 ${fmt(sp.rate,1)} mL/h`)});
-   const vi=renderInfusion(ip,{label:'ソルアセトF 500 mL'}),vs=renderSyringe(sp,{label:'練習用 生食 50 mL',supply:()=>sup?null:(sup=true,{drug:'生食',label:'練習用 生食 50 mL',size:50,vol:50,primed:false})});
-   return{nodes:[vi.node,vs.node],tick:dt=>{ip.tick(dt);sp.tick(dt)},update:r=>{vi.update(r);vs.update(r)}};
+   const vi=renderInfusion(ip,{label:'ソルアセトF 500 mL'});
+   return{nodes:[vi.node],tick:dt=>{ip.tick(dt)},update:r=>{vi.update(r)}};
  },
- check(ctx){const {ip,sp}=ctx.s;
+ check(ctx){const {ip}=ctx.s;
    if(ip.loaded&&!ip.doorOpen)ctx.mark('i_load');
    if(ip.rate===80&&ip.vtbi===500)ctx.mark('i_set');
    if(ip.running&&ip.flowNow>0&&ip.rate===80)ctx.mark('i_start');
+   if(ctx.s.traced)ctx.mark('trace');
+   if(ctx.marks.size>=5&&!ctx.s.fin){ctx.s.fin=1;ctx.log('すべての課題を達成しました。「終了して評価」で結果を確認できます。','ok')}
+ }},
+{id:'s0b',title:'操作練習：シリンジポンプの使い方',tag:'シリンジ',lv:'入門',summary:'はじめての人向け。シリンジポンプの基本操作（装着・プライミング・開始）を、順番に練習する。',
+ speed:2,timeout:1800,patient:{label:'60歳 男性',weight:60,dx:'術後（安定）',baseMap:84,baseHr:78,spo2:98},
+ lead:`<p>操作の練習用シナリオです。患者さんは安定しています（術後、病棟で経過観察中）。課題を左から順にやってみましょう。わからなければ「ヒントを見る」を押してください。</p>`,
+ order:`<div class="rx">練習用シリンジ 生食 50 mL　2.0 mL/h（シリンジポンプ）</div>`,
+ steps:[['s_set','① シリンジを装着して押子を固定する'],['s_prime','② 接続前に早送りでプライミング'],['s_start','③ 患者につないで 2.0 mL/h で開始'],['trace','④ ルートを患者側からたどる']],
+ tips:['① シリンジポンプの「シリンジを装着」→「押子をスライダーに固定」。押子が外れたままだとサイフォニングの原因になる。',
+  '② 患者に接続する前に、本体の「早送り ▶▶」を長押し。延長チューブの先端から薬液が出たらプライミング完了。',
+  '③ 「患者に接続する」→「流量 設定」で 2.0 → 「開始」。接続後に早送りするとボーラスになる。',
+  '④ 右の「処置・評価」から「ルートを患者側からたどる」。三方活栓の向きや押子の固定が記録に出る。'],
+ acts:pumpActs(['trace','site','order']),
+ debrief:`<ul><li>シリンジポンプは「装着・固定 → 接続前にプライミング → 接続 → 流量 → 開始」。</li><li>接続したまま早送りしない（ボーラスになる）。</li><li>押子は必ずスライダーに固定する（サイフォニングの予防）。</li></ul>`,
+ build(ctx){
+   const p=ctx.patient,sp=new SyringePump({patient:p,connected:false});ctx.s.sp=sp;let sup=false;
+   sp.on(t=>{if(t==='ffbolus')ctx.deduct('ffb',10,'接続したまま早送りした（ボーラス）');if(t==='start')ctx.log(`シリンジポンプ 開始 ${fmt(sp.rate,1)} mL/h`)});
+   const vs=renderSyringe(sp,{label:'練習用 生食 50 mL',supply:()=>sup?null:(sup=true,{drug:'生食',label:'練習用 生食 50 mL',size:50,vol:50,primed:false})});
+   return{nodes:[vs.node],tick:dt=>{sp.tick(dt)},update:r=>{vs.update(r)}};
+ },
+ check(ctx){const {sp}=ctx.s;
    if(sp.syringe&&sp.seated)ctx.mark('s_set');
    if(sp.syringe&&sp.syringe.primed&&!sp.connected)ctx.mark('s_prime');
    if(sp.running&&sp.connected&&Math.abs(sp.rate-2)<.05)ctx.mark('s_start');
    if(ctx.s.traced)ctx.mark('trace');
-   if(ctx.marks.size>=8&&!ctx.s.fin){ctx.s.fin=1;ctx.log('すべての課題を達成しました。「終了して評価」で結果を確認できます。','ok')}
+   if(ctx.marks.size>=4&&!ctx.s.fin){ctx.s.fin=1;ctx.log('すべての課題を達成しました。「終了して評価」で結果を確認できます。','ok')}
  }},
 {id:'s1',title:'維持輸液をつなぐ',tag:'輸液ポンプ',lv:'基本',summary:'輸液セットの装着から開始まで。流量と予定量の入れ違い、クレンメの扱い。',
  speed:2,timeout:900,patient:{label:'82歳 女性',weight:42,dx:'脱水・食思不振',baseMap:78,baseHr:96,spo2:97},

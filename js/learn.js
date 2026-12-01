@@ -68,7 +68,8 @@ D.showReview=async(sc,ctx,score)=>{
 const vdone=k=>{try{return +localStorage.getItem('vdojo-'+k)>0}catch(e){return false}};
 const ROUTE=[
   {t:'ポンプの講義（使い方・設定）',h:'#pump-lecture',ok:()=>store.get('lec:use',false)&&store.get('lec:set',false)},
-  {t:'操作練習：ポンプ',h:'#pump-play-s0',ok:()=>store.get('best:s0',null)!=null},
+  {t:'操作練習：輸液ポンプ',h:'#pump-play-s0',ok:()=>store.get('best:s0',null)!=null},
+  {t:'操作練習：シリンジポンプ',h:'#pump-play-s0b',ok:()=>store.get('best:s0b',null)!=null},
   {t:'操作練習：酸素',h:'#oxygen-play-o0',ok:()=>store.get('best:o0',null)!=null},
   {t:'操作練習：ドレーン',h:'#drain-play-d0',ok:()=>store.get('best:d0',null)!=null},
   {t:'操作練習：人工呼吸器',h:'#vent-cases',ok:()=>vdone('tutorial')},
