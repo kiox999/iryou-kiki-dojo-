@@ -73,7 +73,9 @@ a.dcard:hover{transform:translateY(-2px)}
 .dn-rank{flex:none;width:72px;height:72px;border-radius:50%;display:grid;place-items:center;font-size:22px;font-weight:700;border:2px solid var(--line);color:var(--ink)}
 .dcard.dn.passed .dn-rank{border-color:#b8963e;color:#b8963e}
 .dcard.dn.off .dn-rank{opacity:.5}
-.dcard.dn>div:last-child{min-width:0}.dcard.dn .pill{white-space:normal;max-width:100%;line-height:1.4}
+.dcard.dn>div:last-child{min-width:0}
+.use-dl{display:grid;grid-template-columns:7.5em minmax(0,1fr);gap:8px 14px;margin:0}.use-dl dt{font-weight:700;color:var(--mut)}.use-dl dd{margin:0;line-height:1.6}
+html[data-ui=phone] .use-dl{grid-template-columns:1fr;gap:2px}html[data-ui=phone] .use-dl dd{margin-bottom:8px}.dcard.dn .pill{white-space:normal;max-width:100%;line-height:1.4}
 .exr{display:flex;align-items:center;gap:18px}
 .stamp{display:inline-block;padding:6px 16px;border:3px solid;border-radius:8px;font-size:24px;font-weight:700;transform:rotate(-6deg)}
 .stamp.ok{color:#c0392b;border-color:#c0392b}.stamp.ng{color:var(--mut);border-color:var(--mut)}

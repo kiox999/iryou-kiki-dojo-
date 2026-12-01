@@ -1081,6 +1081,41 @@ const CALC=[
   {id:'dex',n:'デクスメデトミジン 200µg/50mL',mg:.2,ml:50,u:'h',g:.4},
   {id:'cus',n:'自分で入力',mg:3,ml:50,u:'min',g:.1}
 ];
+/* 成人の一般的な使い方の目安（施設の指示・添付文書を優先）。st：早見表の段階、start：開始量、max：上限の目安 */
+const CALC_USE={
+  nad3:'nad',nad5:'nad',
+  nad:{st:[.03,.05,.1,.15,.2,.3,.5],start:.05,max:.5,maxL:'追加・見直しの目安',
+    use:'敗血症性ショックなど、血管が開いて血圧が下がるショックの第一選択。十分な輸液をしても MAP 65 mmHg 未満のとき。',
+    how:'0.05 γ（0.03〜0.1）で開始。MAP 65 以上を目標に、5〜15分ごとに 0.02〜0.05 γ ずつ増やす。',
+    up:'0.25〜0.5 γ 前後でも足りなければ、バソプレシンの追加や原因（出血・心機能など）を見直す。',
+    warn:'漏れると皮膚が壊死する。末梢から始めるなら太い静脈で短時間にし、早めに CV へ。急に止めない（交換は2台目を準備してから）。'},
+  adr:{st:[.01,.02,.05,.1,.15,.2,.3],start:.02,max:.3,maxL:'見直しの目安',
+    use:'ノルアドレナリンで足りないショックへの追加、アトロピンが効かない徐脈、筋注に反応しないアナフィラキシー。',
+    how:'0.02〜0.05 γ で開始。5〜10分ごとに 0.02〜0.05 γ ずつ増やす。徐脈なら心拍数と血圧を見て調整。',
+    up:'0.3 γ を超えるようなら、原因と他の手段（ペーシング、機械的補助など）を検討。',
+    warn:'頻脈・不整脈、乳酸の上昇、高血糖。アナフィラキシーの最初の対応は 0.5 mg 筋注（持続静注ではない）。'},
+  dop:{st:[2,3,5,7,10,15,20],start:3,max:20,
+    use:'アトロピンが効かない症候性徐脈（ペーシングまでのつなぎ）、昇圧・強心。敗血症性ショックでは不整脈が多く、ノルアドレナリンが優先。',
+    how:'3〜5 γ で開始。血圧と心拍数を見て、5〜10分ごとに 2〜5 γ ずつ増やす。',
+    up:'10 γ を超えると血管収縮が強くなる。20 γ でも足りなければ他の薬へ。',
+    warn:'頻脈・不整脈。漏れると組織障害。'},
+  dob:{st:[1,2,3,5,7,10,15],start:2,max:15,
+    use:'心拍出量が足りないとき（心原性ショック、低灌流のある心不全、敗血症で心機能が落ちたとき）。',
+    how:'1〜2 γ で開始。尿量・乳酸・末梢の冷感などの灌流と血圧を見ながら、10〜15分ごとに 1〜2 γ ずつ増やす。通常 2〜10 γ。',
+    up:'10〜15 γ でも灌流が改善しなければ、機械的補助を含めて検討。',
+    warn:'頻脈・不整脈。血管が開いて血圧が下がることがある（昇圧薬が必要なことも）。'},
+  nic:{st:[.5,1,2,3,4,5,6],start:.5,max:6,
+    use:'高血圧緊急症、脳出血の降圧、大動脈解離（β遮断薬で心拍数を下げてから併用）。',
+    how:'0.5〜1 γ で開始。目標の血圧まで、5〜15分ごとに 0.5〜1 γ ずつ増やす。目標値は病態で決める（下げすぎに注意）。',
+    up:'6 γ でも目標に届かなければ、他の降圧薬の併用を検討。',
+    warn:'反射性頻脈、頭痛、静脈炎（末梢は太い静脈で、刺入部をこまめに観察）。降圧しすぎによる脳・腎の虚血。'},
+  dex:{st:[.1,.2,.3,.4,.5,.6,.7],start:.2,max:.7,
+    use:'人工呼吸中や抜管後の鎮静。呼吸抑制が少なく、声をかけると起きる浅い鎮静に向く。',
+    how:'0.2〜0.4 µg/kg/h で開始（初期負荷はしないことが多い）。RASS などの鎮静スケールを見て、30分ほどごとに 0.1〜0.2 ずつ調整。',
+    up:'0.7 µg/kg/h で足りなければ、鎮痛が足りているかを先に見直し、他の鎮静薬を検討。',
+    warn:'徐脈と低血圧。深い鎮静には向かない。'}
+};
+const useOf=id=>{let u=CALC_USE[id];return typeof u==='string'?CALC_USE[u]:u};
 function calcView(body){
   const n=el(`<div><div class="card"><div class="form">
     <label>薬剤<select class="c-p">${CALC.map(c=>`<option value="${c.id}">${esc(c.n)}</option>`).join('')}</select></label>
@@ -1092,6 +1127,7 @@ function calcView(body){
       <div class="card"><h3>投与量 → 流量</h3><label class="form" style="display:block"><span class="note">投与量</span><input class="c-g" type="number" inputmode="decimal" step="any" min="0" style="width:100%;margin-top:4px;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></label><p style="margin:12px 0 0"><span class="big o-r">--</span> <span>mL/h</span></p></div>
       <div class="card"><h3>流量 → 投与量</h3><label class="form" style="display:block"><span class="note">流量（mL/h）</span><input class="c-r" type="number" inputmode="decimal" step="any" min="0" value="6" style="width:100%;margin-top:4px;font-size:16px;min-height:44px;padding:8px 10px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink)"></label><p style="margin:12px 0 0"><span class="big o-g">--</span> <span class="o-gu">γ</span></p></div>
       <div class="card"><h3>濃度と目安</h3><p class="o-c" style="margin:0"></p><p class="o-one" style="margin:6px 0 0"></p></div></div>
+    <div class="card o-use" style="margin-top:14px"></div>
     <div class="card" style="margin-top:14px"><h3>早見表</h3><div class="scroll"><table><thead><tr><th>投与量</th><th style="text-align:end">流量 mL/h</th></tr></thead><tbody class="o-t"></tbody></table></div></div>
     <p class="note">計算の確認用です。実際の投与は施設の希釈・指示・ダブルチェックに従ってください。</p></div>`);
   body.appendChild(n);const q=s=>$(s,n);
@@ -1105,8 +1141,11 @@ function calcView(body){
     q('.o-g').textContent=ok&&r>=0?fmt(r*conc/w/f,3):'--';q('.o-gu').textContent=unit;
     q('.o-c').textContent=ok?`濃度 ${fmt(conc,conc<10?2:1)} µg/mL`:'濃度と体重を入力してください';
     q('.o-one').textContent=ok?`1 mL/h ＝ ${fmt(conc/w/f,3)} ${unit}`:'';
-    const base=CALC.find(x=>x.id===q('.c-p').value).g,steps=[.25,.5,1,1.5,2,3].map(k=>+(base*k).toPrecision(2));
-    q('.o-t').innerHTML=ok?steps.map(s=>`<tr><td>${s} ${unit}</td><td style="text-align:end;font-family:'Share Tech Mono',monospace">${fmt(s*w*f/conc,2)}</td></tr>`).join(''):'';
+    const id=q('.c-p').value,us=useOf(id),base=CALC.find(x=>x.id===id).g;
+    const steps=us?us.st:[.25,.5,1,1.5,2,3].map(k=>+(base*k).toPrecision(2));
+    q('.o-t').innerHTML=ok?steps.map(s=>`<tr><td>${s} ${unit}${us&&s===us.start?' <span class="pill">開始の目安</span>':''}${us&&s===us.max?' <span class="pill warn">${us.maxL||'上限の目安'}</span>':''}</td><td style="text-align:end;font-family:'Share Tech Mono',monospace">${fmt(s*w*f/conc,2)}</td></tr>`).join(''):'';
+    const ou=q('.o-use');ou.hidden=!us;
+    if(us)ou.innerHTML=`<h3>使い方の目安（成人）</h3><dl class="use-dl"><dt>使う場面</dt><dd>${us.use}</dd><dt>開始と増量</dt><dd>${us.how}${ok?`<br><span class="note">この濃度・体重なら、開始の目安 ${us.start} ${unit} ＝ ${fmt(us.start*w*f/conc,2)} mL/h</span>`:''}</dd><dt>足りないとき</dt><dd>${us.up}</dd><dt>注意</dt><dd>${us.warn}</dd></dl><p class="note" style="margin:8px 0 0">一般的な目安です。施設の指示・添付文書・上級医の判断を優先してください。</p>`;
   }
   q('.c-p').addEventListener('change',load);
   $$('input,select',n).forEach(x=>{if(!x.classList.contains('c-p'))x.addEventListener('input',calc)});
