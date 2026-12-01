@@ -534,11 +534,20 @@ function renderInfusion(ip,opt={}){
 
 /* ================= 講義 ================= */
 const FIG_SIPHON=`<svg class="fig" viewBox="0 0 520 220" role="img" aria-label="ポンプが患者より高く、押子が固定されていないと落差で薬が流れ込む図">
-  <rect x="20" y="30" width="200" height="56" rx="10" fill="var(--dev)" stroke="var(--dev2)" stroke-width="2"/>
-  <rect x="34" y="46" width="120" height="22" rx="3" fill="#f4f9fd" stroke="var(--mut)"/><rect x="35" y="47" width="80" height="20" fill="#c9dff3"/>
-  <rect x="115" y="47" width="5" height="20" fill="#4a4f55"/><rect x="120" y="54" width="44" height="6" fill="#9aa1a8"/><rect x="186" y="40" width="16" height="36" rx="3" fill="#8a9198"/>
-  <text x="168" y="104" font-size="12" fill="var(--alarm)" text-anchor="middle">押子とスライダーが離れている</text>
-  <path d="M34 57C0 57 10 170 380 170" fill="none" stroke="#e4572e" stroke-width="4"/>
+  <rect x="14" y="22" width="248" height="74" rx="10" fill="var(--dev)" stroke="var(--dev2)" stroke-width="2"/>
+  <!-- シリンジ：筒先（左）→外筒（目盛り・薬液）→ガスケット→押子→押し板。右のスライダーとは離れている -->
+  <rect x="36" y="53" width="12" height="10" rx="2" fill="#e9f1f8" stroke="var(--mut)"/>
+  <rect x="48" y="44" width="124" height="28" rx="3" fill="#f4f9fd" stroke="var(--mut)" stroke-width="1.5"/>
+  <rect x="49" y="45" width="73" height="26" fill="#c9dff3"/>
+  ${[0,1,2,3,4,5,6,7,8,9,10].map(k=>`<path d="M${56+k*11} 44v${k%5?5:9}" stroke="#7d8a96" stroke-width="1"/>`).join('')}
+  <rect x="122" y="45" width="7" height="26" rx="1.5" fill="#3d4247"/><path d="M124 45v26M127 45v26" stroke="#5c6369" stroke-width="1"/>
+  <rect x="172" y="36" width="5" height="44" rx="1.5" fill="#e9f1f8" stroke="var(--mut)"/>
+  <rect x="129" y="54" width="76" height="8" fill="#dfe6ec" stroke="#9aa6b0"/>
+  <rect x="205" y="42" width="6" height="32" rx="2" fill="#dfe6ec" stroke="#9aa6b0"/>
+  <rect x="232" y="34" width="18" height="48" rx="3" fill="#8a9198" stroke="#6b737a"/><path d="M232 46h-6M232 70h-6" stroke="#6b737a" stroke-width="3"/>
+  <path d="M214 58h14" stroke="var(--alarm)" stroke-width="2" stroke-dasharray="3 3"/>
+  <text x="186" y="114" font-size="12" fill="var(--alarm)" text-anchor="middle">押し板がスライダーに固定されていない</text>
+  <path d="M36 58C0 58 10 170 380 170" fill="none" stroke="#e4572e" stroke-width="4"/>
   <circle cx="420" cy="170" r="26" fill="var(--panel2)" stroke="var(--mut)" stroke-width="2"/><text x="420" y="175" font-size="13" text-anchor="middle" fill="var(--ink)">患者</text>
   <path d="M300 58v104" stroke="var(--mut)" stroke-width="2" stroke-dasharray="4 4"/><path d="M294 66l6-10 6 10M294 154l6 10 6-10" fill="none" stroke="var(--mut)" stroke-width="2"/>
   <text x="312" y="114" font-size="13" fill="var(--ink)">落差</text>
