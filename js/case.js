@@ -267,7 +267,7 @@ function makeCase(o){
     if(s.drainIn&&!dr.clamp&&dr.seal>=1.5&&dr.sucConn&&dr.wall.on&&dr.sucWater>=10&&dr.bub>0){if(!s.nSet)ctx.mark('setup');s.setOk=1;if(!pl.heal)pl.heal=90}
     if(s.drainIn&&!s.setOk&&due('set3',120))staff('上級医「バッグを準備して、クランプを開けたよ」',()=>{dr.seal=2;dr.sucWater=15;dr.sucConn=true;dr.wall.on=true;if(!dr.wall.kpa)dr.wall.kpa=-2;dr.clamp=false;s.nSet=1});
     if(hold('ten',pl.V>=2300,120)){ctx.finish(false,'緊張性気胸が解除されず、心停止（PEA）になりました。陽圧換気中の気胸は急速に悪化します。');return}
-    if(s.setOk&&pl.V<300&&vs&&vs.spo2>=90){s.rT=(s.rT||0)+dt;if(s.rT>40){if(!s.nSet)ctx.mark('resolved');s.fn.toShock()}}else s.rT=0;
+    if(s.setOk&&pl.V<800&&vs&&vs.spo2>=90){s.rT=(s.rT||0)+dt;if(s.rT>40){if(!s.nSet)ctx.mark('resolved');s.fn.toShock()}}else s.rT=0;
     if(s.stage===3&&s.setOk&&due('s3',150))s.fn.toShock();
   }
   // 5 心停止：時間内に終わらなければ上級医が引き継ぐ

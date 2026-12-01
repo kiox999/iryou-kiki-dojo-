@@ -18,8 +18,10 @@ function sysTick(dr,pl,p,dt){
   let inflow=pl.leak;
   if(dr.disc)inflow+=300;
   if(patent&&!sealed)inflow+=400;
+  // 抜ける量：肺からのリークはそのまま出ていき、たまった空気は肺が膨らむのに合わせて少しずつ抜ける
+  // （たまった分の時定数：吸引あり 約3分、水封のみ 約6分。気胸 1.5 L なら吸引で 10分前後、水封で 20分前後でほぼ抜ける）
   const cap=patent&&sealed?(suc>0?700:400):0;
-  const out=cap*Math.min(1,pl.V/150);
+  const out=cap?Math.min(cap,Math.min(inflow,cap)+pl.V*(suc>0?1/3:1/6)):0;
   pl.V=Math.max(0,pl.V+(inflow-out)*dt/60);if(pl.V<2&&inflow<1)pl.V=0;pl.airOut=out;
   const cl=dr.cLeak>0&&sealed&&(!dr.clampAt||dr.clampAt==='A')?dr.cLeak:0;pl.sealAir=out+cl;
   if(pl.heal)pl.leak*=Math.exp(-dt/pl.heal);
@@ -62,7 +64,7 @@ function unitSvg(dr,pl,rr,u){
   for(let v=0;v<=25;v+=5)g+=`<path d="M${sx} ${bot-v*cm}h10" stroke="#3d4a55"/><text x="${sx+13}" y="${bot-v*cm+4}" font-size="10" fill="#3d4a55">${v}</text>`;
   g+=`<rect x="${sx+sw/2+6}" y="${top-20}" width="8" height="${bot-top+10}" fill="#e5edf2" stroke="#8a9aa6"/>`;
   if(dr.bub>0&&dr.sucWater>0){const nb=dr.bub>1?9:dr.bub>.4?5:3,dur=dr.bub>1?.45:1.1;
-    for(let i=0;i<nb;i++)g+=`<circle cx="${sx+sw/2+10+(i%3-1)*6}" r="${dr.bub>1?4:3}" fill="#fff" stroke="#6fa3cf"><animate attributeName="cy" values="${bot-4};${wy+4}" dur="${dur}s" begin="${(i*dur/nb).toFixed(2)}s" repeatCount="indefinite"/></circle>`}
+    for(let i=0;i<nb;i++)g+=`<circle cx="${sx+sw/2+10+(i%3-1)*6}" cy="${bot-4}" r="${dr.bub>1?4:3}" fill="#fff" stroke="#6fa3cf"><animate attributeName="cy" values="${bot-4};${wy+4}" dur="${dur}s" begin="${(i*dur/nb).toFixed(2)}s" repeatCount="indefinite"/></circle>`}
   g+=`<text x="${sx+sw/2}" y="${bot+16}" text-anchor="middle" font-size="10" fill="#3d4a55">cmH₂O</text>`;
   // 水封室（U字管）
   const wx=124,ww=78,ny=bot,base=bot-10;
@@ -80,7 +82,7 @@ function unitSvg(dr,pl,rr,u){
     if(show&&(dr.fluct>0||(pl&&pl.sealAir>0))){
       const cont=lc==='cont',n=cont?6:4;
       for(let i=0;i<n;i++){const d=cont?.5:+per;
-        g+=`<circle cx="${wx+12+(i%2)*9}" r="3.5" fill="#fff" stroke="#6fa3cf" ${cont||dr.cough>0?'':'opacity="0"'}>
+        g+=`<circle cx="${wx+12+(i%2)*9}" cy="${bot-2}" r="3.5" fill="#fff" stroke="#6fa3cf" ${cont||dr.cough>0?'':'opacity="0"'}>
           <animate attributeName="cy" values="${bot-2};${bot-h-2}" dur="${cont||dr.cough>0?.5:d}s" begin="${(i*.12).toFixed(2)}s" repeatCount="indefinite"/>
           ${cont||dr.cough>0?'':`<animate attributeName="opacity" values="0;0;1;1;0" keyTimes="0;.5;.55;.95;1" dur="${per}s" repeatCount="indefinite"/>`}</circle>`}
     }
@@ -672,11 +674,11 @@ function freeView(body){
   const sim=new D.Sim();let P,dr,pl,u,w,c,mon,xr;
   const n=el(`<div class="free"><aside class="play-side"><div class="mon-slot"></div>
     <div class="card"><h3>練習の条件</h3><div class="form"><label>状態<select class="f-p">${Object.entries(PRE).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select></label></div>
-      <div class="row" style="margin-top:12px"><div class="spd" role="group" aria-label="時間の速さ">${[1,5,10,30].map(v=>`<button type="button" data-s="${v}" aria-pressed="${v===5}">×${v}</button>`).join('')}</div><button class="btn b-reset" type="button">リセット</button></div>
+      <div class="row" style="margin-top:12px"><div class="spd" role="group" aria-label="時間の速さ">${[1,5,10,30].map(v=>`<button type="button" data-s="${v}" aria-pressed="${v===1}">×${v}</button>`).join('')}</div><button class="btn b-reset" type="button">リセット</button></div>
       <h3 style="margin-top:14px">トラブルを起こす</h3><div class="ctl"><button class="chip" type="button" data-t="kink">チューブを体の下敷きに</button><button class="chip" type="button" data-t="loop">チューブをたるませる</button><button class="chip" type="button" data-t="disc">接続部を外す</button></div>
       <p class="note">状態を変えたら「リセット」。</p></div>
     <div class="card"><h3>胸腔の状態（フリー操作だけの表示）</h3><p class="fr-st note" style="margin:0"></p></div></aside><div class="devs dv"></div></div>`);
-  body.appendChild(n);D.mod.freeLayout(n);const mk=D.mobileKit(n,()=>P,[['dev','機器'],['side','モニター・記録']],{sim});sim.speed=5;
+  body.appendChild(n);D.mod.freeLayout(n);const mk=D.mobileKit(n,()=>P,[['dev','機器'],['side','モニター・記録']],{sim});sim.speed=1;
   function setup(){
     const pr=PRE[$('.f-p',n).value];
     P=new D.Patient(PT({label:'練習用患者',dx:pr.label}));
