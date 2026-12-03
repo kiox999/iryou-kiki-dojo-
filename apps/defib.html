@@ -806,7 +806,7 @@ const trDur=()=>Number(($('#trDur')||{}).value||0);
 const trLabel=()=>$('#trDur').selectedOptions[0].textContent;
 function startTr(to){const from={};for(const k of Object.keys(to))from[k]=pt[k];const keep=TR?TR.to:{};TR={from:{...(TR?TR.cur:{}),...from},to:{...keep,...to},cur:{},t0:Date.now(),dur:trDur()*1000};for(const k of Object.keys(TR.to))if(!(k in TR.from))TR.from[k]=pt[k]}
 function applyGradual(p){const now={},num={};for(const [k,v] of Object.entries(p)){if(NUMK.includes(k)&&trDur()>0&&k!=='hr')num[k]=v;else if(NUMK.includes(k)&&trDur()>0&&k==='hr'&&!(p.rhythm&&p.rhythm!==pt.rhythm))num[k]=v;else now[k]=v}now.nibpSeq=pt.nibpSeq+(Object.keys(num).length?0:1);setPt(now);if(Object.keys(num).length)startTr(num);syncSliders()}
-setInterval(()=>{if(!TR||role!=='inst')return;const f=Math.min(1,(Date.now()-TR.t0)/TR.dur),patch={};for(const k of Object.keys(TR.to)){patch[k]=Math.round(TR.from[k]+(TR.to[k]-TR.from[k])*f);TR.cur[k]=patch[k]}setPt(patch);for(const k of Object.keys(patch)){const o=$('#o_'+k);if(o)o.textContent=patch[k]}const st=$('#trSt');st.hidden=false;st.textContent='変化中 '+Math.round(f*TR.dur/1000)+' / '+Math.round(TR.dur/1000)+'秒（押すと止める）';if(f>=1){TR=null;st.hidden=true;syncSliders()}},250);
+setInterval(()=>{if(!TR||role!=='inst')return;const f=Math.min(1,(Date.now()-TR.t0)/TR.dur),patch={};for(const k of Object.keys(TR.to)){patch[k]=Math.round(TR.from[k]+(TR.to[k]-TR.from[k])*f);TR.cur[k]=patch[k]}setPt(patch);for(const k of Object.keys(patch)){const o=$('#o_'+k);if(o)o.textContent=patch[k]}const st=$('#trSt');st.hidden=false;st.textContent='変化中 '+Math.round(f*TR.dur/1000)+' / '+Math.round(TR.dur/1000)+'秒（押すと止める）';if(f>=1){TR=null;st.hidden=true;syncSliders()}},1000);
 function syncSliders(){for(const [k] of SLD){const s=$('#s_'+k);if(s){s.value=pt[k];$('#o_'+k).textContent=pt[k]}}$('#age').value=pt.age;$('#wt').value=pt.wt}
 function updInstToggles(){[['#tPulse','pulse'],['#tAir','airway'],['#tPoor','poor'],['#tCpr','cpr'],['#tCap','capno'],['#tSpo','spo2on'],['#tPP','pacePulse']].forEach(([id,k])=>$(id).classList.toggle('on',!!pt[k]));document.querySelectorAll('#rhyBtns button').forEach(b=>b.classList.toggle('on',b.dataset.r===pt.rhythm))}
 function newRoom(){const c=String(Math.floor(1000+Math.random()*9000));$('#roomCode').textContent=c;try{localStorage.setItem('rmdInst',c)}catch(e){}joinRoom(c)}
@@ -839,7 +839,7 @@ function doseOf(d,p,n){
 }
 
 /* ---------- megacode ---------- */
-const ACT={us:'エコー（心臓・肺）',abg:'血液ガス・電解質',exam:'身体診察',needle:'胸腔の減圧（穿刺・ドレナージ）',pericard:'心嚢穿刺',blood:'輸血・止血',lysis:'血栓溶解薬',qcpr:'圧迫の質を見直す・交代',cpr:'胸骨圧迫を開始',check:'2分経過・リズム確認',pulse:'脈拍確認',bvm:'酸素・BVM換気',airway:'高度な気道確保',iv:'IV/IO確保',vagal:'迷走神経刺激',drip:'血管作動薬の持続投与',post:'ROSC後ケア・安定化へ'};
+const ACT={abx:'血液培養・抗菌薬の開始',us:'エコー（心臓・肺）',abg:'血液ガス・電解質',exam:'身体診察',needle:'胸腔の減圧（穿刺・ドレナージ）',pericard:'心嚢穿刺',blood:'輸血・止血',lysis:'血栓溶解薬',qcpr:'圧迫の質を見直す・交代',cpr:'胸骨圧迫を開始',check:'2分経過・リズム確認',pulse:'脈拍確認',bvm:'酸素・BVM換気',airway:'高度な気道確保',iv:'IV/IO確保',vagal:'迷走神経刺激',drip:'血管作動薬の持続投与',post:'ROSC後ケア・安定化へ'};
 const BASIC=['cpr','pulse','bvm','iv','airway','qcpr','vagal'];
 const SC=[
 {id:'avf',t:'成人 VF/無脈性VT',age:'adult',wt:70,sub:'救急外来の待合で倒れた62歳男性',
@@ -989,7 +989,7 @@ let MC=null;
 function buildMega(){
   renderScenList();
   $('#aBasic').innerHTML=BASIC.map(a=>'<button data-a="'+a+'">'+ACT[a]+'</button>').join('');
-  $('#aDrug').innerHTML='<div class="cat" style="grid-column:1/-1;margin:0">静注・ボーラス（押すと用量を選択）</div>'+DRUGS.map(d=>'<button data-g="'+d+'">'+DNAME[d]+'</button>').join('')+'<div class="cat" style="grid-column:1/-1;margin:6px 0 0">持続投与</div><button data-a="drip">血管作動薬</button>';
+  $('#aDrug').innerHTML='<div class="cat" style="grid-column:1/-1;margin:0">静注・ボーラス（押すと用量を選択）</div>'+DRUGS.map(d=>'<button data-g="'+d+'">'+DNAME[d]+'</button>').join('')+'<div class="cat" style="grid-column:1/-1;margin:6px 0 0">持続投与・その他</div><button data-a="drip">血管作動薬</button><button data-a="abx">血液培養・抗菌薬</button>';
   $('#aHT').innerHTML='<div class="cat" style="grid-column:1/-1;margin:0">検査</div>'+Object.keys(EXAM).map(a=>'<button data-a="'+a+'">'+EXAM[a]+'</button>').join('')+'<div class="cat" style="grid-column:1/-1;margin:6px 0 0">治療（原因の解除）</div>'+Object.keys(PROC).map(a=>'<button data-a="'+a+'">'+PROC[a]+'</button>').join('');
   $('#htSel').innerHTML='<option value="">疑う原因を選ぶ</option>'+HT.map(([k,l])=>'<option value="'+k+'">'+l+'</option>').join('');
 }
@@ -1043,6 +1043,7 @@ function goNode(id){
   const patch={...(n.pt||{})};if(n.bp)patch.nibpSeq=pt.nibpSeq+1;
   setPt(patch,false);
   $('#mSay').textContent=n.say;
+  if(n.skip&&MC.ever.has(n.skip[0])){fb('g','✓ '+ACT[n.skip[0]]+'：すでに済んでいます');goNode(n.skip[1]);return}
   $('#mGuide').hidden=!MC.guide||!n.hint;if(MC.guide)$('#mGuide').textContent='ヒント：'+(n.hint||'');
   const okk=n.ok?Object.keys(n.ok):[];if(okk.length===1&&okk[0]==='post'&&n.ok.post[0]==='end'){const cur=id;$('#mActs').hidden=true;$('#mCyc').hidden=true;setTimeout(()=>{if(MC&&!MC.over&&MC.cur===cur)goNode('end')},2200)}
   if(pt.cpr){if(MC.cyc==null)MC.cyc=simNow()}else MC.cyc=null;
@@ -1260,12 +1261,13 @@ SC.push(
  story:'78歳女性。2日前から発熱と排尿時の痛み。今朝からぐったりして、家族に連れられて来院。手足は温かい。',
  pt:{rhythm:'stach',hr:128,pulse:true,spo2:93,sys:76,dia:38,capno:false},
  find:{us:'下大静脈は細く呼吸性変動が大きい。左室は過収縮。心嚢液なし。',abg:'pH 7.28、HCO3 16、乳酸 5.6、K 3.8、血糖 168。',exam:'体温39.2℃。右肋骨脊柱角に叩打痛。呼吸音の左右差なし。'},
- points:['ショックの洞性頻脈は代償。電気ショック・アデノシン・抗不整脈薬は不要','敗血症性ショック：晶質液を急速投与し、反応を見ながら繰り返す','輸液をしても平均血圧65未満なら血管収縮薬（第一選択はノルアドレナリン）','血液培養をとり、1時間以内に抗菌薬'],
+ points:['ショックの洞性頻脈は代償。電気ショック・アデノシン・抗不整脈薬は不要','敗血症性ショック：晶質液を急速投与し、反応を見ながら繰り返す','輸液をしても平均血圧65未満なら血管収縮薬（第一選択はノルアドレナリン）','血液培養（2セット）をとり、できるだけ早く（1時間以内に）抗菌薬を開始。輸液や昇圧と並行して進める'],
  n:{
-  s0:{bp:1,say:'HR 128、P波のある規則的な頻拍。血圧76/38、体温39.2℃。',hint:'洞性頻脈はショックへの代償です。まずIV確保。',ok:{iv:['s1']},fine:['bvm','pulse','abg','us','exam'],bad:{shock:'洞性頻脈です。電気的除細動は適応外です。',aden:'洞性頻脈にアデノシンは無効です。',amio:'洞性頻脈に抗不整脈薬は使いません。原因の治療を。',fluid:'まず静脈路の確保を。'}},
-  s1:{say:'IV確保。次は？',hint:'晶質液を急速投与（成人では30 mL/kgを目安）。',ok:{fluid:['s2']},fine:['bvm','pulse','abg','us','exam'],bad:{shock:'洞性頻脈です。',aden:'洞性頻脈にアデノシンは無効です。',drip:'まず輸液負荷です。'}},
-  s2:{pt:{hr:118,sys:84,dia:44},bp:1,say:'輸液後も血圧84/44（平均血圧57）。',hint:'輸液を続けても平均血圧65未満なら、血管収縮薬（ノルアドレナリン）を開始。',ok:{drip:['s3']},fine:['fluid','bvm','pulse','abg','us','exam'],bad:{shock:'洞性頻脈です。',aden:'洞性頻脈にアデノシンは無効です。'}},
-  s3:NODE_END({hr:104,sys:102,dia:58},'血管収縮薬を開始。血圧102/58（平均血圧73）。','血液培養と抗菌薬、感染源の検索（尿・画像）へ。')
+  s0:{bp:1,say:'HR 128、P波のある規則的な頻拍。血圧76/38、体温39.2℃。',hint:'洞性頻脈はショックへの代償です。まずIV確保。',ok:{iv:['s1']},fine:['bvm','pulse','abg','us','exam','abx'],bad:{shock:'洞性頻脈です。電気的除細動は適応外です。',aden:'洞性頻脈にアデノシンは無効です。',amio:'洞性頻脈に抗不整脈薬は使いません。原因の治療を。',fluid:'まず静脈路の確保を。'}},
+  s1:{say:'IV確保。次は？',hint:'晶質液を急速投与（成人では30 mL/kgを目安）。並行して血液培養と抗菌薬を。',ok:{fluid:['s2']},fine:['bvm','pulse','abg','us','exam','abx'],bad:{shock:'洞性頻脈です。',aden:'洞性頻脈にアデノシンは無効です。',drip:'まず輸液負荷です。'}},
+  s2:{pt:{hr:118,sys:84,dia:44},bp:1,say:'輸液後も血圧84/44（平均血圧57）。',hint:'輸液を続けても平均血圧65未満なら、血管収縮薬（ノルアドレナリン）を開始。',ok:{drip:['s3']},fine:['fluid','bvm','pulse','abg','us','exam','abx'],bad:{shock:'洞性頻脈です。',aden:'洞性頻脈にアデノシンは無効です。'}},
+  s3:{pt:{hr:104,sys:102,dia:58},bp:1,say:'血管収縮薬を開始。血圧102/58（平均血圧73）。ほかに急ぐことは？',hint:'敗血症性ショックでは、血液培養をとって1時間以内に抗菌薬を開始します。',skip:['abx','s4'],ok:{abx:['s4']},fine:['fluid','drip','bvm','pulse','abg','us','exam'],bad:{shock:'洞性頻脈です。',aden:'洞性頻脈にアデノシンは無効です。'}},
+  s4:NODE_END({hr:100,sys:104,dia:60},'血液培養をとり、抗菌薬を開始しました。','感染源の検索（尿・画像）と、ドレナージが必要かの判断へ。')
  }},
 {id:'psvtu',t:'小児 不安定な頻拍（SVT）',age:'child',wt:18,sub:'動悸と腹痛でぐったりした5歳男児',
  story:'5歳男児（18 kg）。半日前から動悸と腹痛を訴え、ぐったりしている。顔色が悪く、手足が冷たい。脈は触れます。',
@@ -1333,8 +1335,8 @@ $('#mRosc')&&$('#mRosc').addEventListener('click',e=>{const bt=e.target.closest(
   MC.rq++;if(MC.rq>=MC.rset.length){MC.inRosc=false;MC.roscDone=true;$('#mRosc').hidden=true;finish()}else renderRosc()});
 
 /* ---------- custom scenarios (editor + storage) ---------- */
-const ACTS_ALL=['us','abg','exam','needle','pericard','blood','lysis','qcpr','cpr','pulse','bvm','airway','iv','vagal','drip','post','epi','amio','lido','atro','aden','mg','ca','fluid','shock','pace','check'];
-const OKOPT=['us','abg','exam','needle','pericard','blood','lysis','qcpr','cpr','pulse','bvm','airway','iv','vagal','drip','post','epi','amio','lido','atro','aden','mg','ca','fluid','shock:defib','shock:sync','pace'];
+const ACTS_ALL=['abx','us','abg','exam','needle','pericard','blood','lysis','qcpr','cpr','pulse','bvm','airway','iv','vagal','drip','post','epi','amio','lido','atro','aden','mg','ca','fluid','shock','pace','check'];
+const OKOPT=['abx','us','abg','exam','needle','pericard','blood','lysis','qcpr','cpr','pulse','bvm','airway','iv','vagal','drip','post','epi','amio','lido','atro','aden','mg','ca','fluid','shock:defib','shock:sync','pace'];
 /* 指導者用：その場面で期待する電気ショックを「同期／非同期・エネルギー」で書く（chk の基準と同じ） */
 function shockExp(sc,ids,i){const o=sc.n[ids[i]].ok.shock||[],kind=o[1],mn=o[2],ped=sc.age!=='adult',w=sc.wt;
   if(kind!=='defib'&&kind!=='sync')return '電気ショック';

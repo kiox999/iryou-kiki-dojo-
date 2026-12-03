@@ -44,9 +44,9 @@ function makeRoom(u){
     var col=fs.collection('rooms').doc(name),peersC=col.collection('peers'),evC=col.collection('events'),pres={},since=Date.now()-2000,listeners=[],peerFns=[],last=[],snapPeers=Object.freeze([]),timer=null,unsP=null,unsE=null,left=false;
     function write(){if(left)return Promise.resolve();return peersC.doc(me).set({by:u.uid,presence:pres,t:Date.now()}).catch(function(){})}
     var pend=null;function soon(){if(pend)return pend;pend=new Promise(function(ok){setTimeout(function(){pend=null;write().then(ok)},400)});return pend}
-    timer=setInterval(write,10000);write();
+    timer=setInterval(write,60000);write(); // 生存確認は60秒ごと（変化はすぐ送る）
     function startPeers(){if(unsP)return;unsP=peersC.onSnapshot(function(q){
-      var now=Date.now(),arr=[];q.forEach(function(d){var v=d.data();if(!v||now-(v.t||0)>35000)return;arr.push(Object.freeze({peer:d.id,by:v.by||null,isMe:v.by===u.uid,sameTab:d.id===me,kind:'viewer',guest:false,presence:Object.freeze(v.presence||{}),updatedAt:v.t||now}))});
+      var now=Date.now(),arr=[];q.forEach(function(d){var v=d.data();if(!v||now-(v.t||0)>150000)return;arr.push(Object.freeze({peer:d.id,by:v.by||null,isMe:v.by===u.uid,sameTab:d.id===me,kind:'viewer',guest:false,presence:Object.freeze(v.presence||{}),updatedAt:v.t||now}))});
       var ids=function(a){return a.map(function(p){return p.peer})},old=ids(last),nw=ids(arr);
       var ch={peers:Object.freeze(arr),joined:arr.filter(function(p){return old.indexOf(p.peer)<0}),left:last.filter(function(p){return nw.indexOf(p.peer)<0}),updated:arr.filter(function(p){var o=last.find(function(x){return x.peer===p.peer});return o&&o.updatedAt!==p.updatedAt})};
       last=arr;snapPeers=ch.peers;peerFns.forEach(function(f){try{f(ch)}catch(e){}})},function(){})}
@@ -65,8 +65,9 @@ function makeRoom(u){
     addEventListener('pagehide',function(){if(!left)peersC.doc(me).delete().catch(function(){})});
     return R;
   }
-  var lobby=Room('lobby');
-  return Object.freeze({emit:lobby.emit,on:lobby.on,presence:lobby.presence,peers:lobby.peers,onPeers:lobby.onPeers,connected:lobby.connected,onConnection:lobby.onConnection,
+  // ロビーは実際に使われるまで作らない（使っていない端末が書き込み続けないように）
+  var lobbyR=null;function lob(){return lobbyR||(lobbyR=Room('lobby'))}
+  return Object.freeze({emit:function(t,d){return lob().emit(t,d)},on:function(t,f){return lob().on(t,f)},presence:function(p){return lob().presence(p)},peers:function(){return lobbyR?lobbyR.peers():Object.freeze([])},onPeers:function(f){return lob().onPeers(f)},connected:function(){return true},onConnection:function(f){setTimeout(function(){f(true)},0);return function(){}},
     join:function(name){if(!/^[a-z0-9][a-z0-9_.-]{0,47}$/.test(name))return Promise.reject({code:'invalid_argument'});return Promise.resolve(rooms[name]||(rooms[name]=Room('r-'+name)))},
     canSendToClaudeSession:function(){return Promise.resolve('off')},sendToClaudeSession:function(){return Promise.reject({code:'claude_unavailable'})}});
 }
