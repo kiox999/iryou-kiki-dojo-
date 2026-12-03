@@ -445,11 +445,16 @@ let simT=0, ev=[], pl=[], vb=[], G={nA:0,nV:0,nP:0,k:0}, curR='', shockT=-99;
 const isC=()=>!!(RH[pt.rhythm]&&RH[pt.rhythm].c);
 const cap=()=>dev.pace&&!dev.pausePace&&dev.paceMa>=pt.paceThr;
 const perf=()=>cap()?(pt.pacePulse!==false):(pt.pulse&&!isC());
-function resetGen(){G={nA:simT+.05,nV:simT+.35,nP:simT+.1,k:0};curR=pt.rhythm}
-function Pw(t){ev.push({t,a:.13,w:.035})}
-function QRSn(t,rr){ev.push({t:t-.028,a:-.09,w:.009},{t,a:1,w:.012},{t:t+.028,a:-.24,w:.011},{t:t+.3*Math.sqrt(Math.min(rr,1.5)),a:.27,w:.06})}
-function QRSw(t){ev.push({t,a:.85,w:.04},{t:t+.085,a:-.55,w:.045},{t:t+.34,a:-.32,w:.08})}
-function beat(t){vb.push({t,bp:0,mk:0});if(perf()){const hr=cap()?dev.paceRate:pt.hr;pl.push({t:t+.22,k:clamp(60/Math.max(hr,1)/.75,.35,1)})}}
+/* リズムが変わったら、先読み（2秒先まで）で作ってあった前のリズムの拍を捨てる（捨てないと新旧の拍が重なってRが余分に出る）。
+   新しいリズムの最初の拍は、直前の拍から自然な間隔をあけて始める */
+let ADN=null; // アデノシンの効果：{mc,t1,t2,nx}。t1〜t2 は房室伝導が止まり拍が出ない
+function resetGen(){const c=simT;ev=ev.filter(e=>(e.g!=null?e.g:e.t)<=c);vb=vb.filter(b=>b.t<=c);pl=pl.filter(p=>(p.b!=null?p.b:p.t)<=c);
+  let lb=-1e9;for(const b of vb)if(b.t>lb)lb=b.t;const rr=60/Math.max(pt.hr,8);
+  G={nA:Math.max(c+.05,lb+Math.min(rr,1.2)*.85-.16),nV:Math.max(c+.35,lb+Math.min(rr,1.2)*.85),nP:c+.1,k:0};curR=pt.rhythm}
+function Pw(t){ev.push({t,a:.13,w:.035,g:t})}
+function QRSn(t,rr){ev.push({t:t-.028,a:-.09,w:.009,g:t},{t,a:1,w:.012,g:t},{t:t+.028,a:-.24,w:.011,g:t},{t:t+.22*Math.sqrt(Math.min(rr,1.5)),a:.27,w:.05,g:t})}
+function QRSw(t){ev.push({t,a:.85,w:.04,g:t},{t:t+.085,a:-.55,w:.045,g:t},{t:t+.34,a:-.32,w:.08,g:t})}
+function beat(t){vb.push({t,bp:0,mk:0});if(perf()){const hr=cap()?dev.paceRate:pt.hr;pl.push({t:t+.22,b:t,k:clamp(60/Math.max(hr,1)/.75,.35,1)})}}
 function genUntil(T){
   if(pt.off){G.nA=G.nV=G.nP=T;return}
   if(pt.rhythm!==curR)resetGen();
@@ -459,8 +464,10 @@ function genUntil(T){
   if(isC()){G.nA=T;return}
   if(C){ if(r==='chb'){while(G.nA<T){Pw(G.nA);G.nA+=60/78}} else G.nA=Math.max(G.nA,T); G.nV=Math.max(G.nV,T); return }
   if(G.nA<simT-1)G.nA=simT;
+  const A=ADN&&ADN.mc===MC?ADN:null;
   while(G.nA<T){
     const t=G.nA;
+    if(A&&t>=A.t1){G.nA=Math.max(T,A.t2);break}
     switch(r){
       case 'avb1':Pw(t);QRSn(t+.32,rr);beat(t+.32);G.nA+=rr;break;
       case 'wenck':Pw(t);if(G.k<3){const q=t+.16+.11*G.k;QRSn(q,rr);beat(q)}G.k=(G.k+1)%4;G.nA+=rr*.75;break;
@@ -618,7 +625,7 @@ let lastF=performance.now(), alT=0, rdyT=0;
 function frame(now){
   const dt=Math.min(.1,(now-lastF)/1000);lastF=now;
   if(view==='home'){heroStep(dt);requestAnimationFrame(frame);return}
-  simT+=dt;genUntil(simT+2);
+  simT+=dt;adnTick();genUntil(simT+2);
   for(const b of vb){if(!b.bp&&b.t<=simT){b.bp=1;if(!(pt.cpr&&!perf())){const f=(pt.spo2on&&perf())?380+(pt.spo2-60)*13:660;tone(f,.07,.05);const h=$('#heart');h.classList.add('b');setTimeout(()=>h.classList.remove('b'),120)}if(dev.sync&&pendSync){pendSync=false;fireShock()}}}
   if(pendSync&&simT-pendSyncT>2.5){pendSync=false;flash('Sync: No R-wave Detected');}
   if(W>0)drawStep();prune();
@@ -1096,9 +1103,17 @@ function chk(kind,a,pl,mn){
   if(DNAME[a])return chkDose(a,pl);
   return null;
 }
+/* アデノシン：急速静注の数秒後に房室結節の伝導が一過性に止まり、数秒の休止（ほぼ平坦な基線）。
+   そのあと次の状態（洞調律、または再びSVT）が始まる。実際は投与から効果まで10〜20秒ほどかかるが、ここでは短縮 */
+function adnStart(nx){const ped=pt.age!=='adult';
+  ADN={mc:MC,t1:simT+(ped?2:3),t2:simT+(ped?2:3)+(ped?2.5:3.5),nx};
+  $('#mSay').textContent='アデノシンを急速静注し、生食で後押し。モニターを観察しています……';$('#mGuide').hidden=true}
+function adnTick(){if(!ADN)return;if(ADN.mc!==MC||!MC||MC.over){ADN=null;return}if(simT<ADN.t2)return;
+  const nx=ADN.nx;ADN=null;resetGen();goNode(nx)}
 function needOK(n){return (n.need||[]).filter(q=>{const any=Array.isArray(q)?q:[q];return !any.some(a=>MC.done.has(a)||(n.ever&&MC.ever.has(a)))})}
 function act(a,pl){
   if(!MC||MC.over||MC.inRosc||MC.brief)return;const n=MC.sc.n[MC.cur];if(!n)return;
+  if(ADN&&ADN.mc===MC){fb('i','アデノシンの効果を観察中です。モニターを見てください。');return}
   if(EXAM[a]){showFind(a);const inOk=(n.ok&&n.ok[a])||(n.need||[]).flat().includes(a);if(!inOk)return}
   if(a==='pace'&&MC.paced)return;
   if(a==='pace'&&!pl.cap){if((n.ok&&n.ok.pace)){if(!MC.capMsg){MC.capMsg=1;fb('i','ペーサーON：電気的捕捉なし。捕捉するまで出力（mA）を上げてください。')}}else if(!n.bad||!n.bad.pace)miss('今はペーシングの適応ではありません。',3);else miss(n.bad.pace);return}
@@ -1118,6 +1133,7 @@ function act(a,pl){
     if(err==='wait')return;
     if(err){miss(lb+'：'+err);if(a==='shock')countUp();return}
     countUp();fb('g','✓ '+lb);if(a==='pace')MC.paced=true;
+    if(a==='aden'&&pt.pulse&&!isC()&&!cap()){adnStart(nx);return}
     if(a==='cpr'){setPt({cpr:true},false);MC.cyc=simNow()}
     goNode(nx);return;
   }
