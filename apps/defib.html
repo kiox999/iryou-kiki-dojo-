@@ -467,17 +467,27 @@ function genUntil(T){
   const A=ADN&&ADN.mc===MC?ADN:null;
   while(G.nA<T){
     const t=G.nA;
-    if(A&&t>=A.t1){G.nA=Math.max(T,A.t2);break}
+    if(A&&t>=A.t1){
+      if(!A.end){A.end=1;const lq=G.lq!=null?G.lq:t-rr;
+        // 房室結節で途切れるので、最後のQRSのあとに逆行性P波（IIで陰性）が1つ残る
+        if(r==='svt'||r==='junc')ev.push({t:lq+.075,a:-.11,w:.018,g:lq});
+        // 休止中：洞結節も抑えられて遅いが、洞性P波は出る。房室ブロックでQRSは続かない
+        const ps=A.tgt==='svt'?[1.7]:[1.35,2.7];for(const d of ps){const tp=lq+d;if(tp<A.t2-.2)Pw(tp)}}
+      G.nA=Math.max(T,A.t2);break}
     switch(r){
       case 'avb1':Pw(t);QRSn(t+.32,rr);beat(t+.32);G.nA+=rr;break;
       case 'wenck':Pw(t);if(G.k<3){const q=t+.16+.11*G.k;QRSn(q,rr);beat(q)}G.k=(G.k+1)%4;G.nA+=rr*.75;break;
       case 'mob2':Pw(t);if(G.k<2){QRSn(t+.18,rr);beat(t+.18)}G.k=(G.k+1)%3;G.nA+=rr*2/3;break;
       case 'chb':Pw(t);G.nA+=60/78;break;
-      case 'junc':case 'svt':QRSn(t,rr);beat(t);G.nA+=rr;break;
+      case 'junc':case 'svt':QRSn(t,rr);beat(t);G.lq=t;
+        // アデノシンが効きはじめると房室結節の伝導が遅れ、止まる直前の数拍だけRRがわずかに伸びる
+        G.nA+=rr*(A?1+.14*clamp((t-(A.t1-1.3))/1.3,0,1):1);break;
       case 'idio':case 'vt':QRSw(t);beat(t);G.nA+=rr;break;
       case 'af':QRSn(t,rr);beat(t);G.nA+=rr*(.55+.9*Math.random());break;
       case 'afl':QRSn(t,rr);beat(t);G.nA+=rr;break;
-      default:Pw(t);QRSn(t+.16,rr);beat(t+.16);G.nA+=rr*(1+(Math.random()-.5)*.04);
+      default:{let m=1+(Math.random()-.5)*.04,ec=false;if(G.pac!=null){G.pac--;if(G.pac===0)m=.62;else if(G.pac===-1){m=1.3;ec=true;G.pac=null}}
+        if(ec)ev.push({t,a:.09,w:.03,g:t});else Pw(t); // 早く出た拍（PAC）はP波の形が少し違う
+        QRSn(t+.16,rr);beat(t+.16);G.nA+=rr*m}
     }
   }
   if(r==='chb'){if(G.nV<simT-1)G.nV=simT;while(G.nV<T){QRSw(G.nV);beat(G.nV);G.nV+=rr}}
@@ -625,7 +635,7 @@ let lastF=performance.now(), alT=0, rdyT=0;
 function frame(now){
   const dt=Math.min(.1,(now-lastF)/1000);lastF=now;
   if(view==='home'){heroStep(dt);requestAnimationFrame(frame);return}
-  simT+=dt;adnTick();genUntil(simT+2);
+  simT+=dt;adnTick();adrTick();genUntil(simT+2);
   for(const b of vb){if(!b.bp&&b.t<=simT){b.bp=1;if(!(pt.cpr&&!perf())){const f=(pt.spo2on&&perf())?380+(pt.spo2-60)*13:660;tone(f,.07,.05);const h=$('#heart');h.classList.add('b');setTimeout(()=>h.classList.remove('b'),120)}if(dev.sync&&pendSync){pendSync=false;fireShock()}}}
   if(pendSync&&simT-pendSyncT>2.5){pendSync=false;flash('Sync: No R-wave Detected');}
   if(W>0)drawStep();prune();
@@ -1106,10 +1116,16 @@ function chk(kind,a,pl,mn){
 /* アデノシン：急速静注の数秒後に房室結節の伝導が一過性に止まり、数秒の休止（ほぼ平坦な基線）。
    そのあと次の状態（洞調律、または再びSVT）が始まる。実際は投与から効果まで10〜20秒ほどかかるが、ここでは短縮 */
 function adnStart(nx){const ped=pt.age!=='adult';
-  ADN={mc:MC,t1:simT+(ped?2:3),t2:simT+(ped?2:3)+(ped?2.5:3.5),nx};
+  const nn=MC.sc.n[nx],tgt=(nn&&nn.pt&&nn.pt.rhythm)||pt.rhythm;
+  ADN={mc:MC,t1:simT+(ped?2:3),t2:simT+(ped?2:3)+(ped?2.5:3.5),nx,tgt};
   $('#mSay').textContent='アデノシンを急速静注し、生食で後押し。モニターを観察しています……';$('#mGuide').hidden=true}
 function adnTick(){if(!ADN)return;if(ADN.mc!==MC||!MC||MC.over){ADN=null;return}if(simT<ADN.t2)return;
-  const nx=ADN.nx;ADN=null;resetGen();goNode(nx)}
+  const nx=ADN.nx;ADN=null;resetGen();goNode(nx);
+  // 洞調律への戻り始めは遅め（洞結節も抑えられているため）。数秒かけて目標の心拍数へ。途中でPACが1つ混じることがある
+  if(pt.rhythm==='nsr'){const to=pt.hr,from=Math.round(to*.6);ADR={mc:MC,from,to,t0:simT,dur:7};pt.hr=from;resetGen();G.nA=simT+.35;if(Math.random()<.6)G.pac=3}}
+let ADR=null;
+function adrTick(){if(!ADR)return;if(ADR.mc!==MC||!MC||MC.over||pt.rhythm!=='nsr'){ADR=null;return}const k=Math.min(1,(simT-ADR.t0)/ADR.dur);
+  pt.hr=Math.round(ADR.from+(ADR.to-ADR.from)*(1-Math.pow(1-k,2)));if(k>=1){pt.hr=ADR.to;ADR=null}}
 function needOK(n){return (n.need||[]).filter(q=>{const any=Array.isArray(q)?q:[q];return !any.some(a=>MC.done.has(a)||(n.ever&&MC.ever.has(a)))})}
 function act(a,pl){
   if(!MC||MC.over||MC.inRosc||MC.brief)return;const n=MC.sc.n[MC.cur];if(!n)return;
