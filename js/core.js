@@ -550,7 +550,7 @@ const ICONS={
 function hub(app){
   const prog=id=>mods[id]&&mods[id].progress?mods[id].progress():'';
   app.appendChild(el(`<div><section class="band">
-    <div class="hero"><div><h1>研修医のための<br>医療機器道場</h1>
+    <div class="hero"><div><a class="koubou-back" href="https://kiox999.github.io/">← カシオレ工房のトップへ</a><h1>研修医のための<br>医療機器道場</h1>
       <p>病棟や救急で毎日のように使うのに、教わる機会の少ない機器を、講義・シナリオ・フリー操作で練習します。仕上げは段位認定です。</p><p class="hub-join"><button class="btn b-join" type="button">指導者とつなぐ</button><span class="note">研修で指導者から部屋コードを聞いたら、ここに入れます</span></p></div>
       ${rack()}</div>
     ${window.Dojo.hubStart?window.Dojo.hubStart():''}
