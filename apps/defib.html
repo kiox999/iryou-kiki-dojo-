@@ -929,7 +929,7 @@ const SC=[
   s0:{bp:1,say:'HR 260の規則的な狭いQRS頻拍。循環は保たれています。',hint:'まず迷走神経刺激（顔面に氷水）、IV確保。',ok:{vagal:['s1'],aden:['s2']},fine:['iv','bvm','pulse'],bad:{cpr:'脈拍があります。',amio:'まずは迷走神経刺激・アデノシンです。',shock:'循環が保たれていれば、まず迷走神経刺激・アデノシンです。',epi:'不要です。'}},
   s1:{say:'氷水で迷走神経刺激。変化なし。',hint:'アデノシン0.1 mg/kg = 0.5 mgを急速静注。',ok:{aden:['s2']},fine:['iv','vagal','bvm'],bad:{cpr:'脈拍があります。',shock:'循環が保たれていれば、まずアデノシンです。'}},
   s2:{say:'アデノシン投与後、一瞬止まったが再びSVT。',hint:'2回目は0.2 mg/kg = 1 mg。',ok:{aden:['s3'],shock:['s3','sync']},fine:['iv','bvm'],bad:{cpr:'脈拍があります。'}},
-  s3:{pt:{rhythm:'nsr',hr:140,sys:82,dia:50},bp:1,say:'洞調律に復帰。HR 140。',hint:'12誘導、専門医へ。',ok:{post:['end']},fine:['pulse','iv']}
+  s3:{pt:{rhythm:'nsr',hr:140,sys:82,dia:50},bp:1,say:'洞調律に復帰。',hint:'12誘導、専門医へ。',ok:{post:['end']},fine:['pulse','iv']}
  }}
 ,
 {id:'aasy',t:'成人 心静止→細かいVF',age:'adult',wt:60,sub:'自宅で倒れていた80歳女性',
@@ -1261,7 +1261,7 @@ SC.push(
   s0:{bp:1,say:'HR 182の規則的な狭いQRS頻拍。血圧118/72、意識清明。',hint:'安定しています。まず迷走神経刺激（修正バルサルバ法）を。',ok:{vagal:['s1'],aden:['s2']},fine:['iv','pulse','bvm','us','abg','exam'],bad:{shock:'安定した頻拍です。まず迷走神経刺激・アデノシンを。',cpr:'脈拍があります。',amio:'規則的な狭いQRS頻拍では、まず迷走神経刺激・アデノシンです。',atro:'頻拍にアトロピンは不適切です。'}},
   s1:{say:'修正バルサルバ法を試みたが変化なし。',hint:'アデノシン6 mgを急速静注し、生食で後押し。',ok:{aden:['s2']},fine:['iv','vagal','pulse'],bad:{shock:'安定しています。次はアデノシンです。',cpr:'脈拍があります。'}},
   s2:{say:'アデノシン投与。一瞬止まったが、再びSVTに戻りました。',hint:'2回目は12 mg。',ok:{aden:['s3']},fine:['iv','pulse'],bad:{shock:'安定しています。アデノシン12 mgを。',cpr:'脈拍があります。'}},
-  s3:NODE_END({rhythm:'nsr',hr:88,sys:120,dia:74},'洞調律に復帰。HR 88。','12誘導でデルタ波などを確認し、再発時の対応を説明します。')
+  s3:NODE_END({rhythm:'nsr',hr:88,sys:120,dia:74},'洞調律に復帰。','12誘導でデルタ波などを確認し、再発時の対応を説明します。')
  }},
 {id:'abrk',t:'成人 高K血症による徐脈',age:'adult',wt:60,sub:'脱力が続く74歳男性',
  story:'74歳男性。慢性腎臓病で通院中。数時間前から手足に力が入らず、家族に連れられて来院。脈は触れます。',
