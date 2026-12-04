@@ -47,7 +47,7 @@ const EXAM_NOTE='<p class="note">認定試験です。ヒントは出ません�
 
 function makeCase(o){
  const STAGE_TABS=o.tabs||['o2','hf','vent','drain','pump','defib','xray'];
- const SC={id:o.id,exam:true,hideSteps:true,title:o.title,speed:o.startStage===2?1:5,speeds:[1,2,5,10],limit:o.limit||2700,
+ const SC={id:o.id,exam:true,dedStep:{swapng:'swap',ne10:'ne',negamma:'ne',relb:'rel',lateo2:'o2'},hideSteps:true,title:o.title,speed:o.startStage===2?1:5,speeds:[1,2,5,10],limit:o.limit||2700,
   patient:o.patient,monitor:Object.assign({trend:'spo2',band:o.band||[92,96],extra:(o.stage1||o.startStage===2?'':'<span>ROX <b class="m-rox">--</b></span>')+`<span>段階 <b class="m-stage">${o.startStage||1}</b></span>`},o.monitor||{}),
   lead:o.lead+EXAM_NOTE,order:o.orders[o.startStage||1],steps:o.steps,debrief:o.debrief,
  build(ctx){
@@ -277,10 +277,10 @@ function makeCase(o){
     const map=(vs.sys+2*vs.dia)/3;
     if(o.pumpInit){
       if(!s.occT&&ctx.t-s.stT>60){s.occT=ctx.t;sp.stopcock=false;sp.stored=.6;ctx.call('看護師「CV から採血しました。……シリンジポンプのアラームです！」')}
-      if(s.occT&&ctx.marks.has('occ')&&!s.nearT&&ctx.t-s.occT>120){s.nearT=ctx.t;sp.syringe.vol=Math.min(sp.syringe.vol,2.4);sp.nearWarned=false;ctx.call('看護師「ノルアドの残量が少ないです。交換用は届いています」')}
+      if(s.occT&&ctx.marks.has('occ')&&!s.nearT&&ctx.t-s.occT>120){s.nearT=ctx.t;sp.drainTo(2.4);sp.nearWarned=false;ctx.call('看護師「ノルアドの残量が少ないです。交換用は届いています」')}
       if(s.nearT&&s.stopT==null&&!(sp.running&&sp.syringe===s.old))s.stopT=ctx.t;
       if(s.occT&&!ctx.marks.has('occ')&&!s.nOcc&&due('occ4',120))staff('看護師「閉塞アラームでした。止めて圧を逃がしてから三方活栓を開け、同じ流量で再開しました」',()=>{const r=sp.rate||s.NE;sp.running=false;sp.alarm=null;sp.stored=0;sp.stopcock=true;sp.connected=true;sp.rate=r;sp.start();s.nOcc=1});
-      if(s.nOcc&&!s.nearT&&ctx.t-s.occT>120){s.nearT=ctx.t;sp.syringe.vol=Math.min(sp.syringe.vol,2.4);sp.nearWarned=false;ctx.call('看護師「ノルアドの残量が少ないです。交換用は届いています」')}
+      if(s.nOcc&&!s.nearT&&ctx.t-s.occT>120){s.nearT=ctx.t;sp.drainTo(2.4);sp.nearWarned=false;ctx.call('看護師「ノルアドの残量が少ないです。交換用は届いています」')}
       if(s.nearT&&!s.swapT&&due('swap4',120))staff('看護師「新しいシリンジに交換して、同じ流量で再開しました」',()=>{if(!s.old)s.old=sp.syringe;syr(sp.rate||s.NE,true);s.swapT=ctx.t});
     }else{if(sp.syringe&&sp.seated&&sp.running&&sp.connected&&!ctx.marks.has('ne')&&sp.rate>2.5&&sp.rate<10&&s.neStarted&&!s.nNe)ctx.mark('ne');
       if(!s.neStarted&&due('ne4',150))staff(`上級医「ノルアドレナリンを 0.05 γ、${fmt(s.NE)} mL/h で始めておくよ」`,()=>{syr(s.NE);s.neStarted=true;s.nNe=1});
@@ -348,7 +348,7 @@ const SC10=makeCase({id:'dan10',limit:1500,title:'十段 認定試験',startStag
  ventPt:{name:'術後 ARDS（腹膜炎）',sex:'M',age:71,h:172,w:70,C:26,R:12,sh:.5,rec:.5,co2:1.2,hco3:20,vdx:30,spont:0,pmus:5,bp:88,hr:112},
  ventV:{mode:'VCV',fio2:.9,peep:5,vt:650,pinsp:15,rr:14,ti:1,ps:10,phigh:40},
  ventNote:'手術室から帰室。麻酔器の設定のまま人工呼吸器につながれた。',
- pumpInit:p=>({syringe:Pm.NAD({vol:18,primed:true}),seated:true,rate:8.4,running:true,connected:true,stopcock:true}),steadyNE:.12,
+ pumpInit:p=>({syringe:Pm.NAD({vol:18,primed:true}),infused:32,seated:true,rate:8.4,running:true,connected:true,stopcock:true}),steadyNE:.12,
  lead:`<dl class="ptc"><dt>患者</dt><dd>71歳 男性　身長 172 cm　体重 70 kg</dd><dt>既往</dt><dd>高血圧・心房細動（抗凝固薬内服）</dd><dt>状態</dt><dd>挿管・鎮静中。ノルアドレナリン 0.12 γ（8.4 mL/h）で MAP 70 前後</dd></dl><p>下部消化管穿孔・汎発性腹膜炎で緊急手術を受け、人工呼吸のまま ICU に帰室しました。あなたは今夜の ICU 当直で、この患者を朝まで担当します。</p>`,
  orders:{
   2:`<p>帰室直後。人工呼吸器は<b>麻酔器の設定のまま</b>（VT 650 mL・PEEP 5・FiO₂ 90%）。ノルアドレナリン 8.4 mL/h（0.12 γ）で MAP 70 前後。</p><div class="rx">肺保護換気：VT 6〜8 mL/kg（理想体重）、PEEP 8 以上、プラトー圧 30 以下<br>SpO₂ 92〜96%、FiO₂ は下げられるだけ下げる</div><p class="note">身長 172 cm・男性 → 理想体重 約68 kg</p>`,

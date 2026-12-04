@@ -476,8 +476,18 @@ function runScenario(app,sc,{onExit,onRetry}){
   $('.b-back',node).addEventListener('click',()=>{sim.stop();onExit()});
   if(sc.exam)setTimeout(async()=>{const v=await modal({title:sc.title,html:`<h3 class="pth">患者と背景</h3>${sc.lead}`,dismiss:false,actions:[{label:'一覧へ戻る',value:0},{label:'開始する',value:1,primary:true}]});if(v)pb.click();else{sim.stop();onExit()}},0);
   const W=s=>s[2]||1,tot=sc.steps.reduce((a,s)=>a+W(s),0);
+  /* 減点の合計。sc.dedStep（減点キー → 課題 id。キーの先頭一致）でつながる減点は、その課題が未達成なら
+     「課題の配点」と「減点」の重いほうだけを引く（同じミスで二重に減らさない） */
+  const dedStepOf=k=>{const m=sc.dedStep;if(!m)return null;if(m[k])return m[k];for(const p in m)if(k.startsWith(p))return m[p];return null};
+  function lostPts(){
+    let lost=0;const grp={};ctx.overlap=0;
+    for(const d of ctx.deds){const sid=dedStepOf(d.key);if(sid&&!ctx.marks.has(sid)&&sc.steps.some(x=>x[0]===sid))grp[sid]=(grp[sid]||0)+d.pts;else lost+=d.pts}
+    for(const sid in grp){const st=sc.steps.find(x=>x[0]===sid),sp=100*W(st)/tot,extra=Math.max(0,grp[sid]-sp);lost+=extra;ctx.overlap+=grp[sid]-extra}
+    ctx.overlap=Math.round(ctx.overlap);return Math.round(lost);
+  }
+  const ovNote=()=>ctx.overlap>0?`<li class="note">＋${ctx.overlap}　未達成の課題と同じミスの分は、重いほうだけ引きます</li>`:'';
   async function result(ok,reason){
-    const lost=ctx.deds.reduce((a,d)=>a+d.pts,0);
+    const lost=lostPts();
     if(sc.exam)return examResult(ok,reason,lost);
     const got=sc.steps.filter(s=>ctx.marks.has(s[0])).reduce((a,s)=>a+W(s),0);
     let score=Math.round(100*got/tot)-lost;if(!ok)score=Math.min(score,20);score=clamp(score,0,100);
@@ -486,7 +496,7 @@ function runScenario(app,sc,{onExit,onRetry}){
     const html=`<p class="note">${esc(sc.title)}　経過 ${mmss(sim.t)}</p><p class="score ${ok?'res-ok':'res-ng'}">${score}<small style="font-size:20px"> 点</small></p>
       ${reason?`<p>${esc(reason)}</p>`:''}
       <h3 style="margin-top:14px">課題</h3><ul class="rl">${sc.steps.map(([id,l])=>`<li class="${ctx.marks.has(id)?'ok':'ng'}">${ctx.marks.has(id)?'✓':'✗'} ${esc(l)}</li>`).join('')}</ul>
-      ${ctx.deds.length?`<h3>減点</h3><ul class="rl">${ctx.deds.map(d=>`<li class="ng">−${d.pts}　${esc(d.msg)}</li>`).join('')}</ul>`:''}
+      ${ctx.deds.length?`<h3>減点</h3><ul class="rl">${ctx.deds.map(d=>`<li class="ng">−${d.pts}　${esc(d.msg)}</li>`).join('')}${ovNote()}</ul>`:''}
       <h3>学びのポイント</h3>${sc.debrief}`;
     let v=await modal({title:ok?'シナリオ終了':'シナリオ終了（患者の状態が保てませんでした）',html,dismiss:false,actions:[{label:'記録を見る',value:'log'},{label:'振り返り',value:'review'},{label:'一覧へ',value:'back'},{label:'もう一度',value:'retry',primary:true}]});
     if(v==='review')v=await window.Dojo.showReview(sc,ctx,score);
@@ -505,7 +515,7 @@ function runScenario(app,sc,{onExit,onRetry}){
       <p class="note">合格は60点以上。課題の達成（配点つき）から減点を引いて採点します${ok?'':'。患者の状態が保てなかった場合は50点が上限です'}。</p>
       ${reason?`<p>${esc(reason)}</p>`:''}
       <h3 style="margin-top:14px">課題</h3><ul>${sc.steps.map(s=>`<li>${ctx.marks.has(s[0])?'✓':'✗'} ${esc(s[1])}<span class="note">（${W(s)*Math.round(100/tot)}点）</span></li>`).join('')}</ul>
-      ${ctx.deds.length?`<h3>減点</h3><ul>${ctx.deds.map(d=>`<li>−${d.pts}　${esc(d.msg)}</li>`).join('')}</ul>`:''}
+      ${ctx.deds.length?`<h3>減点</h3><ul>${ctx.deds.map(d=>`<li>−${d.pts}　${esc(d.msg)}</li>`).join('')}${ovNote()}</ul>`:''}
       <h3>講評</h3>${sc.debrief}`;
     const acts=[{label:'段位一覧へ',value:'back'},{label:'振り返り',value:'review'},{label:'もう一度受験',value:'retry',primary:!pass}];
     if(pass&&window.Dojo.certificate)acts.push({label:'認定証を見る',value:'cert',primary:true});

@@ -121,6 +121,9 @@ class SyringePump extends Emitter{
     this.emit('release',v);toast('クラッチを外して押子を少し戻し、ライン内の圧を逃がしました');
   }
   setHeight(h){this.height=h;this.emit('height',h)}
+  // 場面の切り替えで時間を飛ばすとき：積算量と残量をそろえて進める（患者への投与は定常とみなして足さない）
+  elapse(sec){const s=this.syringe;if(!s||!this.running||!(this.rate>0)||sec<=0)return;const dv=Math.min(s.vol,this.rate*sec/3600);s.vol-=dv;this.infused+=dv}
+  drainTo(v){const s=this.syringe;if(!s||s.vol<=v)return;this.infused+=s.vol-v;s.vol=v}
 }
 
 /* ================= 輸液ポンプ ================= */

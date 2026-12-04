@@ -15,7 +15,7 @@ const setOrder=(ctx,html)=>{const o=$('.play .order .o-body');if(o)o.innerHTML=h
 const EXAM_NOTE='<p class="note">認定試験です。ヒントは出ません。<b>60点以上で合格</b>です。</p>';
 
 /* ---------------- 初段 ---------------- */
-const DAN1={id:'dan1',exam:true,hideSteps:true,title:'初段 認定試験',speed:5,limit:600,
+const DAN1={id:'dan1',dedStep:{swap:'iv',ivset:'iv'},exam:true,hideSteps:true,title:'初段 認定試験',speed:5,limit:600,
  patient:{label:'80歳 女性',weight:45,dx:'肺炎・脱水',baseMap:76,baseHr:104,resp:{shunt:.12,grad:40,pif:30,rrBase:24,sv:.65}},
  monitor:{trend:'spo2',band:[92,96]},
  lead:`<dl class="ptc"><dt>患者</dt><dd>80歳 女性　体重 45 kg</dd><dt>既往</dt><dd>高血圧</dd><dt>バイタル</dt><dd>室内気で SpO₂ 89%、呼吸数 24 回/分、血圧 108/62 mmHg、脈拍 104 回/分</dd></dl><p>3日前から咳と発熱があり、食事がとれなくなって家族に連れられて来院しました。肺炎と脱水の診断で一般病棟に入院します。あなたは病棟の担当医です。</p>${EXAM_NOTE}`,
@@ -57,7 +57,7 @@ const DAN1={id:'dan1',exam:true,hideSteps:true,title:'初段 認定試験',speed
 };
 
 /* ---------------- 二段 ---------------- */
-const DAN2={id:'dan2',exam:true,hideSteps:true,title:'二段 認定試験',speed:10,limit:900,
+const DAN2={id:'dan2',dedStep:{noprimeA:'prime',noprimeC:'swap',x10:'start',gamma:'start',swapng:'swap',bolus:'rel'},exam:true,hideSteps:true,title:'二段 認定試験',speed:10,limit:900,
  patient:{label:'68歳 男性',weight:60,dx:'敗血症性ショック',baseMap:55,baseHr:118,spo2:95},
  lead:`<dl class="ptc"><dt>患者</dt><dd>68歳 男性　体重 60 kg</dd><dt>既往</dt><dd>糖尿病</dd><dt>バイタル</dt><dd>血圧 78/44 mmHg（MAP 55）、脈拍 118 回/分、SpO₂ 95%（鼻カニュラ 2 L）</dd></dl><p>2日前から発熱と排尿時痛があり、今朝から意識がぼんやりして救急搬送されました。尿路感染による敗血症性ショックで、初期輸液のあとも血圧が上がりません。中心静脈カテーテルが入っています。ICU に入室し、あなたが担当します。</p>${EXAM_NOTE}`,
  order:`<p>体重 <b>60 kg</b></p><div class="rx">ノルアドレナリン 3 mg＋生食 → 50 mL（60 µg/mL）<br>0.05 γ で開始、MAP 65 未満なら 0.05 γ ずつ増量（上限 0.3 γ）</div>`,
@@ -88,9 +88,9 @@ const DAN2={id:'dan2',exam:true,hideSteps:true,title:'二段 認定試験',speed
   if(sp.syringe&&sp.seated&&!s.nA&&!s.nA2)ctx.mark('set');
   if(p.map>95)ctx.deduct('hyper',10,'MAP 95 を超えた');
   if(s.ph!=='A'&&p.map<55)ctx.deduct('low'+s.ph,10,'MAP 55 未満になった');
-  const toB=()=>{s.ph='B';s.rateB=sp.rate;setSpeed(ctx,1);sp.stopcock=false;sp.stored=.7;
+  const toB=()=>{s.ph='B';s.rateB=sp.rate;sp.elapse(7200);setSpeed(ctx,1);sp.stopcock=false;sp.stored=.7;
     setOrder(ctx,`<p>（2時間後）MAP 68 前後で安定していました。看護師が CV から採血したあと、ポンプのアラームが鳴りそうです。</p><div class="rx">ノルアドレナリン ${fmt(sp.rate)} mL/h で継続</div>`);ctx.log('（2時間後）CV から採血が行われた','info')};
-  const toC=()=>{s.ph='C';s.rateC=sp.rate;s.old=sp.syringe;sp.syringe.vol=2.9;sp.nearWarned=false;setSpeed(ctx,1);
+  const toC=()=>{s.ph='C';s.rateC=sp.rate;s.old=sp.syringe;sp.drainTo(2.9);sp.nearWarned=false;setSpeed(ctx,1);
     setOrder(ctx,`<p>（7時間後）シリンジの残量が少なくなりました。交換用は準備台にあります。2台目のポンプはありません。</p><div class="rx">ノルアドレナリン ${fmt(sp.rate)} mL/h で継続</div>`);ctx.log('（7時間後）残量が少なくなった','info')};
   if(s.ph==='A'){
     if(!sp.running&&!s.started&&due(ctx,'a1',120))byStaff(ctx,'上級医「まだ始まっていないね。0.05 γ、3.0 mL/h で始めておくよ」',()=>{syrStaff(sp,3);s.started=true;s.nA=1});
@@ -109,7 +109,7 @@ const DAN2={id:'dan2',exam:true,hideSteps:true,title:'二段 認定試験',speed
 };
 
 /* ---------------- 三段 ---------------- */
-const DAN3={id:'dan3',exam:true,hideSteps:true,title:'三段 認定試験',speed:10,limit:720,
+const DAN3={id:'dan3',dedStep:{calcng:'calc'},exam:true,hideSteps:true,title:'三段 認定試験',speed:10,limit:720,
  patient:{label:'72歳 男性',weight:55,dx:'COPD 急性増悪',baseMap:88,baseHr:108,resp:{shunt:.1,grad:30,pif:30,rrBase:26,copd:4.5,co2Base:58,hco3:34,sv:.6}},
  monitor:{trend:'spo2',band:[88,92]},
  lead:`<dl class="ptc"><dt>患者</dt><dd>72歳 男性　体重 55 kg</dd><dt>既往</dt><dd>COPD（外来通院中、在宅酸素なし）、喫煙 50 pack-years</dd><dt>バイタル</dt><dd>SpO₂ 99%（リザーバー付きマスク 10 L/min）、呼吸数 26 回/分、血圧 132/78 mmHg、脈拍 108 回/分</dd></dl><p>数日前に風邪をひいてから息切れが悪化し、救急隊がリザーバー付きマスク 10 L/min で搬送してきました。来院後、しだいにうとうとしています。あなたが救急外来で担当します。</p>${EXAM_NOTE}`,
@@ -167,7 +167,7 @@ const DAN3={id:'dan3',exam:true,hideSteps:true,title:'三段 認定試験',speed
 };
 
 /* ---------------- 四段 ---------------- */
-const DAN4={id:'dan4',exam:true,hideSteps:true,title:'四段 認定試験',speed:2,limit:840,
+const DAN4={id:'dan4',dedStep:{noseal:'open',evalngA:'eval',clampgo:'noclamp'},exam:true,hideSteps:true,title:'四段 認定試験',speed:2,limit:840,
  patient:Dr.PT({label:'62歳 男性',weight:64,dx:'左気胸（肺嚢胞）',baseMap:84,baseHr:100}),
  monitor:{trend:'spo2'},
  lead:`<dl class="ptc"><dt>患者</dt><dd>62歳 男性　体重 64 kg</dd><dt>既往</dt><dd>肺嚢胞（健診で指摘）、喫煙</dd><dt>バイタル</dt><dd>SpO₂ 92%（酸素マスク）、呼吸数 22 回/分、血圧 126/80 mmHg、脈拍 100 回/分</dd></dl><p>今朝、咳をしたあとから突然の左胸痛と息切れが出て来院しました。左気胸の診断で、上級医が左胸腔ドレーンを挿入し、<b>クランプしたまま</b>新しいバッグにつないだところです。ここから病棟での管理をあなたが引き継ぎます。</p>${EXAM_NOTE}`,
@@ -326,7 +326,7 @@ const DAN6={id:'dan6',exam:true,hideSteps:true,noMonitor:true,title:'六段 認�
  check(ctx){const s=ctx.s;if(s.i<DAN6_CASES.length&&due(ctx,'case'+s.i,360)){byStaff(ctx,'上級医「時間がかかりすぎだ。ここからは私が引き継ぐ」');s.next({score:0,rosc:false,timeout:1})}}};
 
 /* ---------------- 八段：外傷の夜 ― 血胸・輸血・手術室への搬送 ---------------- */
-const DAN8={id:'dan8',exam:true,hideSteps:true,title:'八段 認定試験',speed:2,speeds:[1,2,5,10],limit:1200,
+const DAN8={id:'dan8',dedStep:{nodc:'dc',fast:'t60',early200:'t200',read:'rec',clampgo:'noclamp'},exam:true,hideSteps:true,title:'八段 認定試験',speed:2,speeds:[1,2,5,10],limit:1200,
  patient:Dr.PT({label:'45歳 男性',weight:70,dx:'左血胸（交通外傷）',baseMap:74,baseHr:112,resp:{shunt:.05,grad:10,pif:30,rrBase:24,sv:.68}}),monitor:{trend:'map'},
  lead:`<dl class="ptc"><dt>患者</dt><dd>45歳 男性　体重 70 kg</dd><dt>既往</dt><dd>なし</dd><dt>バイタル</dt><dd>SpO₂ 90%（簡易酸素マスク 5 L/min）、呼吸数 24 回/分、血圧 98/60 mmHg、脈拍 112 回/分</dd></dl><p>バイクで走行中に乗用車と衝突し、左胸をハンドルで強打しました。救急外来で初期対応を受け、ICU に入室しました。意識は清明で、左胸の痛みを訴えています。あなたが ICU で担当します。</p>${EXAM_NOTE}`,
  order:`<div class="rx">酸素：リザーバー付きマスク 10 L/min 以上</div><div class="rx">胸部X線を撮影し、所見に応じて対応</div><p>出血の量に注意して記録する</p>`,
