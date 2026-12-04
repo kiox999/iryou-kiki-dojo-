@@ -82,6 +82,8 @@ ol.pts>li::before{content:counter(n);position:absolute;left:0;top:1px;width:24px
 .learn{grid-template-columns:250px minmax(0,1fr);gap:clamp(20px,3vw,48px)}
 .ch{max-width:none}
 .dia{max-width:820px}
+/* 1200px 未満は本文の幅を画面に合わせる（70ch の上限だと日本語では右に余白が残る） */
+@media(max-width:1199px){.ch p,.ch li,.pts{max-width:none}}
 @media(min-width:1200px){
  .ch.on:has(.quiz){display:grid;grid-template-columns:minmax(0,1fr) minmax(340px,440px);column-gap:clamp(24px,3vw,48px);align-items:start}
  .ch.on>.try{justify-self:start}
