@@ -8,4 +8,4 @@
 
 公開・設定の手順は [DEPLOY.md](DEPLOY.md)、Firestore のルールは [firestore.rules](firestore.rules) にあります。
 
-胸部X線の画像は BodyParts3D（© ライフサイエンス統合データベースセンター、CC 表示-継承 2.1 日本）の人体モデルから作っています。
+胸部X線の画像は BodyParts3D（© ライフサイエンス統合データベースセンター、[CC 表示-継承 2.1 日本](https://creativecommons.org/licenses/by-sa/2.1/jp/)）の人体モデルを改変して作っています。この画像と、そのもとにした体積データ（`vol/`・`data/xray.json`）は同じ CC 表示-継承 2.1 日本 で提供します。
