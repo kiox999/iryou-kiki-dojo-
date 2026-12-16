@@ -232,6 +232,16 @@ function tubePath(d,{flow=0,red=false,fat=0}={}){
     <path d="${d}" fill="none" stroke="${c}" stroke-width="${7+fat}" stroke-linecap="round" stroke-linejoin="round"/>
     ${flow>0?`<path class="flowing ${flow>100?'fast':''}" d="${d}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2"/>`:''}</g>`;
 }
+/* 薬液が先端まで来ているかを見せるチューブ（frac：満たされた割合 0〜1） */
+function fillTube(d,frac,{flow=0,red=false,fat=0}={}){
+  const c=red?'#e4572e':'#5fa3dc';frac=Math.max(0,Math.min(1,frac));
+  return `<g pointer-events="none"><path d="${d}" fill="none" stroke="#7f9fbd" stroke-width="${10+fat}" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="${d}" fill="none" stroke="#f6f8fa" stroke-width="${7+fat}" stroke-linecap="round" stroke-linejoin="round"/>
+    ${frac<1?`<path d="${d}" pathLength="1" fill="none" stroke="#c3cdd6" stroke-width="2" stroke-dasharray="0 ${frac} ${1-frac} 2"/>`:''}
+    ${frac>0?`<path d="${d}" pathLength="1" fill="none" stroke="${c}" stroke-width="${7+fat}" stroke-linecap="butt" stroke-linejoin="round" stroke-dasharray="${frac} 2"/>`:''}
+    ${frac>0&&frac<1?`<path d="${d}" pathLength="1" fill="none" stroke="#2f7fc4" stroke-width="${9+fat}" stroke-dasharray="0 ${Math.max(0,frac-.006)} .006 2"/>`:''}
+    ${flow>0&&frac>=1?`<path class="flowing ${flow>100?'fast':''}" d="${d}" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="2"/>`:''}</g>`;
+}
 function stopcockSvg(x,y,open){
   return btn('sc',open?'三方活栓を閉じる':'三方活栓を開ける',`<rect x="${x-34}" y="${y-30}" width="68" height="74" fill="transparent"/>
     <rect x="${x-20}" y="${y-8}" width="40" height="16" rx="5" fill="#f2f5f7" stroke="#8a949c" stroke-width="1.5"/>
@@ -292,6 +302,7 @@ function renderSyringe(sp,opt={}){
       <button class="chip c-rel" type="button">内圧を解放する</button></div>
     <p class="flowtxt"></p>
     <div class="warnbar w-si">サイフォニング発生中：押子が固定されないまま、ポンプが患者より高い位置にあります</div></div>`);
+  let vis=sp.syringe&&sp.syringe.primed?1:0,lastSyr=sp.syringe;
   const q=s=>$(s,n),svg=q('svg');
   const acts={
     rate:async()=>{const v=await D.keypad('流量設定',sp.rate,{unit:'mL/h',decimals:1,max:300});if(v!=null)sp.setRate(v)},
@@ -348,14 +359,20 @@ function renderSyringe(sp,opt={}){
              :`<path d="M${sx+2} 52l-14 -8M${sx+2} 128l-14 8" stroke="#3b4046" stroke-width="5" stroke-linecap="round"/>`}
        <circle cx="${sx+17}" cy="66" r="4" fill="${seat?'#46b872':'#e4572e'}"/>`);
     if(!seat)g+=`<text x="${Math.min(sx-8,470)}" y="30" text-anchor="end" font-size="12" font-weight="700" fill="#c2401b">押子がスライダーに固定されていない</text>`;
+    else if(!s.primed&&sp.slack>0)g+=`<text x="${Math.min(sx-8,470)}" y="30" text-anchor="end" font-size="12" font-weight="700" fill="#9a5c00">押子のたるみ あと ${fmt(sp.slack,2)} mL（早送りで詰める）</text>`;
     return g;
   }
   function lineG(){
     const fl=sp.flowNow>0&&sp.connected,red=sp.siphonRate>0,fat=Math.min(5,sp.stored*6);
     let g='';
     const a='M50 90H22Q12 90 12 102V334Q12 346 24 346H'+(sp.connected?'252':'224');
-    g+=tubePath(a,{flow:fl?sp.flowNow:0,red,fat});
+    g+=fillTube(a,vis,{flow:fl?sp.flowNow:0,red,fat});
     if(!sp.connected)g+=`<rect x="218" y="338" width="14" height="16" rx="3" fill="#d6dde3" stroke="#8a949c"/>`;
+    if(!sp.connected&&sp.ff&&vis>=1)g+=`<g pointer-events="none"><path d="M225 356q-8 12 0 18q8 -6 0 -18z" fill="#2f7fc4" stroke="#1d5f9c" stroke-width="1"><animateTransform attributeName="transform" type="translate" values="0 0;0 22" dur=".7s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0" keyTimes="0;.7;1" dur=".7s" repeatCount="indefinite"/></path></g>`;
+    if(sp.syringe){
+      const st=vis>=1?['✓ プライミング済み','#1d7d46','#e3f4ea']:(vis>0||(sp.ff&&!sp.connected))?['プライミング中…','#9a5c00','#fff1d6']:['チューブが空（未プライミング）','#c2401b','#fde5dd'];
+      g+=`<g pointer-events="none"><rect x="34" y="298" width="${st[0].length*13+24}" height="28" rx="14" fill="${st[2]}" stroke="${st[1]}" stroke-width="1.5"/><text x="46" y="317" font-size="13" font-weight="700" fill="${st[1]}">${st[0]}</text></g>`;
+    }
     g+=btn('con',sp.connected?'延長チューブを外す':'延長チューブを接続する',`<rect x="236" y="322" width="44" height="48" fill="transparent"/>
       <rect x="${sp.connected?248:252}" y="337" width="22" height="18" rx="4" fill="#f2f5f7" stroke="#8a949c" stroke-width="1.5"/>
       <text x="262" y="378" text-anchor="middle" font-size="11" fill="#6b7068">${sp.connected?'接続中':'未接続'}</text>`);
@@ -363,16 +380,19 @@ function renderSyringe(sp,opt={}){
     g+=stopcockSvg(410,346,sp.stopcock);
     g+=tubePath('M428 346H560',{flow:fl&&sp.stopcock?sp.flowNow:0,red});
     g+=patientSvg(588,346,opt.lineName||'中心静脈ライン');
-    if(sp.stored>.05)g+=`<text x="40" y="318" font-size="12" font-weight="700" fill="#c2401b">ライン内圧 上昇</text>`;
+    if(sp.stored>.05)g+=`<text x="300" y="322" font-size="12" font-weight="700" fill="#c2401b">ライン内圧 上昇</text>`;
     if(sp.height>0)g+=`<text x="120" y="390" text-anchor="middle" font-size="12" fill="#a8681a">ポンプは患者より ${sp.height} cm 上</text>`;
     return g;
   }
   function update(rdt){
     sp.realTick(rdt);alarmSound(sp,snd,rdt||0);blink=(blink+(rdt||0))%1;
     const s=sp.syringe,a=sp.alarm,on=blink<.5;
-    const s1=[!!s,s&&s.vol.toFixed(2),sp.seated,s&&s.drug].join('|');
+    if(s!==lastSyr){lastSyr=s;vis=s&&s.primed?1:0}
+    const tgt=!s?0:(s.primed||(sp.slack<=0&&sp.infused>0))?1:sp.slack<=0?Math.min(1,sp.ffOut/.05):0;
+    vis=tgt<vis?tgt:Math.min(tgt,vis+(rdt||0)*1.6);
+    const s1=[!!s,s&&s.vol.toFixed(2),sp.seated,s&&s.drug,sp.seated&&s&&!s.primed?Math.round(sp.slack*20):0].join('|');
     if(s1!==sig1){sig1=s1;q('.sy-dyn').innerHTML=syringeSvg()}
-    const s2=[sp.connected,sp.stopcock,sp.flowNow>0,sp.flowNow>100,sp.siphonRate>0,Math.round(sp.stored*20),sp.height].join('|');
+    const s2=[sp.connected,sp.stopcock,sp.flowNow>0,sp.flowNow>100,sp.siphonRate>0,Math.round(sp.stored*20),sp.height,Math.round(vis*40),sp.ff,!!s].join('|');
     if(s2!==sig2){sig2=s2;q('.sy-line').innerHTML=lineG()}
     q('.l-run').setAttribute('fill',sp.running&&on?'#4dfa8a':sp.running?'#2f9c57':'#5e635c');
     q('.l-al').setAttribute('fill',a&&on?'#ff5a36':'#5e635c');
@@ -390,7 +410,7 @@ function renderSyringe(sp,opt={}){
     const hs=q('.c-h');if(+hs.value!==sp.height)hs.value=String(sp.height);
     q('.c-con').textContent=sp.connected?'接続中（外す）':'患者に接続する';q('.c-con').setAttribute('aria-pressed',sp.connected);
     q('.c-sc').textContent=sp.stopcock?'三方活栓：開（閉じる）':'三方活栓：閉（開ける）';q('.c-sc').classList.toggle('bad',!sp.stopcock);
-    q('.flowtxt').textContent=sp.siphonRate>0?`患者へ自然流入 約${fmt(sp.siphonRate,0)} mL/h`:sp.flowNow>0?`${fmt(sp.flowNow,1)} mL/h で患者へ`:sp.running&&sp.slack>0&&sp.connected?'押子のたるみを詰めている（まだ薬は出ていない）':sp.running&&!sp.stopcock?'三方活栓で止まっている（ライン内に圧がたまる）':'患者へは流れていない';
+    q('.flowtxt').textContent=!sp.connected&&sp.ff&&s?(sp.slack>0?'押子のたるみを詰めている（まだ薬液は動いていない）':vis<1?'延長チューブに薬液を満たしている…':'先端から薬液が出ている。プライミング完了'):sp.siphonRate>0?`患者へ自然流入 約${fmt(sp.siphonRate,0)} mL/h`:sp.flowNow>0?`${fmt(sp.flowNow,1)} mL/h で患者へ`:sp.running&&sp.slack>0&&sp.connected?'押子のたるみを詰めている（まだ薬は出ていない）':sp.running&&!sp.stopcock?'三方活栓で止まっている（ライン内に圧がたまる）':'患者へは流れていない';
     q('.w-si').classList.toggle('show',sp.siphonRate>0);
   }
   return{node:n,update};
