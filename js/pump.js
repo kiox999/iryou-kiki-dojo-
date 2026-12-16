@@ -131,20 +131,39 @@ class InfusionPump extends Emitter{
   constructor(o={}){
     super();
     Object.assign(this,{bag:{name:'輸液',vol:500,size:500},loaded:false,doorOpen:true,clampOpen:false,rate:0,vtbi:0,infused:0,
-      running:false,alarm:null,stored:0,stopcock:true,freeflow:false,idle:0,patient:null,flowNow:0},o);
+      running:false,alarm:null,stored:0,stopcock:true,freeflow:false,idle:0,patient:null,flowNow:0,
+      primed:true,connected:true,chamber:.45,line:1,air:false,airT:0,waste:0,dripOut:false},o);
+    /* primed:false で始めると、プライミング（滴下筒を満たす → クレンメで先端まで満たす → 接続）から練習する */
+    this.primeMode=o.primed===false;
+    if(this.primeMode){this.chamber=o.chamber!=null?o.chamber:0;this.line=0;this.connected=!!o.connected}
   }
+  squeeze(){if(this.bag.vol<=0)return;this.chamber=Math.min(1,this.chamber+.3);this.bag.vol=Math.max(0,this.bag.vol-2);this.emit('squeeze',this.chamber);if(this.chamber>.8)this.emit('overfill')}
+  toggleConnect(){this.connected=!this.connected;if(this.connected&&(this.line<1||this.air))this.emit('connectAir');this.emit('connect',this.connected)}
   deliver(ml,kind){if(ml<=0)return;this.patient&&this.patient.giveFluid(ml);if(kind)this.emit(kind,ml)}
   setAlarm(code,msg,stops){if(this.alarm&&this.alarm.code===code)return;this.alarm={code,msg,stops};if(stops)this.running=false;this.emit('alarm',this.alarm)}
   tick(dt){
-    this.flowNow=0;
-    this.freeflow=this.loaded&&this.doorOpen&&this.clampOpen&&this.stopcock&&this.bag.vol>0;
+    this.flowNow=0;this.dripOut=false;
+    /* 重力でチューブを満たす（ポンプに入れる前、またはドアが開いているとき、クレンメ開） */
+    const grav=this.clampOpen&&(!this.loaded||this.doorOpen)&&this.bag.vol>0;
+    if(grav){
+      if(this.chamber<.08&&this.line<1&&!this.air){this.air=true;this.emit('air')}
+      if(this.line<1)this.line=Math.min(1,this.line+dt/6);
+      else if(!this.connected){
+        const dv=Math.min(this.bag.vol,600*dt/3600);this.bag.vol-=dv;this.waste+=dv;this.dripOut=true;
+        if(this.air&&this.chamber>=.08){this.airT+=dt;if(this.airT>2){this.air=false;this.airT=0;this.emit('airout')}}
+        if(!this.primed&&!this.air){this.primed=true;this.emit('primed')}
+      }
+    }
+    this.freeflow=grav&&this.connected&&this.line>=1&&this.stopcock;
     if(this.freeflow){const dv=Math.min(this.bag.vol,900*dt/3600);this.bag.vol-=dv;this.deliver(dv,'freeflow');this.flowNow=900}
     if(this.running){
       if(this.doorOpen||!this.loaded)this.setAlarm('door','ドア開',true);
       else{
         const dv=Math.max(0,Math.min(this.rate*dt/3600,this.vtbi-this.infused,this.bag.vol));
         this.bag.vol-=dv;this.infused+=dv;
+        if(this.line<1)this.line=Math.min(1,this.line+dv/15);
         if(!this.clampOpen||!this.stopcock)this.stored+=dv;
+        else if(dv>0&&!this.connected){this.waste+=dv;this.dripOut=true}
         else if(dv>0){this.deliver(dv,'flow');this.flowNow=this.rate}
         if(this.stored>=INF_OCC){this.setAlarm('occ','閉塞（下流）',true);this.emit('occlusion')}
         else if(this.infused>=this.vtbi-1e-6){this.setAlarm('done','予定量 完了',true);this.emit('done')}
@@ -461,7 +480,8 @@ function renderInfusion(ip,opt={}){
     </svg>
     <div class="ctl">
       <button class="chip c-load" type="button"></button><button class="chip c-door" type="button"></button>
-      <button class="chip c-clamp" type="button"></button><button class="chip c-sc" type="button"></button></div>
+      <button class="chip c-sq" type="button">滴下筒を押す</button>
+      <button class="chip c-clamp" type="button"></button><button class="chip c-icon" type="button"></button><button class="chip c-sc" type="button"></button></div>
     <p class="flowtxt"></p>
     <div class="warnbar w-ff">フリーフロー発生中：ドアが開いたままクレンメが開放されています</div></div>`);
   const q=s=>$(s,n),svg=q('svg');
@@ -469,12 +489,17 @@ function renderInfusion(ip,opt={}){
     rate:async()=>{const v=await D.keypad('流量設定',ip.rate,{unit:'mL/h',decimals:0,max:999});if(v!=null)ip.setRate(v)},
     vt:async()=>{const v=await D.keypad('予定量設定',ip.vtbi,{unit:'mL',decimals:0,max:9999});if(v!=null)ip.setVtbi(v)},
     clr:()=>ip.clearInfused(),stop:()=>ip.stopKey(),start:()=>ip.start(),
-    door:()=>ip.toggleDoor(),load:()=>ip.toggleLoad(),clamp:()=>ip.toggleClamp(),sc:()=>ip.toggleStopcock()
+    door:()=>ip.toggleDoor(),load:()=>ip.toggleLoad(),clamp:()=>ip.toggleClamp(),sc:()=>ip.toggleStopcock(),
+    sq:()=>ip.squeeze(),icon:()=>ip.toggleConnect()
   });
   q('.c-load').addEventListener('click',()=>ip.toggleLoad());
   q('.c-door').addEventListener('click',()=>ip.toggleDoor());
   q('.c-clamp').addEventListener('click',()=>ip.toggleClamp());
   q('.c-sc').addEventListener('click',()=>ip.toggleStopcock());
+  q('.c-sq').addEventListener('click',()=>ip.squeeze());
+  q('.c-icon').addEventListener('click',()=>ip.toggleConnect());
+  if(!ip.primeMode){q('.c-sq').hidden=true;q('.c-icon').hidden=true}
+  const seg=(a,b)=>Math.max(0,Math.min(1,(ip.line-a)/(b-a)));
   const snd={t:0,base:830};let sg=['','','','',''],blink=0;
   ip.on(t=>{if(!D.snd)return;if(t==='start')D.snd.start();if(t==='stop')D.snd.stop()});
   const set=(i,sel,sig,fn)=>{if(sg[i]!==sig){sg[i]=sig;q(sel).innerHTML=fn()}};
@@ -487,14 +512,15 @@ function renderInfusion(ip,opt={}){
       <text x="190" y="78" text-anchor="middle" font-size="11" fill="#2b4b66">${Math.round(ip.bag.vol)} mL</text>
       <path d="M190 164v16" stroke="#93a3b0" stroke-width="8"/>
       <rect x="176" y="178" width="28" height="50" rx="9" fill="#f4f9fd" stroke="#93a3b0" stroke-width="2"/>
-      <path d="M178 216h24v6a6 6 0 0 1 -6 6h-12a6 6 0 0 1 -6 -6z" fill="url(#${u}f)"/>
+      ${ip.chamber>0?`<path d="M178 ${226-44*ip.chamber}h24v${44*ip.chamber-4}a6 6 0 0 1 -6 6h-12a6 6 0 0 1 -6 -6z" fill="#5fa3dc" opacity=".85"/>`:''}
+      ${ip.primeMode?btn('sq','滴下筒を押す（輸液をためる）',`<rect x="166" y="172" width="48" height="62" fill="transparent"/>`)+`<text x="160" y="232" text-anchor="end" font-size="11" fill="${ip.chamber<.08?'#c2401b':ip.chamber>.8?'#a8681a':'#6b7068'}">${ip.chamber<.08?'滴下筒 空':ip.chamber>.8?'入れすぎ':'滴下筒'}</text>`:''}
       ${fl?`<circle cx="190" cy="200" r="3.2" fill="#6aa6da"><animate attributeName="cy" values="198;214" dur="${ip.flowNow>300?'.22s':'.7s'}" repeatCount="indefinite"/></circle>`:''}
       <rect x="170" y="186" width="42" height="14" rx="4" fill="#3d4248"/><circle cx="206" cy="193" r="3" fill="${fl?'#4dfa8a':'#6b7068'}"/>
       <text x="236" y="198" font-size="11" fill="#6b7068">滴下センサー</text>`;
   }
   function doorG(){
     const op=ip.doorOpen,ld=ip.loaded;
-    const tube=tubePath('M190 242V506',{flow:ip.flowNow>0&&ld?ip.flowNow:0,red:ip.freeflow});
+    const tube=fillTube('M190 242V506',seg(0,.55),{flow:ip.flowNow>0&&ld?ip.flowNow:0,red:ip.freeflow})+(ip.air?bubbles([[190,300],[190,380],[190,450]]):'');
     let g='';
     if(op){
       g+=`<rect x="118" y="256" width="146" height="236" rx="12" fill="#4a4f55"/>
@@ -512,16 +538,16 @@ function renderInfusion(ip,opt={}){
       if(ld)g+=tube;
       g+=btn('door','ドアを開ける',`<rect x="118" y="256" width="146" height="236" rx="12" fill="url(#${u}d)" stroke="#b3b7ae" stroke-width="1.5"/>
         <rect x="168" y="270" width="44" height="52" rx="7" fill="#dfeaf2" stroke="#9aa5ae"/>
-        ${ld?tubePath('M190 272V320',{flow:ip.flowNow>0?ip.flowNow:0}):''}
+        ${ld?fillTube('M190 272V320',seg(0,.55),{flow:ip.flowNow>0?ip.flowNow:0}):''}
         <rect x="244" y="330" width="12" height="90" rx="6" fill="#8d939a"/><path d="M250 340v70" stroke="#6f757b" stroke-width="2"/>
         <text x="190" y="476" text-anchor="middle" font-size="12" fill="#7a7f77">ドア</text>`);
     }
-    if(!ld)g+=tubePath('M190 242C190 300 286 300 276 380S190 450 190 506');
+    if(!ld)g+=fillTube('M190 242C190 300 286 300 276 380S190 450 190 506',seg(0,.55),{flow:ip.freeflow||ip.dripOut?300:0,red:ip.freeflow})+(ip.air?bubbles([[214,292],[276,380],[214,470]]):'');
     return g;
   }
   function clampG(){
     const o=ip.clampOpen;
-    return tubePath('M190 504V530')+btn('clamp',o?'クレンメを閉じる':'クレンメを開ける',
+    return fillTube('M190 504V530',seg(.55,.65))+btn('clamp',o?'クレンメを閉じる':'クレンメを開ける',
       `<rect x="150" y="516" width="80" height="80" fill="transparent"/>
        <rect x="174" y="524" width="32" height="64" rx="7" fill="#eef3f7" stroke="#8a949c" stroke-width="1.5"/>
        <path d="M180 532L200 580" stroke="#c2ccd4" stroke-width="2"/>
@@ -530,17 +556,32 @@ function renderInfusion(ip,opt={}){
        <text x="164" y="560" text-anchor="end" font-size="13" font-weight="700" fill="${o?'#1d7d46':'#c2401b'}">クレンメ ${o?'開':'閉'}</text>`);
   }
   function lineG(){
-    const fl=ip.flowNow>0&&!ip.doorOpen||ip.freeflow,f=fl?ip.flowNow:0,red=ip.freeflow,fat=Math.min(5,ip.stored*8);
-    return tubePath('M190 588V604Q190 616 202 616H322',{flow:ip.clampOpen?f:0,red,fat})+stopcockSvg(340,616,ip.stopcock)+
-      tubePath('M358 616H444',{flow:ip.clampOpen&&ip.stopcock?f:0,red})+patientSvg(470,604,opt.lineName||'末梢静脈ライン')+
-      (ip.stored>.05?`<text x="230" y="590" font-size="12" font-weight="700" fill="#c2401b">ライン内圧 上昇</text>`:'');
+    const fl=ip.flowNow>0&&!ip.doorOpen||ip.freeflow||ip.dripOut,f=fl?(ip.flowNow||300):0,red=ip.freeflow,fat=Math.min(5,ip.stored*8);
+    let g=fillTube('M190 588V604Q190 616 202 616H322',seg(.65,.9),{flow:ip.clampOpen?f:0,red,fat})+stopcockSvg(340,616,ip.stopcock);
+    if(ip.connected)g+=fillTube('M358 616H444',seg(.9,1),{flow:ip.clampOpen&&ip.stopcock?f:0,red});
+    else{
+      g+=fillTube('M358 616H402',seg(.9,1),{flow:ip.clampOpen&&ip.stopcock?f:0})+`<rect x="400" y="608" width="14" height="16" rx="3" fill="#d6dde3" stroke="#8a949c"/>`;
+      if(ip.dripOut&&ip.stopcock)g+=`<g pointer-events="none"><path d="M407 626q-8 12 0 18q8 -6 0 -18z" fill="#2f7fc4" stroke="#1d5f9c"><animateTransform attributeName="transform" type="translate" values="0 0;0 20" dur=".7s" repeatCount="indefinite"/><animate attributeName="opacity" values="1;1;0" keyTimes="0;.7;1" dur=".7s" repeatCount="indefinite"/></path></g>`;
+      g+=`<path d="M432 616H444" stroke="#c3cdd6" stroke-width="8" stroke-linecap="round"/><text x="408" y="600" text-anchor="middle" font-size="11" fill="#6b7068">未接続</text>`;
+    }
+    if(ip.air)g+=bubbles([[250,616],[290,616]]);
+    g+=patientSvg(470,604,opt.lineName||'末梢静脈ライン');
+    if(ip.stored>.05)g+=`<text x="230" y="590" font-size="12" font-weight="700" fill="#c2401b">ライン内圧 上昇</text>`;
+    if(ip.primeMode){
+      const filling=ip.clampOpen&&(!ip.loaded||ip.doorOpen)&&ip.line<1;
+      const st=ip.air?['チューブに気泡がある','#c2401b','#fde5dd']:ip.line>=1?['✓ プライミング済み','#1d7d46','#e3f4ea']:filling||ip.line>0?['プライミング中…','#9a5c00','#fff1d6']:['チューブが空（未プライミング）','#c2401b','#fde5dd'];
+      g+=`<g pointer-events="none"><rect x="234" y="${ip.stored>.05?548:566}" width="${st[0].length*13+24}" height="28" rx="14" fill="${st[2]}" stroke="${st[1]}" stroke-width="1.5"/><text x="246" y="${ip.stored>.05?567:585}" font-size="13" font-weight="700" fill="${st[1]}">${st[0]}</text></g>`;
+    }
+    return g;
   }
+  function bubbles(pts){return `<g pointer-events="none">${pts.map(([x,y])=>`<circle cx="${x}" cy="${y}" r="3.2" fill="#fff" stroke="#7f9fbd" stroke-width="1.2"/>`).join('')}</g>`}
   function update(rdt){
     alarmSound(ip,snd,rdt||0);blink=(blink+(rdt||0))%1;const a=ip.alarm,on=blink<.5;
-    set(0,'.ib-bag',[Math.round(ip.bag.vol),ip.flowNow>0,ip.flowNow>300].join('|'),bagG);
-    set(1,'.ib-door',[ip.doorOpen,ip.loaded,ip.flowNow>0,ip.flowNow>100,ip.freeflow].join('|'),doorG);
-    set(2,'.ib-clamp',String(ip.clampOpen),clampG);
-    set(3,'.ib-line',[ip.stopcock,ip.clampOpen,ip.flowNow>0,ip.flowNow>100,ip.freeflow,ip.doorOpen,Math.round(ip.stored*20)].join('|'),lineG);
+    const lf=Math.round(ip.line*40);
+    set(0,'.ib-bag',[Math.round(ip.bag.vol),ip.flowNow>0,ip.flowNow>300,Math.round(ip.chamber*20)].join('|'),bagG);
+    set(1,'.ib-door',[ip.doorOpen,ip.loaded,ip.flowNow>0,ip.flowNow>100,ip.freeflow,lf,ip.air].join('|'),doorG);
+    set(2,'.ib-clamp',[ip.clampOpen,lf].join('|'),clampG);
+    set(3,'.ib-line',[ip.stopcock,ip.clampOpen,ip.flowNow>0,ip.flowNow>100,ip.freeflow,ip.doorOpen,Math.round(ip.stored*20),lf,ip.air,ip.connected,ip.dripOut,ip.primed].join('|'),lineG);
     q('.l-run').setAttribute('fill',ip.running&&on?'#4dfa8a':ip.running?'#2f9c57':'#5e635c');
     q('.l-al').setAttribute('fill',a&&on?'#ff5a36':'#5e635c');q('.l-pw').setAttribute('fill','#46b872');
     q('.t-st').textContent=ip.running?(on?'▶▶ 送液中':'▶  送液中'):'停止中';
@@ -552,7 +593,10 @@ function renderInfusion(ip,opt={}){
     q('.c-door').textContent=ip.doorOpen?'ドア：開（閉める）':'ドア：閉（開ける）';q('.c-door').classList.toggle('bad',ip.doorOpen);
     q('.c-clamp').textContent=ip.clampOpen?'クレンメ：開（閉じる）':'クレンメ：閉（開ける）';
     q('.c-sc').textContent=ip.stopcock?'三方活栓：開（閉じる）':'三方活栓：閉（開ける）';q('.c-sc').classList.toggle('bad',!ip.stopcock);
-    q('.flowtxt').textContent=ip.freeflow?'自然落下で全開に流れている':ip.flowNow>0?`${Math.round(ip.flowNow)} mL/h で患者へ`:ip.running?'先に進めない（ライン内に圧がたまる）':'患者へは流れていない';
+    q('.c-icon').textContent=ip.connected?'患者に接続中（外す）':'患者に接続する';q('.c-icon').setAttribute('aria-pressed',ip.connected);
+    q('.w-ff').textContent=ip.loaded?'フリーフロー発生中：ドアが開いたままクレンメが開放されています':'フリーフロー発生中：ポンプに入れないまま、患者につないでクレンメを開けています';
+    const pm=ip.primeMode&&ip.clampOpen&&(!ip.loaded||ip.doorOpen)&&!ip.freeflow;
+    q('.flowtxt').textContent=pm&&ip.air?'滴下筒が空のまま開けたので、チューブに空気が入った。滴下筒を押して満たし、流して追い出す':pm&&ip.line<1?'重力でチューブに輸液を満たしている…':pm&&ip.dripOut?'先端から輸液が出ている。プライミング完了 → クレンメを閉じる':ip.dripOut?'チューブの先から垂れている（患者につながっていない）':ip.freeflow?'自然落下で全開に流れている':ip.flowNow>0?`${Math.round(ip.flowNow)} mL/h で患者へ`:ip.running?'先に進めない（ライン内に圧がたまる）':'患者へは流れていない';
     q('.w-ff').classList.toggle('show',ip.freeflow);
   }
   return{node:n,update};
@@ -701,21 +745,22 @@ const PACT={
 const pumpActs=ks=>ks.map(k=>PACT[k]);
 const SHOCK={label:'68歳 男性',weight:60,dx:'敗血症性ショック',baseMap:55,baseHr:118,spo2:95};
 const SCN=[
-{id:'s0',title:'操作練習：輸液ポンプの使い方',tag:'輸液',lv:'入門',summary:'はじめての人向け。輸液ポンプの基本操作を、順番に練習する。',
+{id:'s0',title:'操作練習：輸液ポンプの使い方',tag:'輸液',lv:'入門',summary:'はじめての人向け。プライミングから開始まで、輸液ポンプの基本操作を順番に練習する。',
  speed:2,timeout:1800,patient:{label:'60歳 男性',weight:60,dx:'術後（安定）',baseMap:84,baseHr:78,spo2:98},
  lead:`<p>操作の練習用シナリオです。患者さんは安定しています（術後、病棟で経過観察中）。課題を左から順にやってみましょう。わからなければ「ヒントを見る」を押してください。</p>`,
  order:`<div class="rx">ソルアセトF 500 mL　80 mL/h（輸液ポンプ）</div>`,
- steps:[['i_load','① 輸液セットを装着してドアを閉める'],['i_set','② 流量 80・予定量 500 を入れる'],['i_start','③ クレンメを開けて開始する'],['i_stop','④ 「停止・消音」でいったん止めて再開する'],['trace','⑤ ルートを患者側からたどる']],
- tips:['① 輸液ポンプの「ドア：開」を確認 →「輸液セットを装着」→「ドア：開（閉める）」で閉める。ドアを開けたままクレンメを開けるとフリーフローになるので、クレンメは最後。',
-  '② 本体の「流量」キー → 数字 80 を入れて確定。続けて「予定量」キー → 500。入れ違いに注意（500 mL/h で入ってしまう）。',
-  '③ 「クレンメ：閉（開ける）」でクレンメを開け、本体の「開始」を押す。動作ランプが緑で点滅し、滴下センサーが反応すれば送液中。',
-  '④ 本体の「停止・消音」で止まる。もう一度「開始」で再開。アラームのときも、まず「停止・消音」。',
-  '⑤ 右の「処置・評価」から「ルートを患者側からたどる」。三方活栓やクレンメの向きが記録に出る。'],
+ steps:[['i_prime','① 滴下筒を満たし、チューブの先まで輸液を満たす（プライミング）'],['i_load','② 輸液セットを装着してドアを閉める'],['i_set','③ 流量 80・予定量 500 を入れる'],['i_start','④ 患者につなぎ、クレンメを開けて開始する'],['i_stop','⑤ 「停止・消音」でいったん止めて再開する'],['trace','⑥ ルートを患者側からたどる']],
+ tips:['① 「滴下筒を押す」で滴下筒に1/3〜1/2ほど輸液をためる（空のままだと空気が入る）。クレンメを開けると、重力でチューブに輸液が満ちていく。先端から出たらクレンメを閉じる。',
+  '② 輸液ポンプの「ドア：開」を確認 →「輸液セットを装着」→「ドア：開（閉める）」で閉める。ドアを開けたままクレンメを開けるとフリーフローになるので、クレンメは最後。',
+  '③ 本体の「流量」キー → 数字 80 を入れて確定。続けて「予定量」キー → 500。入れ違いに注意（500 mL/h で入ってしまう）。',
+  '④ 「患者に接続する」でつなぎ、「クレンメ：閉（開ける）」でクレンメを開け、本体の「開始」を押す。動作ランプが緑で点滅し、滴下センサーが反応すれば送液中。',
+  '⑤ 本体の「停止・消音」で止まる。もう一度「開始」で再開。アラームのときも、まず「停止・消音」。',
+  '⑥ 右の「処置・評価」から「ルートを患者側からたどる」。三方活栓やクレンメの向きが記録に出る。'],
  acts:pumpActs(['trace','site','order']),
- debrief:`<ul><li>輸液ポンプは「装着 → ドアを閉める → 流量・予定量 → クレンメを開ける → 開始」。</li><li>流量と予定量の入れ違いに注意する。</li><li>アラームのときは、まず「停止・消音」。原因は患者側からたどって探す。</li></ul><p>次は「操作練習：シリンジポンプの使い方」へ。</p>`,
+ debrief:`<ul><li>輸液ポンプは「プライミング → 装着 → ドアを閉める → 流量・予定量 → 接続 → クレンメを開ける → 開始」。</li><li>プライミングでは、滴下筒を先に満たしてからクレンメを開ける。空のまま開けるとチューブに空気が入る。</li><li>流量と予定量の入れ違いに注意する。</li><li>アラームのときは、まず「停止・消音」。原因は患者側からたどって探す。</li></ul><p>次は「操作練習：シリンジポンプの使い方」へ。</p>`,
  build(ctx){
-   const p=ctx.patient,ip=new InfusionPump({patient:p,bag:{name:'ソルアセトF 500 mL',vol:500,size:500}});ctx.s.ip=ip;
-   ip.on(t=>{if(t==='start'){if(ctx.s.iStopped)ctx.mark('i_stop');ctx.log(`輸液ポンプ 開始 ${ip.rate} mL/h・${ip.vtbi} mL`)}if(t==='stop'&&ctx.marks.has('i_start'))ctx.s.iStopped=true;if(t==='freeflow')ctx.deduct('ff',10,'ドアを開けたままクレンメを開け、フリーフローを起こした')});
+   const p=ctx.patient,ip=new InfusionPump({patient:p,bag:{name:'ソルアセトF 500 mL',vol:500,size:500},primed:false});ctx.s.ip=ip;
+   ip.on(t=>{if(t==='primed'){ctx.mark('i_prime');ctx.log('チューブの先まで輸液が満ちた（プライミング完了）','ok')}if(t==='air')ctx.log('滴下筒が空のままクレンメを開けたので、チューブに空気が入った','bad');if(t==='connectAir')ctx.deduct('air',15,'チューブに空気が残ったまま（プライミング前に）患者につないだ');if(t==='start'){if(ctx.s.iStopped)ctx.mark('i_stop');ctx.log(`輸液ポンプ 開始 ${ip.rate} mL/h・${ip.vtbi} mL`)}if(t==='stop'&&ctx.marks.has('i_start'))ctx.s.iStopped=true;if(t==='freeflow')ctx.deduct('ff',10,'ドアを開けたままクレンメを開け、フリーフローを起こした')});
    const vi=renderInfusion(ip,{label:'ソルアセトF 500 mL'});
    return{nodes:[vi.node],tick:dt=>{ip.tick(dt)},update:r=>{vi.update(r)}};
  },
@@ -724,7 +769,7 @@ const SCN=[
    if(ip.rate===80&&ip.vtbi===500)ctx.mark('i_set');
    if(ip.running&&ip.flowNow>0&&ip.rate===80)ctx.mark('i_start');
    if(ctx.s.traced)ctx.mark('trace');
-   if(ctx.marks.size>=5&&!ctx.s.fin){ctx.s.fin=1;ctx.log('すべての課題を達成しました。「終了して評価」で結果を確認できます。','ok')}
+   if(ctx.marks.size>=6&&!ctx.s.fin){ctx.s.fin=1;ctx.log('すべての課題を達成しました。「終了して評価」で結果を確認できます。','ok')}
  }},
 {id:'s0b',title:'操作練習：シリンジポンプの使い方',tag:'シリンジ',lv:'入門',summary:'はじめての人向け。シリンジポンプの基本操作（装着・プライミング・開始）を、順番に練習する。',
  speed:2,timeout:1800,patient:{label:'60歳 男性',weight:60,dx:'術後（安定）',baseMap:84,baseHr:78,spo2:98},
@@ -1096,7 +1141,7 @@ function freeView(body){
     const w=+$('.f-w',n).value,d=$('.f-d',n).value;logged={};sim.t=0;$('.log',n).innerHTML='';
     P=new D.Patient({label:'練習用患者',weight:w,dx:'敗血症性ショック',baseMap:55,baseHr:118,spo2:95});
     sp=new SyringePump({patient:P,connected:false});
-    ip=new InfusionPump({patient:P,bag:{name:'生理食塩液 500 mL',vol:500,size:500}});
+    ip=new InfusionPump({patient:P,bag:{name:'生理食塩液 500 mL',vol:500,size:500},primed:false});
     sp.on((t,p)=>{
       if(t==='alarm')log('シリンジポンプ：'+p.msg+'アラーム','bad');
       if(t==='primed')log('先端まで満たされた（プライミング完了）','ok');
