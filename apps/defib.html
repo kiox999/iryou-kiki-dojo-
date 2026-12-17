@@ -856,8 +856,8 @@ function doseOf(d,p,n){
 }
 
 /* ---------- megacode ---------- */
-const ACT={abx:'血液培養・抗菌薬の開始',us:'エコー（心臓・肺）',abg:'血液ガス・電解質',exam:'身体診察',needle:'胸腔の減圧（穿刺・ドレナージ）',pericard:'心嚢穿刺',blood:'輸血・止血',lysis:'血栓溶解薬',qcpr:'圧迫の質を見直す・交代',cpr:'胸骨圧迫を開始',check:'2分経過・リズム確認',pulse:'脈拍確認',bvm:'酸素・BVM換気',airway:'高度な気道確保',iv:'IV/IO確保',vagal:'迷走神経刺激',drip:'血管作動薬の持続投与',post:'ROSC後ケア・安定化へ'};
-const BASIC=['cpr','pulse','bvm','iv','airway','qcpr','vagal'];
+const ACT={abx:'血液培養・抗菌薬の開始',us:'エコー（心臓・肺）',abg:'血液ガス・電解質',exam:'身体診察',needle:'胸腔の減圧（穿刺・ドレナージ）',pericard:'心嚢穿刺',blood:'輸血・止血',lysis:'血栓溶解薬',qcpr:'圧迫の質を見直す・交代',cpr:'胸骨圧迫を開始',check:'2分経過・リズム確認',pulse:'脈拍確認',bvm:'酸素・BVM換気',airway:'高度な気道確保',iv:'IV/IO確保',vagal:'迷走神経刺激',sed:'鎮静・鎮痛',drip:'血管作動薬の持続投与',post:'ROSC後ケア・安定化へ'};
+const BASIC=['cpr','pulse','bvm','iv','airway','qcpr','vagal','sed'];
 const SC=[
 {id:'avf',t:'成人 VF/無脈性VT',age:'adult',wt:70,sub:'救急外来の待合で倒れた62歳男性',
  story:'62歳男性。救急外来の待合で突然倒れた。反応なし、正常な呼吸なし、頸動脈触知せず。パッド装着済みで、いま圧迫を中断してリズムを見ています。',
@@ -1130,6 +1130,13 @@ function needOK(n){return (n.need||[]).filter(q=>{const any=Array.isArray(q)?q:[
 function act(a,pl){
   if(!MC||MC.over||MC.inRosc||MC.brief)return;const n=MC.sc.n[MC.cur];if(!n)return;
   if(ADN&&ADN.mc===MC){fb('i','アデノシンの効果を観察中です。モニターを見てください。');return}
+  // 鎮静・鎮痛：同期ショックと経皮ペーシングの前後に使える。使わなくても減点しない（「可能なら」）
+  if(a==='sed'){const sh=n.ok&&n.ok.shock&&n.ok.shock[1]==='sync';
+    if(!pt.pulse){fb('i','意識がないので、鎮静は不要です。');return}
+    if(MC.sed){fb('i','鎮静・鎮痛は済んでいます。');return}
+    if(!sh&&!(n.ok&&n.ok.pace)&&!MC.paced){fb('i','いまは痛みを伴う処置の予定がありません。');return}
+    if(!MC.iv){fb('i','静脈路（IV/IO）がまだないため、鎮静薬は投与できません。'+(sh?'極端に不安定なら、待たずにショックを。':''));return}
+    MC.sed=true;MC.ever.add('sed');fb('g','✓ 鎮静・鎮痛（少量ずつ。気道と血圧に注意）');return}
   if(EXAM[a]){showFind(a);const inOk=(n.ok&&n.ok[a])||(n.need||[]).flat().includes(a);if(!inOk)return}
   if(a==='pace'&&MC.paced)return;
   if(a==='pace'&&!pl.cap){if((n.ok&&n.ok.pace)){if(!MC.capMsg){MC.capMsg=1;fb('i','ペーサーON：電気的捕捉なし。捕捉するまで出力（mA）を上げてください。')}}else if(!n.bad||!n.bad.pace)miss('今はペーシングの適応ではありません。',3);else miss(n.bad.pace);return}
@@ -1148,7 +1155,8 @@ function act(a,pl){
     const [nx,ck,mn]=n.ok[a];const err=ck?chk(ck,a,pl,mn):(drug?chkDose(a,pl):null);
     if(err==='wait')return;
     if(err){miss(lb+'：'+err);if(a==='shock')countUp();return}
-    countUp();fb('g','✓ '+lb);if(a==='pace')MC.paced=true;
+    countUp();fb('g','✓ '+lb);if(a==='pace'){MC.paced=true;if(!MC.sed)fb('i','経皮ペーシングは痛みます。鎮静・鎮痛を。')}
+    if(a==='shock'&&pl.sync&&pt.pulse&&!MC.sed)fb('i','鎮静なしでショックしました。極端に不安定なら、これで構いません。');
     if(a==='aden'&&pt.pulse&&!isC()&&!cap()){adnStart(nx);return}
     if(a==='cpr'){setPt({cpr:true},false);MC.cyc=simNow()}
     goNode(nx);return;
