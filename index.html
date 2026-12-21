@@ -662,5 +662,6 @@ html[data-ui=phone] .instchip{font-size:12px;padding:2px 8px}
 <script src="js/inst.js?v=202612170151"></script>
 <script src="js/selftest.js?v=202612170151"></script>
 <script>{ Dojo.boot(); }</script>
+<script>if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))addEventListener('load',function(){navigator.serviceWorker.register('sw.js').catch(function(){})});</script>
 </body>
 </html>
