@@ -281,20 +281,27 @@ function renderSyringe(sp,opt={}){
     <div class="dev-cap"><b>シリンジポンプ</b><span>${esc(opt.label||'')}</span></div>
     <svg class="devsvg" viewBox="0 0 640 400" role="group" aria-label="シリンジポンプ">
     <defs>
-      <linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfbf8"/><stop offset=".6" stop-color="#eceee8"/><stop offset="1" stop-color="#d2d5cd"/></linearGradient>
-      <linearGradient id="${u}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#bfc3bb"/><stop offset=".25" stop-color="#d6d9d1"/><stop offset="1" stop-color="#e2e4de"/></linearGradient>
+      <linearGradient id="${u}b" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".6" stop-color="#edf1f4"/><stop offset="1" stop-color="#b8c4ce"/></linearGradient>
+      <linearGradient id="${u}t" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#728493"/><stop offset=".25" stop-color="#bfccd4"/><stop offset="1" stop-color="#eff4f6"/></linearGradient>
       <linearGradient id="${u}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff" stop-opacity=".9"/><stop offset=".45" stop-color="#ffffff" stop-opacity=".25"/><stop offset="1" stop-color="#e2e7eb" stop-opacity=".55"/></linearGradient>
       <linearGradient id="${u}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#cfe5f7"/><stop offset="1" stop-color="#8fbde6"/></linearGradient>
-      <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#868d95"/><stop offset="1" stop-color="#535960"/></linearGradient>
+      <linearGradient id="${u}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#657785"/><stop offset="1" stop-color="#243846"/></linearGradient>
+      <linearGradient id="${u}rail" x2="0" y2="1"><stop stop-color="#405363"/><stop offset=".3" stop-color="#e8f2f9"/><stop offset=".6" stop-color="#82929e"/><stop offset="1" stop-color="#3a5160"/></linearGradient>
     </defs>
-    <rect x="30" y="22" width="592" height="270" rx="26" fill="#a9ada4"/>
+    <rect x="37" y="29" width="580" height="266" rx="24" fill="#283949" opacity=".18"/>
+    <rect x="30" y="22" width="592" height="270" rx="26" fill="#657884"/>
     <rect x="30" y="18" width="592" height="268" rx="26" fill="url(#${u}b)" stroke="#b7bbb2"/>
     <rect x="46" y="32" width="562" height="122" rx="14" fill="url(#${u}t)" stroke="#b3b7ae"/>
-    <rect x="330" y="134" width="270" height="9" rx="4.5" fill="#8e938b"/>
-    <rect x="318" y="42" width="22" height="104" rx="4" fill="#a6aaa2"/>
-        <g class="sy-dyn"></g>
-    <rect x="46" y="166" width="562" height="110" rx="14" fill="#e3e5df" stroke="#c6c9c1"/>
-    <rect x="56" y="176" width="292" height="90" rx="9" fill="#16221b" stroke="#0b120e" stroke-width="2"/>
+    <rect x="330" y="134" width="270" height="9" rx="4.5" fill="url(#${u}rail)"/>
+    <rect x="318" y="42" width="22" height="104" rx="4" fill="#586c7e"/>
+    <path d="M51 158H602" stroke="#75a2b5" stroke-width="2"/>
+    <path d="M336 48H594M336 51H594" stroke="#ffffff" opacity=".55"/>
+    <rect x="315" y="43" width="14" height="102" rx="3" fill="#304350"/>
+    <g class="sy-dyn"></g>
+    <rect x="46" y="166" width="562" height="110" rx="14" fill="#d4e3ea" stroke="#8aa4b3"/>
+    <rect x="56" y="176" width="292" height="90" rx="9" fill="#0b2028" stroke="#0b120e" stroke-width="2"/>
+    <path d="M64 205H340M64 244H340" stroke="#456570" stroke-width=".8"/>
+    <path d="M365 171H595" stroke="#fff" stroke-width="2"/>
     <g font-family="'Share Tech Mono',monospace" fill="#bdf0c9">
       <text class="t-st" x="68" y="196" font-size="14"></text>
       <rect class="t-albg" x="190" y="182" width="150" height="20" rx="3" fill="#e4572e" opacity="0"/>
@@ -357,7 +364,8 @@ function renderSyringe(sp,opt={}){
     g+=`<rect x="80" y="60" width="238" height="60" rx="5" fill="#f7f9fa"/>`;
     g+=`<rect x="81" y="62" width="${Math.max(0,hx-81)}" height="56" fill="url(#${u}f)"/>`;
     g+=`<rect x="80" y="60" width="238" height="60" rx="5" fill="url(#${u}g)" stroke="#8d99a3" stroke-width="1.5"/><path d="M86 66H312" stroke="#fff" stroke-width="2" opacity=".8"/>`;
-    for(let v=0;v<=50;v+=5){const x=80+236*(v/50);g+=`<path d="M${x} 60v${v%10?6:11}" stroke="#4b5a66" stroke-width="1.2"/>${v%10||v===0?'':`<text x="${x}" y="81" text-anchor="middle" font-size="10" fill="#4b5a66">${v}</text>`}`}
+    for(let v=1;v<50;v++)if(v%5)g+='<path d="M'+(80+236*v/50)+' 60v3.5" stroke="#385263" stroke-width=".8"/>';
+    for(let v=0;v<=50;v+=5){const x=80+236*(v/50);g+=`<path d="M${x} 60v${v%10?6:11}" stroke="#4b5a66" stroke-width="1.2"/>${v%10||v===0?'':`<text x="${v===50?x-6:x}" y="81" text-anchor="middle" font-size="10" fill="#25394d" stroke="#fff" stroke-width="2.4" paint-order="stroke">${v}</text>`}`}
     // フランジ
     g+=`<rect x="318" y="46" width="9" height="88" rx="3" fill="#e8eef3" stroke="#8d99a3"/>`;
     // ガスケットと押子
@@ -365,20 +373,25 @@ function renderSyringe(sp,opt={}){
     g+=`<rect x="${hx+9}" y="84" width="${th-hx-9}" height="12" fill="#f1f4f6" stroke="#9aa5ae"/><path d="M${hx+9} 90H${th}" stroke="#c7d0d7" stroke-width="2"/>`;
     g+=`<rect x="${th}" y="54" width="9" height="72" rx="3" fill="#eef2f5" stroke="#8d99a3"/>`;
     // 薬剤名のラベル（外筒の表に貼ってあるので、ガスケットより手前に描く）
-    g+=`<text x="96" y="110" font-size="12" font-weight="700" fill="#24415e" stroke="#f4f8fb" stroke-width="3" paint-order="stroke">${esc(s.drug)}</text>`;
+    g+=`<text x="91" y="110" font-size="12" font-weight="700" fill="#24415e" stroke="#f4f8fb" stroke-width="3" paint-order="stroke">${esc(s.drug)}</text>`;
     // クランプ（外筒押さえ）
-    g+=`<rect x="160" y="52" width="70" height="12" rx="5" fill="#c9ccc4" stroke="#9da297"/><circle cx="160" cy="58" r="8" fill="#8e938b"/>`;
+    g+=`<path d="M151 57V45Q151 39 158 39H224Q232 39 232 46V58H219V51H163V58Z" fill="url(#${u}s)" stroke="#435565"/>
+      <rect x="154" y="51" width="76" height="11" rx="4" fill="#d9e2e6" stroke="#627582"/>
+      <path d="M172 54H215M172 58H215" stroke="#8e9faa" stroke-width="1.5"/>
+      <circle cx="159" cy="56" r="7" fill="#f5fafb" stroke="#627582"/><path d="M156 56H162" stroke="#748b99" stroke-width="2"/>`;
     // スライダーと押子フック
     const seat=sp.seated,sx=seat?th+10:Math.min(th+44,568);
     g+=btn('seat',seat?'押子フックを外す':'押子をスライダーに固定する',
-      `<rect x="${sx-4}" y="40" width="48" height="100" fill="transparent"/>
+      `<rect x="${sx-4}" y="40" width="48" height="100" fill="#fff" fill-opacity="0"/>
        <rect x="${sx}" y="46" width="34" height="88" rx="7" fill="url(#${u}s)" stroke="#40454b"/>
        <rect x="${sx+8}" y="128" width="18" height="12" rx="2" fill="#40454b"/>
        ${seat?`<path d="M${sx+2} 52H${th-4}V60M${sx+2} 128H${th-4}V120" fill="none" stroke="#3b4046" stroke-width="5" stroke-linejoin="round"/>`
              :`<path d="M${sx+2} 52l-14 -8M${sx+2} 128l-14 8" stroke="#3b4046" stroke-width="5" stroke-linecap="round"/>`}
-       <circle cx="${sx+17}" cy="66" r="4" fill="${seat?'#46b872':'#e4572e'}"/>`);
-    if(!seat)g+=`<text x="${Math.min(sx-8,470)}" y="30" text-anchor="end" font-size="12" font-weight="700" fill="#c2401b">押子がスライダーに固定されていない</text>`;
-    else if(!s.primed&&sp.slack>0)g+=`<text x="${Math.min(sx-8,470)}" y="30" text-anchor="end" font-size="12" font-weight="700" fill="#9a5c00">押子のたるみ あと ${fmt(sp.slack,2)} mL（早送りで詰める）</text>`;
+       <path d="M${sx+7} 82h20m-20 5h20m-20 5h20m-20 5h20m-20 5h20" stroke="#9eb0bc" stroke-width="2"/>
+       <circle cx="${sx+17}" cy="66" r="6" fill="${seat?'#46d88f':'#ff7942'}" stroke="#172935" stroke-width="2"/>
+       <circle cx="${sx+15}" cy="64" r="1.6" fill="#fff" opacity=".8"/>`);
+    if(!seat)g+=`<text x="${Math.min(sx-8,470)}" y="29" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="end" font-size="12" font-weight="700" fill="#c2401b">押子がスライダーに固定されていない</text>`;
+    else if(!s.primed&&sp.slack>0)g+=`<text x="${Math.min(sx-8,470)}" y="29" stroke="#fff" stroke-width="3" paint-order="stroke" text-anchor="end" font-size="12" font-weight="700" fill="#9a5c00">押子のたるみ あと ${fmt(sp.slack,2)} mL（早送りで詰める）</text>`;
     return g;
   }
   function lineG(){

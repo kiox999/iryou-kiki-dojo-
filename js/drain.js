@@ -205,45 +205,33 @@ function renderChest(dr,pl,p,opt={}){
     const s=[dr.clamp,dr.kink&&dr.kinkSeen,dr.loop,dr.disc,Math.round(p.rr/3),dr.fluid,dr.coll>5,ten>.3].join('|');
     if(s!==sig){sig=s;
       const tc=dr.coll>5?(dr.fluid==='blood'?'#b23a3e':'#e2c26a'):'#cfd9e0';
-      const sk='url(#chsk)',ln='#c4977a';
-      let g=`<defs><linearGradient id="chsk" x1="0" x2="1" y1="0" y2="0"><stop offset="0" stop-color="#d6a685"/><stop offset=".16" stop-color="#e9c2a3"/><stop offset=".5" stop-color="#f4d8bf"/><stop offset=".84" stop-color="#e9c2a3"/><stop offset="1" stop-color="#d3a181"/></linearGradient>
-          <linearGradient id="char" x1="0" x2="1" y1="1" y2="0"><stop offset="0" stop-color="#dcae8d"/><stop offset=".6" stop-color="#efcbad"/><stop offset="1" stop-color="#e2b696"/></linearGradient>
-          <radialGradient id="chsh" cx=".5" cy=".42" r=".6"><stop offset=".6" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#5a3a26" stop-opacity=".18"/></radialGradient>
-          <pattern id="chgw" width="10" height="10" patternUnits="userSpaceOnUse"><rect width="10" height="10" fill="#a9c8de"/><circle cx="3" cy="3" r="1.1" fill="#8fb3cd"/><circle cx="8" cy="8" r="1.1" fill="#8fb3cd"/></pattern></defs>
-        <rect x="0" y="0" width="380" height="300" rx="10" fill="#dfe7ee"/>
-        <path d="M0 40Q60 52 70 300M380 120Q330 150 336 300" stroke="#cfd9e2" stroke-width="2" fill="none"/>
-        <ellipse cx="190" cy="2" rx="128" ry="34" fill="#f6f8fa" stroke="#d3dce4"/>
-        <path d="M276 68C296 50 318 28 334 0H380V22C364 48 346 78 332 108C326 118 318 122 314 118Z" fill="url(#char)" stroke="${ln}" stroke-width="1.4"/>
-        <path d="M300 96C310 104 318 112 322 122" stroke="${ln}" stroke-width="1.2" fill="none" opacity=".6"/>
-        <path d="M104 72C72 78 48 108 42 160L34 300H74L80 180C82 146 88 116 100 98Z" fill="url(#char)" stroke="${ln}" stroke-width="1.4"/><path d="M60 140C64 170 66 200 66 230" stroke="#d6a685" stroke-width="1.2" fill="none" opacity=".6"/>
-        <path d="M150 0C152 26 170 40 190 40C210 40 228 26 230 0Z" fill="#efcaab" stroke="${ln}" stroke-width="1.2"/>
-        <path d="M164 34C166 50 163 60 154 68H226C217 60 214 50 216 34C206 40 174 40 164 34Z" fill="#e8bf9f" stroke="${ln}" stroke-width="1.2"/>
-        <path d="M170 44C176 56 182 62 188 68M210 44C204 56 198 62 192 68" stroke="#d6a98a" stroke-width="1.4" fill="none"/>
-        <g transform-origin="190 210"><animateTransform attributeName="transform" type="scale" values="1 1;1.012 1.018;1 1" dur="${per}s" repeatCount="indefinite"/>
-        <path d="M108 70C134 62 162 64 190 66C218 64 248 62 286 72C304 80 312 98 314 118C318 152 314 192 308 232C304 262 302 282 302 300H80C80 282 78 262 74 232C68 192 64 152 68 118C70 98 84 80 108 70Z" fill="${sk}" stroke="${ln}" stroke-width="1.6"/>
-        <path d="M108 70C134 62 162 64 190 66C218 64 248 62 286 72C304 80 312 98 314 118C318 152 314 192 308 232C304 262 302 282 302 300H80C80 282 78 262 74 232C68 192 64 152 68 118C70 98 84 80 108 70Z" fill="url(#chsh)"/>
-        <path d="M120 84C142 77 162 86 182 82M198 82C218 86 238 77 260 84" stroke="#d2a283" stroke-width="2.4" fill="none" stroke-linecap="round"/>
-        <path d="M184 82Q190 88 196 82" stroke="#c99878" stroke-width="1.6" fill="none"/>
-        <path d="M190 92V196" stroke="#dcb093" stroke-width="1.4" opacity=".8"/>
-        <path d="M108 150C128 172 160 174 182 160M198 160C220 174 252 172 272 150" stroke="#d6a688" stroke-width="2" fill="none" opacity=".75"/>
-        <circle cx="146" cy="146" r="7.5" fill="#d9a084" opacity=".55"/><circle cx="146" cy="146" r="3.6" fill="#b97a63"/>
-        <circle cx="234" cy="146" r="7.5" fill="#d9a084" opacity=".55"/><circle cx="234" cy="146" r="3.6" fill="#b97a63"/>
-        <path d="M184 202C160 224 130 238 102 246M196 202C220 224 250 238 278 246" stroke="#d8aa8a" stroke-width="1.6" fill="none" opacity=".7"/>
-        <path d="M74 262C130 252 250 252 306 262L308 300H76Z" fill="url(#chgw)" stroke="#7fa4bf" stroke-width="1.2"/>
-        <path d="M74 262C130 252 250 252 306 262" stroke="#6f95b1" stroke-width="2" fill="none"/>
+      // 呼吸の基点を刺入部に置き、回路の接続位置を固定する。
+      let g=`<g transform="translate(302 177)">
+        <g><animateTransform attributeName="transform" type="scale" values="1 1;1.008 1.018;1 1" dur="${per}s" repeatCount="indefinite"/>
+          <image href="artwork/thorax.webp" x="-302" y="-177" width="380" height="300" preserveAspectRatio="none"/>
         </g>
-        ${[[118,98],[262,98],[252,232]].map(([x,y],i)=>`<path d="M${x} ${y}Q${x-20} ${y-40} ${i?x+60:x-70} -4" stroke="${['#e9e9e9','#3a3a3a','#d94a4a'][i]}" stroke-width="1.3" fill="none" opacity=".6"/><circle cx="${x}" cy="${y}" r="8" fill="#fbfbfb" stroke="#c7cdd2"/><circle cx="${x}" cy="${y}" r="3.2" fill="#9aa3ab"/>`).join('')}
-        ${ten>.3?`<text x="190" y="290" text-anchor="middle" font-size="12" font-weight="700" fill="#c2401b">左胸郭の動きが乏しい・頸静脈怒張</text>`:''}
-        <g transform="rotate(-10 312 170)"><rect x="294" y="150" width="34" height="40" rx="5" fill="#ffffff" fill-opacity=".72" stroke="#b9c4cc"/><rect x="299" y="157" width="24" height="26" rx="3" fill="#f3efe4" stroke="#ddd5c2"/>
-          <path d="M306 166l4 4M314 166l4 4" stroke="#5a6570" stroke-width="1.2"/></g>`;
-      const path=dr.loop?'M320 172C346 178 362 206 360 236C356 270 312 266 320 300':'M320 172C346 178 362 206 360 236C358 262 356 282 358 300';
-      g+=`<path d="${path}" fill="none" stroke="#8a9aa6" stroke-width="9" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${tc}" stroke-width="5" stroke-linecap="round"/>`;
-      if(dr.loop)g+=`<text x="210" y="272" font-size="11" fill="#a8681a">たるみに排液がたまる</text>`;
-      if(dr.kink&&dr.kinkSeen)g+=`<path d="M346 262l16 -6 -14 -6 16 -6" stroke="#e4572e" stroke-width="5" fill="none"/><text x="290" y="250" font-size="12" font-weight="700" fill="#c2401b">屈曲</text>`;
-      g+=U.btn('clamp',dr.clamp?'クランプを開ける':'クランプを閉じる',`<rect x="330" y="196" width="50" height="40" fill="transparent"/>
+        <g transform="rotate(6)">
+          <rect x="-10" y="-16" width="19" height="33" rx="3" fill="#f9fcff" fill-opacity=".58" stroke="#e1eaf0"/>
+          <path d="M-6 -4L3 4M-6 4L3 -4" stroke="#564c4a" stroke-width="1.4"/>
+          <ellipse rx="3" ry="4" fill="#81443c"/>
+        </g>
+      </g>
+      ${ten>.3?`<text x="168" y="290" text-anchor="middle" font-size="12" font-weight="700" stroke="white" stroke-width="4" paint-order="stroke" fill="#a93517">左胸郭の動きが乏しい・頸静脈怒張</text>`:''}`;
+      const path='M302 177Q312 170 320 172C346 178 362 206 360 236'+
+        (dr.disc?'Q360 260 354 273':dr.loop?'C356 270 312 266 320 300':'C358 262 356 282 358 300');
+      g+=`<path d="${path}" fill="none" stroke="#526876" stroke-width="10" stroke-linecap="round"/><path d="${path}" fill="none" stroke="${tc}" stroke-width="7" stroke-linecap="round"/>
+        <path d="${path}" transform="translate(-1 -2)" stroke="white" stroke-opacity=".68" stroke-width="1.7" fill="none"/>
+        <g transform="translate(322 173) rotate(18)"><rect x="-7" y="-6" width="16" height="12" rx="2" fill="#d7e7ea" stroke="#5d7482"/>
+        <path d="M-4 -5V5M5 -5V5" stroke="#769ca9" stroke-width="2"/><path d="M-6 -3H8" stroke="white" stroke-width="2"/></g>`;
+      if(dr.loop)g+=`<text stroke="#fff" stroke-width="3" paint-order="stroke" x="158" y="263" font-size="11" fill="#a8681a">たるみに排液がたまる</text>`;
+      if(dr.kink&&dr.kinkSeen)g+=`<path d="M346 262l16 -6 -14 -6 16 -6" stroke="#e4572e" stroke-width="5" fill="none"/><text stroke="#fff" stroke-width="3" paint-order="stroke" x="298" y="244" font-size="12" font-weight="700" fill="#c2401b">屈曲</text>`;
+      g+=U.btn('clamp',dr.clamp?'クランプを開ける':'クランプを閉じる',`<rect x="330" y="196" width="50" height="40" fill="#fff" fill-opacity="0"/>
+        <g transform="rotate(${dr.clamp?0:-18} 357 216)">
+        <rect x="340" y="207" width="34" height="18" rx="5" stroke="#4d616e" fill="#edf2f5"/>
         <rect x="${dr.clamp?340:345}" y="${dr.clamp?206:210}" width="${dr.clamp?30:20}" height="${dr.clamp?14:8}" rx="4" fill="${dr.clamp?'#e4572e':'#2a9a58'}" stroke="#fff" stroke-width="2"/>
-        <text x="364" y="${dr.clamp?200:206}" font-size="11" font-weight="700" fill="${dr.clamp?'#c2401b':'#1d7d46'}">${dr.clamp?'閉':'開'}</text>`);
-      if(dr.disc)g+=`<rect x="346" y="280" width="16" height="10" fill="#f2f5f7" stroke="#8a9aa6"/><text x="236" y="284" font-size="12" font-weight="700" fill="#c2401b">接続部が外れている</text>`;
+        <path d="M349 211v8m4 -8v8m4 -8v8" stroke="#fff" stroke-width="1.2" opacity=".8"/></g>
+        <text stroke="#fff" stroke-width="3" paint-order="stroke" x="367" y="${dr.clamp?200:206}" font-size="11" font-weight="700" fill="${dr.clamp?'#c2401b':'#1d7d46'}">${dr.clamp?'閉':'開'}</text>`);
+      if(dr.disc)g+=`<rect x="346" y="283" width="16" height="10" fill="#f2f5f7" stroke="#8a9aa6"/><text stroke="#fff" stroke-width="3" paint-order="stroke" x="26" y="275" font-size="12" font-weight="700" fill="#c2401b">接続部が外れている</text>`;
       $('.ch',svg).innerHTML=g;
     }
     $('.c-clamp',n).textContent=dr.clamp?'クランプ：閉（開ける）':'クランプ：開（閉じる）';$('.c-clamp',n).classList.toggle('bad',dr.clamp);
