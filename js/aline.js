@@ -41,7 +41,7 @@ function renderAline(al,p,opt={}){
   const u='al'+U.uid();
   const n=el(`<div class="dev aln"><div class="dev-cap"><b>動脈ライン</b><span>${esc(opt.label||'右橈骨動脈 22G')}</span></div>
     <svg class="devsvg" viewBox="0 0 520 420" role="group" aria-label="動脈ラインの回路">
-      <defs><linearGradient id="${u}p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9ca29a"/><stop offset=".4" stop-color="#e2e5df"/><stop offset="1" stop-color="#8d938b"/></linearGradient></defs>
+      <defs><linearGradient id="${u}p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9ca29a"/><stop offset=".4" stop-color="#e2e5df"/><stop offset="1" stop-color="#8d938b"/></linearGradient><linearGradient id="${u}cuff"><stop stop-color="#22567b"/><stop offset=".26" stop-color="#5e9cc0"/><stop offset=".8" stop-color="#38779e"/><stop offset="1" stop-color="#18496c"/></linearGradient></defs>
       <rect x="60" y="0" width="10" height="420" fill="url(#${u}p)"/>
       <g class="a-bag"></g>
       <g class="a-td"></g>
@@ -102,29 +102,44 @@ function renderAline(al,p,opt={}){
     if(sg!==sig){sig=sg;
       const inf=clamp(al.bagP/300,0,1),bv=clamp(al.bagV/500,0,1);
       q('.a-bag').innerHTML=`<path d="M64 14h70" stroke="#9ca29a" stroke-width="6" stroke-linecap="round"/>
-        <rect x="88" y="26" width="${60+24*inf}" height="${110+10*inf}" rx="${18+10*inf}" fill="#e6eef4" stroke="#8ea0ae" stroke-width="2"/>
-        <rect x="${96+4*inf}" y="${34+86*(1-bv)}" width="${44+16*inf}" height="${86*bv+4}" rx="8" fill="#cfe2f1"/>
+        <path d="M110 33L119 14H131L139 33" stroke="#516877" stroke-width="4" fill="none"/>
+        <path d="M142 128C244 143 128 189 188 168" stroke="#2c4152" stroke-width="4" fill="none"/>
+        <ellipse cx="201" cy="165" rx="16" ry="10" fill="#304459" transform="rotate(-13 201 165)"/>
+        <rect x="88" y="26" width="${60+24*inf}" height="${110+10*inf}" rx="${18+10*inf}" fill="url(#${u}cuff)" stroke="#225478" stroke-width="2"/>
+        <rect x="${96+4*inf}" y="34" width="${44+16*inf}" height="90" rx="8" fill="#eef4f8" stroke="#c3d2de"/>
+        <rect x="${96+4*inf}" y="${34+86*(1-bv)}" width="${44+16*inf}" height="${86*bv+4}" rx="8" fill="#afd8ea"/>
         <text x="${118+12*inf}" y="62" text-anchor="middle" font-size="10" fill="#33506a">ヘパリン加</text><text x="${118+12*inf}" y="76" text-anchor="middle" font-size="10" fill="#33506a">生食 500</text>
-        <circle cx="190" cy="70" r="26" fill="#fff" stroke="#55606a" stroke-width="2"/><path d="M190 70L${190+20*Math.cos(Math.PI*(1.15-.9*clamp(al.bagP/300,0,1.1)))} ${70-20*Math.sin(Math.PI*(1.15-.9*clamp(al.bagP/300,0,1.1)))}" stroke="${al.bagP>=250?'#18804a':'#e4572e'}" stroke-width="3" stroke-linecap="round"/>
+        <circle cx="190" cy="70" r="29" fill="#293c4b"/>
+        <circle cx="190" cy="70" r="26" fill="#fff" stroke="#55606a" stroke-width="2"/>${Array.from({length:13},(_,i)=>`<path transform="rotate(${i*13.5-117} 190 70)" d="M190 47v${i%3?3:5}" stroke="#253c4c" stroke-width="1.2"/>`).join('')}<circle cx="190" cy="70" r="3" fill="#324959"/><path d="M190 70L${190+20*Math.cos(Math.PI*(1.15-.9*clamp(al.bagP/300,0,1.1)))} ${70-20*Math.sin(Math.PI*(1.15-.9*clamp(al.bagP/300,0,1.1)))}" stroke="${al.bagP>=250?'#18804a':'#e4572e'}" stroke-width="3" stroke-linecap="round"/>
         <path d="M172 82a26 26 0 0 1 0 -24" stroke="#e4572e" stroke-width="4" fill="none"/><path d="M200 46a26 26 0 0 1 14 14" stroke="#18804a" stroke-width="4" fill="none"/>
-        <text x="190" y="110" text-anchor="middle" font-size="11" fill="var(--mut)">${al.bagP} mmHg</text>
-        <path d="M120 ${140+10*inf}v24" stroke="#9fc3e3" stroke-width="5"/>`;
+        <text x="218" y="113" text-anchor="middle" font-size="11" fill="var(--mut)">${al.bagP} mmHg</text>
+        <path d="M120 ${135+10*inf}V174" stroke="#688394" stroke-width="6"/><rect x="114" y="147" width="12" height="23" rx="4" fill="#ebf5fa" stroke="#6a8192"/><path d="M116 161h8v6h-8z" fill="#8dc8e5"/>`;
       // 高さ：患者の静脈軸は y=250。1 cm = 2 px
       const ty=250-lv*2.2;
       q('.a-td').innerHTML=`<path d="M120 174V${ty}" stroke="#9fc3e3" stroke-width="4" fill="none"/>
+        <rect x="52" y="${ty-10}" width="58" height="20" rx="4" fill="url(#${u}p)" stroke="#697987"/>
+        <rect x="99" y="${ty-17}" width="54" height="34" rx="6" fill="#627c8c" stroke="#385465"/>
         <rect x="104" y="${ty-12}" width="70" height="24" rx="6" fill="#f5f6f2" stroke="#55606a" stroke-width="2"/><rect x="140" y="${ty-7}" width="14" height="14" rx="3" fill="#2f6fb3"/>
-        <text x="139" y="${ty+28}" text-anchor="middle" font-size="10" fill="var(--mut)">トランスデューサ</text>
+        <text x="139" y="${ty+34}" text-anchor="middle" font-size="10" fill="var(--mut)">トランスデューサ</text>
         <g transform="translate(176 ${ty})"><circle r="9" fill="#fff" stroke="#55606a" stroke-width="2"/><path d="${al.sc==='pt'?'M-7 0H7':'M0 -7V7'}" stroke="#2a9a58" stroke-width="4"/></g>
-        <text x="200" y="${ty-12}" font-size="10" fill="${al.sc==='air'?'#c2401b':'var(--mut)'}">${al.sc==='air'?'大気に開放（患者側は閉）':'三方活栓：患者側'}</text>
+        <text x="197" y="${ty>260?218:ty-15}" font-size="10" fill="${al.sc==='air'?'#c2401b':'var(--mut)'}">${al.sc==='air'?'大気に開放（患者側は閉）':'三方活栓：患者側'}</text>
         ${al.bubble?`<circle cx="158" cy="${ty}" r="5" fill="#fff" stroke="#3b7dd8" stroke-width="2"/>`:''}
-        <path d="M60 250H300" stroke="#c99b2b" stroke-width="1.5" stroke-dasharray="6 5"/><text x="300" y="246" font-size="10" fill="#a8681a" text-anchor="end">静脈軸（第4肋間・中腋窩線）</text>
-        ${lv?`<path d="M90 250V${ty}" stroke="#c2401b" stroke-width="2" marker-end=""/><text x="84" y="${(250+ty)/2+4}" text-anchor="end" font-size="11" fill="#c2401b">${lv>0?'+':''}${lv} cm</text>`:''}`;
-      q('.a-pt').innerHTML=`<path d="M300 280h180a20 20 0 0 1 20 20v40H300z" fill="#efe3d6" stroke="#b9a593"/><path d="M380 300c30 -4 60 0 100 10" stroke="#d9c3ac" stroke-width="18" stroke-linecap="round" fill="none"/>
-        <text x="390" y="356" text-anchor="middle" font-size="11" fill="var(--mut)">右前腕（橈骨動脈）</text>
-        ${al.cath==='out'?'<circle cx="470" cy="312" r="14" fill="#c0392b" opacity=".7"/><text x="470" y="290" text-anchor="middle" font-size="11" font-weight="700" fill="#c0392b">出血</text>':''}`;
+        <path d="M60 250H493" stroke="#c99b2b" stroke-opacity=".75" stroke-width="1.5" stroke-dasharray="6 5"/><text x="490" y="244" font-size="10" fill="#a8681a" text-anchor="end">静脈軸（第4肋間・中腋窩線）</text>
+        ${lv?`<path d="M90 250V${ty}" stroke="#c2401b" stroke-width="2" marker-end=""/><text x="48" y="${(250+ty)/2+4}" text-anchor="end" font-size="11" fill="#c2401b">${lv>0?'+':''}${lv} cm</text>`:''}`;
+      q('.a-pt').innerHTML=`<rect x="261" y="268" width="254" height="94" rx="13" fill="#dfeaf1"/>
+        <image href="artwork/forearm.webp" transform="translate(264 357) scale(1 -1)" width="251" height="83" preserveAspectRatio="none"/>
+        <rect x="375" y="311" width="37" height="27" rx="5" fill="#fff" fill-opacity=".42" stroke="#f8fafb" stroke-width="3"/>
+        <circle cx="399" cy="327" r="2.6" fill="#934536"/>
+        <text x="389" y="378" text-anchor="middle" font-size="12" fill="var(--mut)">右前腕（橈骨動脈）</text>
+        ${al.cath==='out'?'<circle cx="399" cy="327" r="12" fill="#ae2526" opacity=".8"/><text x="399" y="290" stroke="white" stroke-width="3" paint-order="stroke" text-anchor="middle" font-size="12" font-weight="700" fill="#ab2025">出血</text>':''}`;
       const bl=al.blood>.15;
-      q('.a-line').innerHTML=`<path d="M184 ${ty}C250 ${ty} 230 300 ${al.under?330:300} 300${al.under?' C360 330 300 360 360 340 C420 320 430 312 466 310':' L466 310'}" fill="none" stroke="${bl?'#b23a2e':'#9fc3e3'}" stroke-width="5"/>
-        ${al.kink?'<path d="M430 300l10 10 -10 10" stroke="#e4572e" stroke-width="4" fill="none"/><text x="420" y="290" font-size="11" fill="#c2401b" font-weight="700">屈曲</text>':''}`;
+      const hub=al.cath==='out'?350:373;
+      const line=`M184 ${ty}C235 ${ty} 230 300 275 300${al.under?' C320 300 257 352 314 344':''}L${hub} 325`;
+      q('.a-line').innerHTML=`<path d="${line}" fill="none" stroke="#557789" stroke-width="7"/>
+        <path d="${line}" fill="none" stroke="${bl?'#b23a2e':'#b2d9ec'}" stroke-width="5"/>
+        <path d="${line}" transform="translate(0 -1.5)" fill="none" stroke="#fff" opacity=".7"/>
+        <g transform="translate(${hub} 325) rotate(4)"><path d="M12 0H26" stroke="#a2a5aa" stroke-width="3"/><rect x="-4" y="-5" width="18" height="10" rx="2" fill="#9bd7f6" stroke="#366a8c"/><path d="M0 -4V4M4 -4V4" stroke="#f8ffff" stroke-width="2"/></g>
+        ${al.kink?'<path d="M326 313l9 10 -3 -13 10 11" stroke="#e4572e" stroke-width="4" fill="none"/><text x="324" y="286" stroke="white" stroke-width="3" paint-order="stroke" font-size="12" fill="#aa3513" font-weight="700">屈曲</text>':''}`;
       const bs=q('.c-bp');if(+bs.value!==al.bagP)bs.value=String([300,200,100,0].reduce((a,b)=>Math.abs(b-al.bagP)<Math.abs(a-al.bagP)?b:a));
       const hs=q('.c-h');if(+hs.value!==al.tdH)hs.value=String(al.tdH);
       q('.c-sc').textContent=al.sc==='pt'?'三方活栓：患者側（大気に開放する）':'三方活栓：大気に開放中（患者側に戻す）';q('.c-sc').classList.toggle('bad',al.sc==='air');

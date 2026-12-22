@@ -103,33 +103,37 @@ function renderFace(st,p,opt={}){
   $('.dv-pick',n).addEventListener('click',e=>{const b=e.target.closest('[data-dev]');if(!b)return;const d=b.dataset.dev;if(d===st.device)return;st.device=d;opt.onChange&&opt.onChange('device',d)});
   $('.vm-sel',n).addEventListener('change',e=>{st.vSet=+e.target.value;opt.onChange&&opt.onChange('vset',st.vSet)});
   let sig='';
-  const tube=(d,col='#8dbf9f',w=7)=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="${w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#d9efe1" stroke-width="${w-3}" stroke-linecap="round"/>`;
+  const tube=(d,col='#a1d5bd',w=7)=>`<g fill="none" stroke-linecap="round">
+    <path d="${d}" stroke="#315f58" stroke-width="${w+1}" opacity=".83"/>
+    <path d="${d}" stroke="${col}" stroke-width="${w-1}"/>
+    <path d="${d}" transform="translate(0 -1)" stroke="white" stroke-width="1.4" opacity=".78"/></g>`;
   function mask(fogDur){
-    return `<path d="M180 128C206 128 222 150 222 176C222 200 204 214 180 214C156 214 138 200 138 176C138 150 154 128 180 128Z" fill="#e6f3fa" fill-opacity=".55" stroke="#8fb0c4" stroke-width="2"/>
-      <path d="M140 170L104 150M220 170L256 150" stroke="#9fb7c6" stroke-width="2.5"/>
+    return `<path d="M139 170L90 145M221 170L270 145" stroke="#366e70" stroke-width="7"/>
+      <path d="M139 169L90 144M221 169L270 144" stroke="#87bfbb" stroke-width="3"/>
+      <path d="M180 121Q193 121 199 136L224 168Q231 182 219 200Q211 216 180 219Q149 216 141 200Q129 182 136 168L161 136Q167 121 180 121Z" fill="#b8e9ec" fill-opacity=".39" stroke="#408593" stroke-width="3"/>
+      <path d="M169 130Q180 125 191 130M141 174L163 143M197 143L219 174M147 199Q158 214 180 214T213 199" fill="none" stroke="#fff" stroke-width="3" opacity=".84" stroke-linecap="round"/>
+      <path d="M161 138Q180 115 199 138" fill="none" stroke="#6e838d" stroke-width="5"/>
+      <path d="M161 137Q180 114 199 137" fill="none" stroke="#e0e9eb" stroke-width="2"/>
+      <rect x="170" y="202" width="20" height="15" rx="4" fill="#d3e9ef" stroke="#4e8493"/>
+      <path d="M173 204V215M187 204V215" stroke="white" stroke-width="2"/>
       ${fogDur?`<ellipse cx="180" cy="190" rx="26" ry="12" fill="#ffffff" opacity="0"><animate attributeName="opacity" values="0;.55;0" dur="${fogDur}s" repeatCount="indefinite"/></ellipse>`:''}`;
   }
   function draw(){
     const d=st.device,e=st.eff||{bag:0},rr=Math.max(8,p.rr),fog=(60/rr).toFixed(2);
-    let g=`<path d="M60 330C70 268 120 250 180 250S290 268 300 330Z" fill="#a9c6dd"/><path d="M150 250v-20h60v20" fill="#eccbb0"/>
-      <ellipse cx="112" cy="140" rx="12" ry="20" fill="#e9c4a6"/><ellipse cx="248" cy="140" rx="12" ry="20" fill="#e9c4a6"/>
-      <ellipse cx="180" cy="136" rx="68" ry="88" fill="#f1d3b8"/>
-      <path d="M112 118C112 60 150 44 180 44S248 60 248 118C238 86 214 74 180 74S124 86 112 118Z" fill="#8c8580"/>
-      <path d="M150 118q10 -6 20 0M190 118q10 -6 20 0" stroke="#6b5a4e" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-      <path d="M180 126v28q-6 4 -10 2" stroke="#c99f82" stroke-width="2.5" fill="none" stroke-linecap="round"/>
-      <path d="M166 184q14 ${p.spo2<88?-4:6} 28 0" stroke="#b07b66" stroke-width="2.5" fill="none" stroke-linecap="round"/>`;
-    if(d==='nc')g+=tube('M0 300C60 300 96 270 110 230C116 200 104 170 112 150Q118 140 130 150C150 166 160 160 172 158M248 150Q242 140 230 150C210 166 200 160 188 158')+`<rect x="168" y="152" width="24" height="9" rx="4" fill="#cfe9d8" stroke="#7fae8f"/><path d="M174 152v-6M186 152v-6" stroke="#7fae8f" stroke-width="3"/>`;
+    const model=/女性/.test(p.label)?'f':'m';
+    let g=`<image href="artwork/face-${model}${p.spo2<88?'-low':''}.webp" width="360" height="360" y="-6"/>`;
+    if(d==='nc')g+=tube('M0 300C60 300 96 270 110 230C116 200 104 170 91 144Q108 132 130 150C150 166 160 160 172 158M269 144Q252 132 230 150C210 166 200 160 188 158')+`<rect x="168" y="157" width="24" height="9" rx="4" fill="#cfe9d8" stroke="#7fae8f"/><path d="M172 158v-4M189 158v-4" stroke="#7fae8f" stroke-width="3"/>`;
     if(d==='sm'||d==='rm'||d==='vm')g+=mask(fog);
     if(d==='sm')g+=`<circle cx="160" cy="180" r="3" fill="#8fb0c4"/><circle cx="200" cy="180" r="3" fill="#8fb0c4"/>`+tube('M180 214C180 280 90 300 0 300');
     if(d==='rm'){
       const b=e.bag,w=24+28*b,h=26+44*b;
       g+=`<circle cx="152" cy="178" r="6" fill="#fff" stroke="#8fb0c4"/><circle cx="208" cy="178" r="6" fill="#fff" stroke="#8fb0c4"/><rect x="172" y="212" width="16" height="14" fill="#cfe2ee" stroke="#8fb0c4"/>`+
         `<path d="M${180-w/2} 226h${w}${b>.5?`q8 ${h/2} 0 ${h}`:`l4 ${h*.3} -6 ${h*.3} 4 ${h*.4}`}h-${w}${b>.5?`q-8 -${h/2} 0 -${h}`:`l-4 -${h*.4} 6 -${h*.3} -4 -${h*.3}`}z" fill="#dff0e6" fill-opacity=".85" stroke="#7fae8f" stroke-width="2"/>`+
-        `<text x="${190+w/2}" y="${236+h/2}" font-size="12" fill="${b>.8?'#1d7d46':'#c2401b'}">${b>.8?'バッグが膨らんでいる':b>.3?'バッグが半分しぼむ':'バッグがしぼんでいる'}</text>`+tube('M172 220C120 260 60 300 0 300');
+        `<text paint-order="stroke" stroke="#fff" stroke-width="4" x="${190+w/2}" y="${236+h/2}" font-size="12" fill="${b>.8?'#1d7d46':'#c2401b'}">${b>.8?'バッグが膨らんでいる':b>.3?'バッグが半分しぼむ':'バッグがしぼんでいる'}</text>`+tube('M172 220C120 260 60 300 0 300');
     }
-    if(d==='vm'){const c=VCOL[st.vSet]||'#ccc';g+=`<path d="M180 214V262" stroke="#b9c7d1" stroke-width="16" stroke-dasharray="3 3"/><rect x="166" y="262" width="28" height="30" rx="5" fill="${c}" stroke="#6b7680"/><text x="200" y="282" font-size="13" font-weight="700" fill="#2c3740">${st.vSet}%</text>`+tube('M166 280C110 290 60 300 0 300');}
+    if(d==='vm'){const c=VCOL[st.vSet]||'#ccc';g+=`<path d="M180 214V262" stroke="#526e80" stroke-width="17"/><path d="M180 214V262" stroke="#b9c7d1" stroke-width="16" stroke-dasharray="3 3"/><rect x="166" y="262" width="28" height="30" rx="5" fill="${c}" stroke="#6b7680"/><text paint-order="stroke" stroke="#fff" stroke-width="4" x="200" y="282" font-size="13" font-weight="700" fill="#2c3740">${st.vSet}%</text>`+tube('M166 280C110 290 60 300 0 300');}
     if(d==='hf')g+=`<path d="M0 304C70 300 100 270 110 232C118 200 108 168 116 152" fill="none" stroke="#8a949c" stroke-width="13" stroke-linecap="round"/><path d="M0 304C70 300 100 270 110 232C118 200 108 168 116 152" fill="none" stroke="#c9d1d7" stroke-width="9" stroke-dasharray="2 3"/>
-      <path d="M116 152Q130 150 168 158M244 152Q230 150 192 158" stroke="#aab4bb" stroke-width="5" fill="none"/><rect x="164" y="150" width="32" height="14" rx="6" fill="#e9eef1" stroke="#7d868d"/><path d="M172 150v-8M188 150v-8" stroke="#7d868d" stroke-width="6" stroke-linecap="round"/>`;
+      <path d="M91 144Q130 150 168 158M269 144Q230 150 192 158" stroke="#aab4bb" stroke-width="5" fill="none"/><rect x="164" y="158" width="32" height="14" rx="6" fill="#e9eef1" stroke="#7d868d"/><path d="M172 159v-5M188 159v-5" stroke="#7d868d" stroke-width="6" stroke-linecap="round"/>`;
     svg.querySelector('.face').innerHTML=g;
   }
   function update(){
