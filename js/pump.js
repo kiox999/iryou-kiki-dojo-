@@ -459,6 +459,9 @@ function renderInfusion(ip,opt={}){
       <linearGradient id="${u}d" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#f3f4f0"/><stop offset="1" stop-color="#dcdfd8"/></linearGradient>
       <linearGradient id="${u}p" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9ca29a"/><stop offset=".4" stop-color="#e2e5df"/><stop offset="1" stop-color="#8d938b"/></linearGradient>
       <linearGradient id="${u}f" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#dcecf8"/><stop offset="1" stop-color="#b3d0ea"/></linearGradient>
+      <clipPath id="${u}bag"><rect x="149" y="43" width="82" height="117" rx="16"/></clipPath>
+      <clipPath id="${u}drop"><rect x="178" y="181" width="24" height="45" rx="7"/></clipPath>
+      <linearGradient id="${u}metal"><stop stop-color="#596c79"/><stop offset=".32" stop-color="#e6ecf0"/><stop offset="1" stop-color="#748593"/></linearGradient>
     </defs>
     <rect x="50" y="0" width="10" height="672" fill="url(#${u}p)"/>
     <path d="M55 12H196" stroke="#9ca29a" stroke-width="6" stroke-linecap="round"/>
@@ -467,11 +470,12 @@ function renderInfusion(ip,opt={}){
     <path d="M190 226V244" stroke="#7f9fbd" stroke-width="10"/><path d="M190 226V244" stroke="#9fc3e3" stroke-width="7"/>
     <path d="M212 192C300 180 330 220 416 242" fill="none" stroke="#3d4248" stroke-width="3"/>
     <rect x="40" y="318" width="64" height="44" rx="6" fill="#8f958d"/><circle cx="52" cy="340" r="9" fill="#5f655d"/>
-    <rect x="100" y="246" width="362" height="264" rx="22" fill="#a9ada4"/>
+    <rect x="100" y="246" width="362" height="264" rx="22" fill="#778795"/>
     <rect x="100" y="242" width="362" height="262" rx="22" fill="url(#${u}b)" stroke="#b7bbb2"/>
     <circle cx="416" cy="248" r="6" fill="#5d625b"/>
     <g class="ib-door"></g>
-    <rect x="280" y="258" width="168" height="108" rx="9" fill="#16221b" stroke="#0b120e" stroke-width="2"/>
+    <rect x="280" y="258" width="168" height="108" rx="9" fill="#0c222b" stroke="#0b120e" stroke-width="2"/>
+    <path d="M286 287H442M286 325H442" stroke="#385562"/>
     <g font-family="'Share Tech Mono',monospace" fill="#bdf0c9">
       <text class="t-st" x="290" y="278" font-size="13"></text>
       <rect class="t-albg" x="352" y="265" width="90" height="18" rx="3" fill="#e4572e" opacity="0"/>
@@ -517,19 +521,26 @@ function renderInfusion(ip,opt={}){
   ip.on(t=>{if(!D.snd)return;if(t==='start')D.snd.start();if(t==='stop')D.snd.stop()});
   const set=(i,sel,sig,fn)=>{if(sg[i]!==sig){sg[i]=sig;q(sel).innerHTML=fn()}};
   function bagG(){
-    const f=Math.max(0,ip.bag.vol)/(ip.bag.size||500),h=104*f,fl=ip.flowNow>0;
+    const f=Math.max(0,Math.min(1,ip.bag.vol/(ip.bag.size||500))),h=104*f,fl=f>0&&ip.flowNow>0;
+    const level=226-44*Math.max(0,Math.min(1,ip.chamber));
     return `<rect x="182" y="22" width="16" height="10" rx="3" fill="none" stroke="#8a949c" stroke-width="2"/>
       <path d="M150 34h80a6 6 0 0 1 6 6v100a24 24 0 0 1 -24 24h-44a24 24 0 0 1 -24 -24v-100a6 6 0 0 1 6 -6z" fill="#f4f9fd" stroke="#93a3b0" stroke-width="2"/>
-      <path d="M146 ${160-h}h88v${Math.max(0,h-20)}a20 20 0 0 1 -20 20h-48a20 20 0 0 1 -20 -20z" fill="url(#${u}f)" opacity=".95"/>
+      ${h>0?`<g clip-path="url(#${u}bag)"><rect x="149" y="${160-h}" width="82" height="${h}" fill="url(#${u}f)"/><path d="M149 ${160-h}q41 3 82 0" stroke="#6e9fc2" fill="none"/></g>`:''}
+      <path d="M151 40H229M153 49V136Q153 151 169 155" stroke="white" stroke-width="3" fill="none"/>
+      <path d="M225 94h-10m10 10h-6m6 10h-10m10 10h-6m6 10h-10" stroke="#527997" stroke-width="1.6"/>
+      <rect x="153" y="48" width="74" height="36" rx="3" fill="#fff" fill-opacity=".88"/>
+      <rect x="202" y="161" width="10" height="10" rx="2" fill="#b9d9e8" stroke="#819aaa"/>
       <text x="190" y="62" text-anchor="middle" font-size="11" font-weight="700" fill="#2b4b66">${esc(ip.bag.name.split(/[／ ]/)[0])}</text>
       <text x="190" y="78" text-anchor="middle" font-size="11" fill="#2b4b66">${Math.round(ip.bag.vol)} mL</text>
       <path d="M190 164v16" stroke="#93a3b0" stroke-width="8"/>
       <rect x="176" y="178" width="28" height="50" rx="9" fill="#f4f9fd" stroke="#93a3b0" stroke-width="2"/>
-      ${ip.chamber>0?`<path d="M178 ${226-44*ip.chamber}h24v${44*ip.chamber-4}a6 6 0 0 1 -6 6h-12a6 6 0 0 1 -6 -6z" fill="#5fa3dc" opacity=".85"/>`:''}
-      ${ip.primeMode?btn('sq','滴下筒を押す（輸液をためる）',`<rect x="166" y="172" width="48" height="62" fill="transparent"/>`)+`<text x="160" y="232" text-anchor="end" font-size="11" fill="${ip.chamber<.08?'#c2401b':ip.chamber>.8?'#a8681a':'#6b7068'}">${ip.chamber<.08?'滴下筒 空':ip.chamber>.8?'入れすぎ':'滴下筒'}</text>`:''}
-      ${fl?`<circle cx="190" cy="200" r="3.2" fill="#6aa6da"><animate attributeName="cy" values="198;214" dur="${ip.flowNow>300?'.22s':'.7s'}" repeatCount="indefinite"/></circle>`:''}
+      <g clip-path="url(#${u}drop)">${ip.chamber>0?`<rect x="178" y="${level}" width="24" height="${226-level}" fill="#84bee4"/><ellipse cx="190" cy="${level}" rx="12" ry="2" fill="#c4e6f6" stroke="#528db5"/>`:''}</g>
+      <path d="M181 184V219" stroke="white" stroke-width="2" opacity=".85"/>
+      ${ip.primeMode?btn('sq','滴下筒を押す（輸液をためる）',`<rect x="166" y="172" width="48" height="62" fill="#fff" fill-opacity="0"/>`)+`<text x="160" y="232" text-anchor="end" font-size="11" fill="${ip.chamber<.08?'#c2401b':ip.chamber>.8?'#a8681a':'#6b7068'}">${ip.chamber<.08?'滴下筒 空':ip.chamber>.8?'入れすぎ':'滴下筒'}</text>`:''}
+      ${fl&&level>202?`<circle cx="190" cy="200" r="3.2" fill="#6aa6da"><animate attributeName="cy" values="199;${level-1}" dur="${ip.flowNow>300?'.22s':'.7s'}" repeatCount="indefinite"/></circle>`:''}
       <rect x="170" y="186" width="42" height="14" rx="4" fill="#3d4248"/><circle cx="206" cy="193" r="3" fill="${fl?'#4dfa8a':'#6b7068'}"/>
-      <text x="236" y="198" font-size="11" fill="#6b7068">滴下センサー</text>`;
+      <path d="M175 189h22M175 193h22" stroke="#748591" stroke-width="1.5"/>
+      <text x="235" y="181" font-size="11" fill="#6b7068">滴下センサー</text>`;
   }
   function doorG(){
     const op=ip.doorOpen,ld=ip.loaded;
@@ -539,7 +550,7 @@ function renderInfusion(ip,opt={}){
       g+=`<rect x="118" y="256" width="146" height="236" rx="12" fill="#4a4f55"/>
         <rect x="178" y="256" width="24" height="236" fill="#33373c"/>
         <rect x="170" y="268" width="40" height="22" rx="3" fill="#5f656b"/><text x="166" y="283" text-anchor="end" font-size="10" fill="#d0d4d8">閉塞</text>`;
-      for(let i=0;i<10;i++)g+=`<rect x="170" y="${306+i*11}" width="40" height="8" rx="2" fill="#a2a8ae"/>`;
+      for(let i=0;i<10;i++)g+=`<rect x="170" y="${306+i*11}" width="40" height="8" rx="2" fill="url(#${u}metal)"/>`;
       g+=`<text x="166" y="360" text-anchor="end" font-size="10" fill="#d0d4d8">フィンガー</text>
         <rect x="170" y="436" width="40" height="22" rx="3" fill="#5f656b"/><text x="166" y="451" text-anchor="end" font-size="10" fill="#d0d4d8">気泡</text>`;
       if(ld)g+=tube;
@@ -550,9 +561,11 @@ function renderInfusion(ip,opt={}){
     }else{
       if(ld)g+=tube;
       g+=btn('door','ドアを開ける',`<rect x="118" y="256" width="146" height="236" rx="12" fill="url(#${u}d)" stroke="#b3b7ae" stroke-width="1.5"/>
-        <rect x="168" y="270" width="44" height="52" rx="7" fill="#dfeaf2" stroke="#9aa5ae"/>
+        <rect x="164" y="266" width="52" height="60" rx="8" fill="#899eae"/><rect x="168" y="270" width="44" height="52" rx="6" fill="#dcecf4"/>
+        <path d="M130 293v-19h10M130 458v19h10" fill="none" stroke="#96a5b2" stroke-width="3"/>
+        <path d="M190 342v85m-7 -9 7 9 7 -9" fill="none" stroke="#768e9e" stroke-width="3" stroke-linecap="round"/>
         ${ld?fillTube('M190 272V320',seg(0,.55),{flow:ip.flowNow>0?ip.flowNow:0}):''}
-        <rect x="244" y="330" width="12" height="90" rx="6" fill="#8d939a"/><path d="M250 340v70" stroke="#6f757b" stroke-width="2"/>
+        <rect x="244" y="330" width="12" height="90" rx="6" fill="url(#${u}metal)"/><path d="M250 340v70" stroke="#6f757b" stroke-width="2"/>
         <text x="190" y="476" text-anchor="middle" font-size="12" fill="#7a7f77">ドア</text>`);
     }
     if(!ld)g+=fillTube('M190 242C190 300 286 300 276 380S190 450 190 506',seg(0,.55),{flow:ip.freeflow||ip.dripOut?300:0,red:ip.freeflow})+(ip.air?bubbles([[214,292],[276,380],[214,470]]):'');
@@ -591,7 +604,7 @@ function renderInfusion(ip,opt={}){
   function update(rdt){
     alarmSound(ip,snd,rdt||0);blink=(blink+(rdt||0))%1;const a=ip.alarm,on=blink<.5;
     const lf=Math.round(ip.line*40);
-    set(0,'.ib-bag',[Math.round(ip.bag.vol),ip.flowNow>0,ip.flowNow>300,Math.round(ip.chamber*20)].join('|'),bagG);
+    set(0,'.ib-bag',[ip.bag.name,ip.bag.size,ip.bag.vol>0,Math.round(ip.bag.vol),ip.flowNow>0,ip.flowNow>300,Math.round(ip.chamber*20)].join('|'),bagG);
     set(1,'.ib-door',[ip.doorOpen,ip.loaded,ip.flowNow>0,ip.flowNow>100,ip.freeflow,lf,ip.air].join('|'),doorG);
     set(2,'.ib-clamp',[ip.clampOpen,lf].join('|'),clampG);
     set(3,'.ib-line',[ip.stopcock,ip.clampOpen,ip.flowNow>0,ip.flowNow>100,ip.freeflow,ip.doorOpen,Math.round(ip.stored*20),lf,ip.air,ip.connected,ip.dripOut,ip.primed].join('|'),lineG);

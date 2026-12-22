@@ -168,10 +168,15 @@ function renderHF(st,opt={}){
     ${U.key('iu','FiO2を上げる',164,170,56,38,'w','FiO₂','▲')}${U.key('id','FiO2を下げる',226,170,56,38,'w','FiO₂','▼')}
     ${U.key('tp','温度を切り替える',38,220,90,36,'w','温度')}
     ${U.key('run','開始・停止',138,220,144,36,'g','開始 / 停止')}
-    <rect x="44" y="266" width="100" height="40" rx="8" fill="#e9eef1" stroke="#8a949c"/><g class="h-wat"></g>
+    <rect x="40" y="265" width="108" height="44" rx="10" fill="#506476"/>
+    <rect x="44" y="268" width="100" height="37" rx="8" fill="#edf6fb" stroke="#9eafbb"/>
+    <g class="h-wat"></g><path d="M52 273V300M56 273V296" stroke="white" stroke-width="2" opacity=".85"/>
+    <path d="M128 276h10m-6 6h6m-10 6h10" stroke="#546f80" stroke-width="1.5"/>
+    <rect x="272" y="269" width="31" height="22" rx="5" fill="#597787" stroke="#334b58"/>
+    <path d="M280 271v18m5 -18v18m5 -18v18" stroke="#aac3cc" stroke-width="2"/>
     <text x="94" y="330" text-anchor="middle" font-size="11" fill="#6b7068">加温加湿チャンバー</text>
     <g class="h-bag"></g>
-    <path d="M300 280C330 300 330 370 290 390H0" fill="none" stroke="#8a949c" stroke-width="12"/><path d="M300 280C330 300 330 370 290 390H0" fill="none" stroke="#c9d1d7" stroke-width="8" stroke-dasharray="2 3"/>
+    <path d="M297 280C319 289 323 367 280 390H0" fill="none" stroke="#8a949c" stroke-width="12"/><path d="M297 280C319 289 323 367 280 390H0" fill="none" stroke="#c9d1d7" stroke-width="8" stroke-dasharray="2 3"/>
     </svg>
     <div class="ctl"><button class="chip c-w" type="button"></button></div></div>`);
   const svg=$('svg',n);
@@ -182,7 +187,7 @@ function renderHF(st,opt={}){
     run:()=>{h.on=!h.on;opt.onChange&&opt.onChange('hrun',h.on)}
   });
   $('.c-w',n).addEventListener('click',()=>{h.water=!h.water;opt.onChange&&opt.onChange('water',h.water)});
-  let blink=0;
+  let blink=0,lastWater;
   function update(rdt){
     blink=(blink+(rdt||0))%1;
     const ready=h.on&&h.cur>=h.temp-1;
@@ -190,9 +195,19 @@ function renderHF(st,opt={}){
     $('.h-fl',svg).textContent=h.flow;$('.h-fi',svg).textContent=h.fio2;
     $('.h-t',svg).textContent=`温度 ${fmt(h.cur,1)}℃ → 設定 ${h.temp}℃`;
     $('.h-run',svg).setAttribute('fill',h.on?(blink<.5?'#4dfa8a':'#2f9c57'):'#5e635c');
-    $('.h-wat',svg).innerHTML=h.water?`<rect x="48" y="282" width="92" height="20" rx="5" fill="#bcdcf3"/>`:`<text x="94" y="292" text-anchor="middle" font-size="11" fill="#c2401b">水なし</text>`;
-    $('.h-bag',svg).innerHTML=h.water?`<rect x="170" y="252" width="44" height="54" rx="8" fill="#eef6fb" stroke="#8fa3b3"/><rect x="174" y="270" width="36" height="32" rx="6" fill="#d4e8f6"/><text x="192" y="266" text-anchor="middle" font-size="10" fill="#3d4a55">滅菌水</text><path d="M170 290H144" stroke="#8fa3b3" stroke-width="3"/>`:'';
-    $('.c-w',n).textContent=h.water?'滅菌蒸留水：接続済み（外す）':'滅菌蒸留水をつなぐ';
+    if(lastWater!==h.water){
+      lastWater=h.water;
+      $('.h-wat',svg).innerHTML=h.water?`<rect x="47" y="284" width="94" height="18" rx="5" fill="#8dc9e6"/><ellipse cx="94" cy="285" rx="46" ry="2.6" fill="#c8e9fa" stroke="#5e9cba"/>`:`<text x="94" y="292" text-anchor="middle" font-size="11" fill="#a0351f">水なし</text>`;
+      $('.h-bag',svg).innerHTML=h.water?`<path d="M206 350C206 380 160 379 160 343V294Q160 287 145 287" fill="none" stroke="#66889e" stroke-width="5"/>
+        <path d="M206 350C206 380 160 379 160 343V294Q160 287 145 287" fill="none" stroke="#d7eff9" stroke-width="2"/>
+        <rect x="201" y="344" width="10" height="13" rx="2" fill="#61859b"/>
+        <path d="M199 269v-5h14v5" fill="none" stroke="#798f9d" stroke-width="2"/>
+        <rect x="176" y="269" width="60" height="80" rx="10" fill="#eef6fb" stroke="#819bab" stroke-width="2"/>
+        <rect x="180" y="301" width="52" height="44" rx="8" fill="#abd7f1"/>
+        <path d="M182 277V334M181 302H231" stroke="white" stroke-width="2"/>
+        <text x="206" y="294" text-anchor="middle" font-size="12" fill="#294358">滅菌水</text>`:'';
+      $('.c-w',n).textContent=h.water?'滅菌蒸留水：接続済み（外す）':'滅菌蒸留水をつなぐ';
+    }
   }
   update(0);return{node:n,update};
 }
@@ -210,6 +225,7 @@ function abgCard(p,onDo){
 
 // 酸素ボンベ（搬送用カート・2本）
 function renderCart(cyl,st,opt={}){
+  const uid="cyl"+U.uid();
   const n=el(`<div class="dev o2c">
     <div class="dev-cap"><b>酸素ボンベ</b><span>内容積 3.4 L（満充填 14.7 MPa ≒ 500 L）</span></div>
     <svg class="devsvg" viewBox="0 0 380 440" role="img" aria-label="酸素ボンベ2本"><g class="cy"></g></svg>
@@ -229,21 +245,27 @@ function renderCart(cyl,st,opt={}){
   });
   let sig='';
   function draw(){
-    let g=`<rect x="20" y="400" width="340" height="16" rx="6" fill="#6f757b"/><circle cx="60" cy="424" r="12" fill="#3d4248"/><circle cx="320" cy="424" r="12" fill="#3d4248"/><path d="M30 400V150" stroke="#8a9198" stroke-width="6"/>`;
+    let g=`<defs><linearGradient id="${uid}body"><stop stop-color="#121619"/><stop offset=".24" stop-color="#565e64"/><stop offset=".48" stop-color="#292f34"/><stop offset="1" stop-color="#101316"/></linearGradient></defs><path d="M30 150H350V400M30 251H350M30 359H350" stroke="#818f99" stroke-width="7" fill="none"/><rect x="20" y="400" width="340" height="16" rx="6" fill="#6f757b"/><circle cx="60" cy="424" r="12" fill="#3d4248"/><circle cx="320" cy="424" r="12" fill="#3d4248"/><path d="M30 400V150" stroke="#8a9198" stroke-width="6"/>`;
     cyl.forEach((c,i)=>{
       const x=i?270:110,P=c.open?c.p:0,ang=-120+P/20*240,sel=st.source===c.name;
-      g+=`<rect x="${x-34}" y="170" width="68" height="226" rx="30" fill="#1d1f21"/><rect x="${x-24}" y="178" width="10" height="200" rx="5" fill="#4a4e53" opacity=".7"/>
+      g+=`<path d="M${x-34} 391V209Q${x-34} 184 ${x-13} 175V167h26v8Q${x+34} 184 ${x+34} 209V391q0 8 -8 8h-52q-8 0 -8 -8Z" fill="url(#${uid}body)" stroke="#101419" stroke-width="2"/>
+        <path d="M${x-37} 251H${x+37}M${x-37} 359H${x+37}" stroke="#596978" stroke-width="14"/>
+        <path d="M${x-37} 246H${x+37}M${x-37} 354H${x+37}" stroke="#9caeb8" stroke-width="2"/>
+        <rect x="${x-9}" y="116" width="18" height="36" rx="3" fill="#b18a50" stroke="#6a543e"/>
+        <path d="M${x} 121H${x+40}" stroke="#9a855e" stroke-width="10"/>
+        <circle cx="${x}" cy="84" r="39" fill="#34404a"/>
         <text x="${x}" y="300" text-anchor="middle" font-size="22" font-weight="700" fill="#f2f2f2">O₂</text><text x="${x}" y="326" text-anchor="middle" font-size="13" fill="#d8d8d8">酸素</text>
         <rect x="${x-10}" y="140" width="20" height="32" fill="#9aa1a8"/>
         <g transform="rotate(${c.open?60:0} ${x} 132)"><rect x="${x-26}" y="126" width="52" height="12" rx="5" fill="${c.open?'#2a9a58':'#5c6268'}"/></g>
         <circle cx="${x}" cy="84" r="34" fill="#f7f7f5" stroke="#7d868d" stroke-width="4"/>`;
+      for(let v=1;v<20;v++)if(v%5)g+=`<path d="M${x} 54v3.5" transform="rotate(${-120+12*v} ${x} 84)" stroke="#455866" stroke-width="1.2"/>`;
       for(let v=0;v<=20;v+=5){const a=(-120+v/20*240)*Math.PI/180;g+=`<path d="M${x+Math.sin(a)*24} ${84-Math.cos(a)*24}L${x+Math.sin(a)*30} ${84-Math.cos(a)*30}" stroke="#2c3740" stroke-width="2"/><text x="${x+Math.sin(a)*17}" y="${88-Math.cos(a)*17}" text-anchor="middle" font-size="8" fill="#2c3740">${v}</text>`}
       const a0=-120*Math.PI/180,a1=(-120+2/20*240)*Math.PI/180;
       g+=`<path d="M${x+Math.sin(a0)*30} ${84-Math.cos(a0)*30}A30 30 0 0 1 ${x+Math.sin(a1)*30} ${84-Math.cos(a1)*30}" fill="none" stroke="#e4572e" stroke-width="4"/>
         <g transform="rotate(${ang} ${x} 84)"><path d="M${x} 84V58" stroke="#c2401b" stroke-width="2.5"/></g><circle cx="${x}" cy="84" r="4" fill="#333"/>
         <text x="${x}" y="108" text-anchor="middle" font-size="8" fill="#6b7068">MPa</text>
         <rect x="${x+30}" y="104" width="42" height="24" rx="4" fill="#16221b"/><text x="${x+51}" y="121" text-anchor="middle" font-size="14" font-family="'Share Tech Mono',monospace" fill="#bdf0c9">${c.flow}</text>
-        <text x="${x+51}" y="142" text-anchor="middle" font-size="9" fill="#6b7068">L/min</text>
+        <text x="${x+51}" y="142" text-anchor="middle" font-size="11" fill="var(--mut)">L/min</text>
         <rect x="${x-46}" y="196" width="26" height="34" rx="3" fill="#f6e7a8" stroke="#b5a35a"/><text x="${x-33}" y="219" text-anchor="middle" font-size="16" font-weight="700" fill="#5a4a10">${c.name}</text>
         ${sel?`<path d="M${x+72} 116C${x+110} 116 ${i?370:200} 150 ${i?376:240} 0" fill="none" stroke="#8dbf9f" stroke-width="6"/><text x="${x}" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="#1d7d46">患者につながっている</text>`:''}`;
     });

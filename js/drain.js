@@ -147,6 +147,7 @@ function renderUnit(dr,pl,p,opt={}){
 }
 // 壁の低圧持続吸引
 function renderWallSuc(dr,opt={}){
+  const uid='suction'+U.uid();
   const n=el(`<div class="dev dr-w">
     <div class="dev-cap"><b>壁の吸引</b><span>低圧持続吸引器</span></div>
     <svg class="devsvg" viewBox="0 0 200 250" role="img" aria-label="壁の吸引器"><g class="ws"></g></svg>
@@ -161,14 +162,26 @@ function renderWallSuc(dr,opt={}){
     const s=[dr.wall.on,dr.wall.kpa,dr.sucConn].join('|');
     if(s!==sig){sig=s;
       const k=dr.wall.on?dr.wall.kpa:0,ang=-120+(-k)/15*240;
-      let g=`<rect x="8" y="6" width="184" height="238" rx="12" fill="#e7e3da" stroke="#cbc6bb"/>
+      let g=`<defs><linearGradient id="${uid}glass"><stop stop-color="#99b8c8"/><stop offset=".22" stop-color="#f6fcff"/><stop offset=".7" stop-color="#d9ebf0"/><stop offset="1" stop-color="#92b0bc"/></linearGradient></defs>
+        <rect x="8" y="6" width="184" height="238" rx="12" fill="#e1e5e6" stroke="#b4c0c7"/>
+        <rect x="12" y="10" width="176" height="52" rx="8" fill="#f6f6f2" stroke="#bac2c4"/>
+        <path d="M24 36h8m136 0h8" stroke="#87939a" stroke-width="3"/>
+        <rect x="49" y="68" width="102" height="107" rx="19" fill="#485c68" stroke="#243541"/>
+        <circle cx="100" cy="112" r="44" fill="#1b2d37"/>
         <circle cx="100" cy="36" r="22" fill="#1f2326" stroke="#000" stroke-width="2"/><circle cx="100" cy="36" r="9" fill="#9aa1a8"/><text x="138" y="40" font-size="12" font-weight="700" fill="#1f2326">吸引</text>
         <rect x="92" y="58" width="16" height="14" fill="#9aa1a8"/><circle cx="100" cy="112" r="40" fill="#fbfbf8" stroke="#7d868d" stroke-width="4"/>`;
+      for(let v=1;v<15;v++)if(v%5)g+=`<path d="M100 76v4" transform="rotate(${-120+16*v} 100 112)" stroke="#42545e" stroke-width="1.4"/>`;
       for(let v=0;v<=15;v+=5){const a=(-120+v/15*240)*Math.PI/180;g+=`<path d="M${100+Math.sin(a)*28} ${112-Math.cos(a)*28}L${100+Math.sin(a)*36} ${112-Math.cos(a)*36}" stroke="#2c3740" stroke-width="2"/><text x="${100+Math.sin(a)*19}" y="${116-Math.cos(a)*19}" text-anchor="middle" font-size="9" fill="#2c3740">${v?'−'+v:0}</text>`}
       g+=`<g transform="rotate(${ang} 100 112)"><path d="M100 112V80" stroke="#c2401b" stroke-width="3"/></g><circle cx="100" cy="112" r="4" fill="#333"/><text x="100" y="140" text-anchor="middle" font-size="9" fill="#6b7068">kPa</text>
         <rect x="78" y="156" width="44" height="14" rx="5" fill="${dr.wall.on?'#2a9a58':'#5c6268'}"/><text x="100" y="167" text-anchor="middle" font-size="9" fill="#fff">${dr.wall.on?'ON':'OFF'}</text>
-        <rect x="70" y="178" width="60" height="52" rx="8" fill="#eef6fb" stroke="#8fa3b3"/><text x="100" y="208" text-anchor="middle" font-size="10" fill="#3d4a55">トラップ</text>`;
-      if(dr.sucConn)g+=`<path d="M130 200H190" stroke="#6f7a83" stroke-width="7"/><path d="M130 200H190" stroke="#c9d1d7" stroke-width="4"/>`;
+        <rect x="72" y="183" width="56" height="52" rx="12" fill="url(#${uid}glass)" stroke="#6e919f" stroke-width="1.4"/>
+        <rect x="68" y="175" width="64" height="13" rx="4" fill="#365c6c"/>
+        <path d="M76 178h48M79 193v32" fill="none" stroke="white" stroke-width="2" opacity=".7"/>
+        <rect x="95" y="188" width="10" height="13" rx="2" fill="#7196a4"/>
+        <text x="100" y="218" text-anchor="middle" font-size="10" font-weight="700" fill="#324856">トラップ</text>
+        <path d="M130 182H146" stroke="#708794" stroke-width="8"/>
+        <path d="M135 177v10m5 -10v10" stroke="#afbdc4" stroke-width="2"/>`;
+      if(dr.sucConn)g+=`<path d="M144 182C173 182 156 215 200 215" stroke="#587888" stroke-width="9" fill="none"/><path d="M144 182C173 182 156 215 200 215" stroke="#cde5eb" stroke-width="5" fill="none"/>`;
       $('.ws',svg).innerHTML=g;
     }
     $('.c-on',n).textContent=dr.wall.on?'吸引：ON（止める）':'吸引：OFF（始める）';$('.c-on',n).setAttribute('aria-pressed',dr.wall.on);
