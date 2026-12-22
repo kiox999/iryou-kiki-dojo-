@@ -548,25 +548,16 @@ const DEVICES=[
   {id:'aline',name:'動脈ライン（Aライン）',desc:'加圧バッグ、ゼロ点と高さ、矩形波テスト、なまり、採血、抜去と出血',status:'ready',ic:'aline'},
   {id:'defib',name:'蘇生モニター（除細動器）',desc:'ACLS・PALS のリズム判読、除細動、ペーシング。指導者が別の端末から操作するモードもあります',status:'ready',ic:'defib'}
 ];
-const ICONS={
-  pump:`<svg class="ic" viewBox="0 0 56 56" aria-hidden="true"><rect x="4" y="14" width="48" height="28" rx="6" fill="var(--dev)" stroke="currentColor" stroke-width="2"/><rect x="9" y="19" width="22" height="12" rx="2" fill="#16221b"/><text x="11" y="29" font-size="9" fill="#bdf0c9" font-family="Share Tech Mono">6.0</text><circle cx="40" cy="25" r="4" fill="#2a9a58"/><rect x="9" y="34" width="38" height="5" rx="2" fill="#bcd6f2" stroke="currentColor"/></svg>`,
-  o2:`<svg class="ic" viewBox="0 0 56 56" aria-hidden="true"><rect x="20" y="6" width="16" height="34" rx="6" fill="var(--dev)" stroke="currentColor" stroke-width="2"/><circle cx="28" cy="22" r="4" fill="#2a9a58"/><path d="M28 40v6c0 4 12 4 16 0" fill="none" stroke="currentColor" stroke-width="2"/><path d="M14 50h28" stroke="currentColor" stroke-width="2"/></svg>`,
-  drain:`<svg class="ic" viewBox="0 0 56 56" aria-hidden="true"><rect x="6" y="12" width="44" height="36" rx="5" fill="var(--dev)" stroke="currentColor" stroke-width="2"/><path d="M19 12v36M33 12v36" stroke="currentColor" stroke-width="1.5"/><rect x="8" y="34" width="10" height="12" fill="#e9a3a3"/><rect x="21" y="38" width="10" height="8" fill="#bcd6f2"/><path d="M6 6c6 0 8 6 8 6" fill="none" stroke="currentColor" stroke-width="2"/></svg>`,
-  vent:`<svg class="ic" viewBox="0 0 56 56" aria-hidden="true"><rect x="6" y="8" width="44" height="32" rx="5" fill="var(--dev)" stroke="currentColor" stroke-width="2"/><rect x="11" y="13" width="34" height="18" rx="2" fill="#16221b"/><path d="M13 27l4-10 4 10 4-10 4 10 4-10 4 10" fill="none" stroke="#ffd27a" stroke-width="1.6"/><path d="M20 40v8M36 40v8" stroke="currentColor" stroke-width="2"/></svg>`,
-  aline:`<svg class="ic" viewBox="0 0 56 56" aria-hidden="true"><rect x="8" y="6" width="16" height="24" rx="6" fill="#dfe9f2" stroke="currentColor" stroke-width="2"/><path d="M16 30v8h14" fill="none" stroke="#9fc3e3" stroke-width="3"/><rect x="28" y="33" width="14" height="10" rx="3" fill="var(--dev)" stroke="currentColor" stroke-width="2"/><path d="M8 50c5 0 5-8 10-8s4 8 9 8 5-10 10-10 4 10 10 10" fill="none" stroke="#e4572e" stroke-width="2.4"/></svg>`,
-  suc:`<svg class="ic" viewBox="0 0 56 56" aria-hidden="true"><circle cx="20" cy="20" r="13" fill="#fff" stroke="currentColor" stroke-width="2"/><path d="M20 20l7-6" stroke="#e4572e" stroke-width="2.5"/><rect x="36" y="18" width="14" height="28" rx="4" fill="#eef4f8" stroke="currentColor" stroke-width="2"/><rect x="38" y="34" width="10" height="10" rx="2" fill="#e8e2b8"/><path d="M33 20h3M20 33v13" stroke="currentColor" stroke-width="2"/></svg>`,
-  defib:`<svg class="ic" viewBox="0 0 56 56" aria-hidden="true"><rect x="5" y="10" width="46" height="36" rx="6" fill="var(--dev)" stroke="currentColor" stroke-width="2"/><rect x="10" y="15" width="26" height="18" rx="2" fill="#16221b"/><path d="M12 25h5l2-6 3 11 2-5h10" fill="none" stroke="#52e38a" stroke-width="1.6"/><circle cx="43" cy="21" r="4" fill="#e4572e"/><circle cx="43" cy="34" r="3" fill="#f0d9a8"/></svg>`
-};
 function hub(app){
   const prog=id=>mods[id]&&mods[id].progress?mods[id].progress():'';
   app.appendChild(el(`<div><section class="band">
     <div class="hero"><div><a class="koubou-back" href="https://kiox999.github.io/">← カシオレ工房のトップへ</a><h1>研修医のための<br>医療機器道場</h1>
       <p>病棟や救急で毎日のように使うのに、教わる機会の少ない機器を、講義・シナリオ・フリー操作で練習します。仕上げは段位認定です。</p><p class="hub-join"><button class="btn b-join" type="button">指導者とつなぐ</button><span class="note">研修で指導者から部屋コードを聞いたら、ここに入れます</span></p></div>
-      ${rack()}</div>
+      <img class="rack" src="artwork/rounds.webp" alt=""></div>
     ${window.Dojo.hubStart?window.Dojo.hubStart():''}
     <div class="grid">${DEVICES.map(d=>{
       const pill=d.status==='ready'?'':d.status==='soon'?`<span class="pill">準備中</span>`:`<span class="pill warn">既存版あり・統合予定</span>`;
-      const inner=`${ICONS[d.ic]}<h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><div class="foot">${pill}<span class="note">${esc(d.status==='ready'?prog(d.id):'')}</span></div>`;
+      const inner=`<span class="ic device-${d.ic}" aria-hidden="true"></span><h3>${esc(d.name)}</h3><p>${esc(d.desc)}</p><div class="foot">${pill}<span class="note">${esc(d.status==='ready'?prog(d.id):'')}</span></div>`;
       if(d.status==='ready')return `<a class="dcard" href="#${d.id}">${inner}</a>`;
       if(d.status==='legacy')return `<a class="dcard" href="${d.url}" target="_blank" rel="noopener">${inner}</a>`;
       return `<div class="dcard off">${inner}</div>`;
@@ -575,29 +566,6 @@ function hub(app){
     <div class="hub-x"><a class="btn" href="#review">復習</a><a class="btn" href="#inst">指導者モード</a><a class="btn" href="#inst-scores">研修医の成績</a><a class="btn" href="#about">このアプリについて</a></div>
     <p class="note" style="margin-top:24px">教育用のシミュレータです。操作は一般的な機種を簡略化したもので、数値は目安です。実際の診療では、機種の取扱説明書・薬の添付文書・施設の手順を優先してください。<a href="#about">くわしく</a></p>
   </section></div>`));
-}
-function rack(){
-  return `<svg class="rack" viewBox="0 0 440 300" role="img" aria-label="点滴棒に並んだ輸液ポンプとシリンジポンプ">
-    <defs><linearGradient id="hg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="var(--devk)"/><stop offset="1" stop-color="var(--dev)"/></linearGradient></defs>
-    <rect x="214" y="8" width="8" height="286" rx="4" fill="var(--dev2)"/>
-    <path d="M150 20h136" stroke="var(--dev2)" stroke-width="6" stroke-linecap="round"/>
-    <path d="M168 24c0 10 0 10 4 12h28c4-2 4-2 4-12" fill="none" stroke="var(--mut)" stroke-width="2"/>
-    <rect x="166" y="34" width="40" height="58" rx="10" fill="#dff0fb" stroke="var(--mut)" stroke-width="2"/><rect x="170" y="56" width="32" height="32" rx="7" fill="#bcdcf3"/>
-    <text x="186" y="50" font-size="9" text-anchor="middle" fill="#2b4b66">500mL</text>
-    <path d="M186 92v24" stroke="var(--mut)" stroke-width="3"/>
-    <g><rect x="120" y="114" width="196" height="76" rx="14" fill="url(#hg)" stroke="var(--dev2)" stroke-width="2"/>
-      <rect x="134" y="126" width="96" height="40" rx="6" fill="#16221b"/><text x="142" y="154" font-size="24" fill="#bdf0c9" font-family="Share Tech Mono">100</text><text x="196" y="154" font-size="9" fill="#bdf0c9">mL/h</text>
-      <circle cx="254" cy="138" r="9" fill="#2a9a58"/><circle cx="284" cy="138" r="9" fill="#f0d9a8"/><rect x="246" y="158" width="48" height="16" rx="5" fill="var(--devk)" stroke="var(--dev2)"/>
-      <text x="134" y="182" font-size="10" fill="var(--mut)">輸液ポンプ</text></g>
-    <g><rect x="96" y="206" width="244" height="70" rx="14" fill="url(#hg)" stroke="var(--dev2)" stroke-width="2"/>
-      <rect x="110" y="216" width="80" height="30" rx="5" fill="#16221b"/><text x="118" y="238" font-size="19" fill="#bdf0c9" font-family="Share Tech Mono">6.0</text><text x="156" y="238" font-size="8" fill="#bdf0c9">mL/h</text>
-      <rect x="110" y="252" width="160" height="14" rx="5" fill="#eef6fd" stroke="var(--mut)"/><rect x="112" y="254" width="96" height="10" rx="3" fill="#bcd6f2"/><rect x="208" y="252" width="4" height="14" fill="var(--mut)"/><rect x="212" y="257" width="50" height="4" fill="var(--mut)"/><rect x="262" y="248" width="12" height="22" rx="2" fill="var(--dev2)"/>
-      <circle cx="306" cy="228" r="9" fill="#2a9a58"/><circle cx="306" cy="254" r="9" fill="#f0d9a8"/>
-      <text x="200" y="232" font-size="10" fill="var(--mut)">シリンジポンプ</text></g>
-    <path d="M104 259c-30 0-40 10-60 10" fill="none" stroke="#9bb8d3" stroke-width="3"/>
-    <path d="M186 190c0 30-80 10-110 50" fill="none" stroke="#9bb8d3" stroke-width="3"/>
-    <circle cx="40" cy="262" r="11" fill="var(--panel)" stroke="var(--mut)" stroke-width="2"/><path d="M33 262h14M40 255v14" stroke="var(--alarm)" stroke-width="2.5"/>
-  </svg>`;
 }
 function route(){
   window.dispatchEvent(new Event('dojo:leave'));
