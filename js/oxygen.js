@@ -39,20 +39,33 @@ function renderWall(st,opt={}){
   const u='w'+U.uid();
   const Y=v=>392-v*(272/15);
   let scale='';
-  for(let v=0;v<=15;v+=.5){const y=Y(v),major=v%1===0;scale+=`<path d="M106 ${y}h${major?10:6}M134 ${y}h-${major?10:6}" stroke="#3d4a55" stroke-width="${major?1.4:1}"/>`;if(major&&v>0)scale+=`<text x="100" y="${y+4}" text-anchor="end" font-size="12" fill="#2c3740">${v}</text>`}
+  for(let v=0;v<=15;v+=.5){const y=Y(v),major=v%1===0;scale+=`<path d="M106 ${y}h${major?10:6}M134 ${y}h-${major?10:6}" stroke="#3d4a55" stroke-width="${major?1.4:1}"/>`;if(major)scale+=`<text x="97" y="${y+4}" text-anchor="end" font-size="13" font-weight="600" fill="#2c3740">${v}</text>`}
   const n=el(`<div class="dev o2w">
     <div class="dev-cap"><b>酸素流量計</b><span>${esc(opt.sub||'壁の配管・恒圧式')}</span></div>
     <svg class="devsvg" viewBox="0 0 240 540" role="img" aria-label="酸素流量計">
     <defs><radialGradient id="${u}b" cx=".35" cy=".35" r=".7"><stop offset="0" stop-color="#ffffff"/><stop offset=".5" stop-color="#b8c0c6"/><stop offset="1" stop-color="#58616a"/></radialGradient>
       <linearGradient id="${u}m" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#9aa3aa"/><stop offset=".45" stop-color="#eef1f3"/><stop offset="1" stop-color="#8a939a"/></linearGradient>
       <linearGradient id="${u}g" x1="0" y1="0" x2="1" y2="0"><stop offset="0" stop-color="#dfeef8" stop-opacity=".9"/><stop offset=".5" stop-color="#ffffff" stop-opacity=".35"/><stop offset="1" stop-color="#c8dceb" stop-opacity=".9"/></linearGradient></defs>
-    <rect x="12" y="8" width="216" height="524" rx="14" fill="#e7e3da" stroke="#cbc6bb"/>
+    <rect x="10" y="6" width="220" height="528" rx="16" fill="#dce3e7" stroke="#c2cdd4"/>
+    <rect x="15" y="11" width="210" height="66" rx="9" fill="#f8faf9" stroke="#aebac2"/>
+    <path d="M26 43h9m170 0h9" stroke="#83949e" stroke-width="3"/>
+    <circle cx="120" cy="44" r="31" fill="url(#${u}m)" stroke="#7c8994"/>
+    <path d="M124 56V87" stroke="#405965" stroke-width="24" opacity=".2"/>
     <circle cx="120" cy="44" r="27" fill="#2f8f4e" stroke="#1f6b38" stroke-width="3"/><circle cx="120" cy="44" r="12" fill="#d7dcdf" stroke="#8a939a" stroke-width="2"/>
     <text x="164" y="40" font-size="13" font-weight="700" fill="#2f8f4e">酸素</text><text x="164" y="56" font-size="10" fill="#6b7068">O₂</text>
-    <rect x="110" y="68" width="20" height="18" fill="url(#${u}m)"/>
-    <rect x="84" y="84" width="72" height="340" rx="12" fill="url(#${u}m)" stroke="#7d868d"/>
+    <rect x="109" y="39" width="22" height="53" rx="5" fill="url(#${u}m)" stroke="#697984"/>
+    <rect x="104" y="56" width="32" height="14" rx="3" fill="url(#${u}m)" stroke="#687c85"/>
+    <path d="M107 60h26m-26 6h26" stroke="#7e8d93"/>
+    <rect x="73" y="88" width="104" height="340" rx="13" fill="#899ba7" opacity=".36"/>
+    <rect x="69" y="84" width="102" height="340" rx="12" fill="url(#${u}m)" stroke="#667984"/>
+    <rect x="76" y="103" width="88" height="302" rx="8" fill="#f8faf9" stroke="#879aa4"/>
+    <rect x="68" y="82" width="104" height="19" rx="5" fill="#29595b"/>
+    <path d="M74 86h92" stroke="#5e9491" stroke-width="2"/>
+    <text x="120" y="97" text-anchor="middle" font-weight="700" font-size="11" fill="#fff">O₂</text>
     <g class="knob"></g>
-    <rect x="104" y="108" width="32" height="296" rx="10" fill="url(#${u}g)" stroke="#8fa3b3"/>
+    <rect x="102" y="107" width="36" height="296" rx="11" fill="url(#${u}g)" stroke="#738d9e"/>
+    <path d="M108 112L111 397H129L132 112" fill="#c7dfec" fill-opacity=".45" stroke="#a9c0cc"/>
+    <path d="M105 115V395M135 115V395" stroke="white" stroke-width="2"/>
     ${scale}
     <text x="120" y="420" text-anchor="middle" font-size="11" fill="#2c3740">L/min</text>
     <g class="ball"></g>
@@ -72,14 +85,31 @@ function renderWall(st,opt={}){
     const f=st.wall,s=[f,st.humid,f>0].join('|');
     if(s!==sig){sig=s;
       svg.setAttribute('aria-label',`酸素流量計 ${f} L/min`);
-      $('.ball',svg).innerHTML=`<circle cx="120" cy="${Y(f)}" r="9" fill="url(#${u}b)" stroke="#4a535b"/>`;
-      $('.knob',svg).innerHTML=`<rect x="96" y="76" width="48" height="16" rx="6" fill="#3f4851"/><g transform="rotate(${f*24} 120 84)"><path d="M120 78v12" stroke="#cfd6db" stroke-width="2"/></g>`;
+      $('.ball',svg).innerHTML=`<circle cx="120" cy="${Y(f)}" r="9" fill="url(#${u}b)" stroke="#314652"/>
+        <path d="M103 ${Y(f)}h8m18 0h8" stroke="#066961" stroke-width="1.8"/>`;
+      $('.knob',svg).innerHTML=`<rect x="164" y="78" width="32" height="25" rx="4" fill="url(#${u}m)" stroke="#627481"/>
+        <circle cx="195" cy="91" r="22" fill="#182732" stroke="#7e919d" stroke-width="2"/>
+        <g transform="rotate(${-135+18*f} 195 91)">
+          ${Array.from({length:20},(_,i)=>`<path transform="rotate(${i*18} 195 91)" d="M195 71v5" stroke="#7d8d96" stroke-width="2"/>`).join('')}
+          <circle cx="195" cy="91" r="15" fill="#3d515e" stroke="#101c24"/>
+          <path d="M195 74v10" stroke="#e7faf9" stroke-width="3" stroke-linecap="round"/>
+        </g>`;
+
       $('.lower',svg).innerHTML=st.humid
-        ?`<rect x="82" y="440" width="76" height="82" rx="12" fill="#eef6fb" stroke="#8fa3b3" stroke-width="1.5"/><rect x="86" y="470" width="68" height="48" rx="9" fill="#bcdcf3"/>
-          ${f>0?[0,1,2].map(i=>`<circle cx="${110+i*10}" cy="512" r="2.5" fill="#fff"><animate attributeName="cy" values="514;474" dur="${(.6+i*.15).toFixed(2)}s" repeatCount="indefinite"/></circle>`).join(''):''}
-          <text x="120" y="462" text-anchor="middle" font-size="11" fill="#3d4a55">加湿瓶</text>
-          <path d="M158 452H200Q222 452 222 474V532" fill="none" stroke="#8dbf9f" stroke-width="7"/><path d="M158 452H200Q222 452 222 474V532" fill="none" stroke="#d9efe1" stroke-width="4"/>`
-        :`<rect x="112" y="440" width="16" height="22" rx="3" fill="#cfd6db" stroke="#7d868d"/>
+        ?`<rect x="79" y="443" width="82" height="81" rx="16" fill="url(#${u}g)" stroke="#6e899a" stroke-width="1.6"/>
+          <rect x="83" y="474" width="74" height="46" rx="12" fill="#96cdec"/>
+          <ellipse cx="120" cy="475" rx="36" ry="3" fill="#ceecfa" stroke="#68a3bf"/>
+          <rect x="76" y="436" width="88" height="18" rx="5" fill="#27625e"/>
+          <path d="M82 440H158" stroke="#83b5ab" stroke-width="2"/>
+          <path d="M120 454V510" stroke="#6e99ae" stroke-width="6"/><path d="M119 454V510" stroke="#ebfaff" stroke-width="2"/>
+          <rect x="111" y="505" width="18" height="8" rx="3" fill="#7397a9"/>
+          <path d="M88 460V508" stroke="white" stroke-width="3" opacity=".85"/>
+          <path d="M160 446h12" stroke="#6e899a" stroke-width="10"/>
+          ${f>0?[0,1,2].map(i=>`<circle cx="${111+i*9}" cy="512" r="2.5" fill="#fff"><animate attributeName="cy" values="506;476" dur="${(.48+1/(1+f)+i*.13).toFixed(2)}s" repeatCount="indefinite"/></circle>`).join(''):''}
+          <text x="120" y="450" text-anchor="middle" font-size="11" fill="#fff">加湿瓶</text>
+          <path d="M171 446H200Q222 446 222 474V532" fill="none" stroke="#8dbf9f" stroke-width="7"/><path d="M171 446H200Q222 446 222 474V532" fill="none" stroke="#d9efe1" stroke-width="4"/>`
+        :`<rect x="107" y="436" width="26" height="12" rx="3" fill="url(#${u}m)" stroke="#637988"/>
+          <path d="M113 448h14l-3 16h-8z" fill="#97abb5" stroke="#5d7381"/><path d="M113 453h14m-13 5h12" stroke="#e4f1f6" stroke-width="2"/>
           <path d="M120 462V490Q120 506 136 506H206Q222 506 222 522V532" fill="none" stroke="#8dbf9f" stroke-width="7"/><path d="M120 462V490Q120 506 136 506H206Q222 506 222 522V532" fill="none" stroke="#d9efe1" stroke-width="4"/>`;
     }
     if(hb)hb.textContent=st.humid?'加湿瓶：あり（外す）':'加湿瓶：なし（付ける）';
@@ -168,10 +198,15 @@ function renderHF(st,opt={}){
     ${U.key('iu','FiO2を上げる',164,170,56,38,'w','FiO₂','▲')}${U.key('id','FiO2を下げる',226,170,56,38,'w','FiO₂','▼')}
     ${U.key('tp','温度を切り替える',38,220,90,36,'w','温度')}
     ${U.key('run','開始・停止',138,220,144,36,'g','開始 / 停止')}
-    <rect x="44" y="266" width="100" height="40" rx="8" fill="#e9eef1" stroke="#8a949c"/><g class="h-wat"></g>
+    <rect x="40" y="265" width="108" height="44" rx="10" fill="#506476"/>
+    <rect x="44" y="268" width="100" height="37" rx="8" fill="#edf6fb" stroke="#9eafbb"/>
+    <g class="h-wat"></g><path d="M52 273V300M56 273V296" stroke="white" stroke-width="2" opacity=".85"/>
+    <path d="M128 276h10m-6 6h6m-10 6h10" stroke="#546f80" stroke-width="1.5"/>
+    <rect x="272" y="269" width="31" height="22" rx="5" fill="#597787" stroke="#334b58"/>
+    <path d="M280 271v18m5 -18v18m5 -18v18" stroke="#aac3cc" stroke-width="2"/>
     <text x="94" y="330" text-anchor="middle" font-size="11" fill="#6b7068">加温加湿チャンバー</text>
     <g class="h-bag"></g>
-    <path d="M300 280C330 300 330 370 290 390H0" fill="none" stroke="#8a949c" stroke-width="12"/><path d="M300 280C330 300 330 370 290 390H0" fill="none" stroke="#c9d1d7" stroke-width="8" stroke-dasharray="2 3"/>
+    <path d="M297 280C319 289 323 367 280 390H0" fill="none" stroke="#8a949c" stroke-width="12"/><path d="M297 280C319 289 323 367 280 390H0" fill="none" stroke="#c9d1d7" stroke-width="8" stroke-dasharray="2 3"/>
     </svg>
     <div class="ctl"><button class="chip c-w" type="button"></button></div></div>`);
   const svg=$('svg',n);
@@ -182,7 +217,7 @@ function renderHF(st,opt={}){
     run:()=>{h.on=!h.on;opt.onChange&&opt.onChange('hrun',h.on)}
   });
   $('.c-w',n).addEventListener('click',()=>{h.water=!h.water;opt.onChange&&opt.onChange('water',h.water)});
-  let blink=0;
+  let blink=0,lastWater;
   function update(rdt){
     blink=(blink+(rdt||0))%1;
     const ready=h.on&&h.cur>=h.temp-1;
@@ -190,9 +225,19 @@ function renderHF(st,opt={}){
     $('.h-fl',svg).textContent=h.flow;$('.h-fi',svg).textContent=h.fio2;
     $('.h-t',svg).textContent=`温度 ${fmt(h.cur,1)}℃ → 設定 ${h.temp}℃`;
     $('.h-run',svg).setAttribute('fill',h.on?(blink<.5?'#4dfa8a':'#2f9c57'):'#5e635c');
-    $('.h-wat',svg).innerHTML=h.water?`<rect x="48" y="282" width="92" height="20" rx="5" fill="#bcdcf3"/>`:`<text x="94" y="292" text-anchor="middle" font-size="11" fill="#c2401b">水なし</text>`;
-    $('.h-bag',svg).innerHTML=h.water?`<rect x="170" y="252" width="44" height="54" rx="8" fill="#eef6fb" stroke="#8fa3b3"/><rect x="174" y="270" width="36" height="32" rx="6" fill="#d4e8f6"/><text x="192" y="266" text-anchor="middle" font-size="10" fill="#3d4a55">滅菌水</text><path d="M170 290H144" stroke="#8fa3b3" stroke-width="3"/>`:'';
-    $('.c-w',n).textContent=h.water?'滅菌蒸留水：接続済み（外す）':'滅菌蒸留水をつなぐ';
+    if(lastWater!==h.water){
+      lastWater=h.water;
+      $('.h-wat',svg).innerHTML=h.water?`<rect x="47" y="284" width="94" height="18" rx="5" fill="#8dc9e6"/><ellipse cx="94" cy="285" rx="46" ry="2.6" fill="#c8e9fa" stroke="#5e9cba"/>`:`<text x="94" y="292" text-anchor="middle" font-size="11" fill="#a0351f">水なし</text>`;
+      $('.h-bag',svg).innerHTML=h.water?`<path d="M206 350C206 380 160 379 160 343V294Q160 287 145 287" fill="none" stroke="#66889e" stroke-width="5"/>
+        <path d="M206 350C206 380 160 379 160 343V294Q160 287 145 287" fill="none" stroke="#d7eff9" stroke-width="2"/>
+        <rect x="201" y="344" width="10" height="13" rx="2" fill="#61859b"/>
+        <path d="M199 269v-5h14v5" fill="none" stroke="#798f9d" stroke-width="2"/>
+        <rect x="176" y="269" width="60" height="80" rx="10" fill="#eef6fb" stroke="#819bab" stroke-width="2"/>
+        <rect x="180" y="301" width="52" height="44" rx="8" fill="#abd7f1"/>
+        <path d="M182 277V334M181 302H231" stroke="white" stroke-width="2"/>
+        <text x="206" y="294" text-anchor="middle" font-size="12" fill="#294358">滅菌水</text>`:'';
+      $('.c-w',n).textContent=h.water?'滅菌蒸留水：接続済み（外す）':'滅菌蒸留水をつなぐ';
+    }
   }
   update(0);return{node:n,update};
 }
@@ -210,6 +255,7 @@ function abgCard(p,onDo){
 
 // 酸素ボンベ（搬送用カート・2本）
 function renderCart(cyl,st,opt={}){
+  const uid="cyl"+U.uid();
   const n=el(`<div class="dev o2c">
     <div class="dev-cap"><b>酸素ボンベ</b><span>内容積 3.4 L（満充填 14.7 MPa ≒ 500 L）</span></div>
     <svg class="devsvg" viewBox="0 0 380 440" role="img" aria-label="酸素ボンベ2本"><g class="cy"></g></svg>
@@ -229,21 +275,27 @@ function renderCart(cyl,st,opt={}){
   });
   let sig='';
   function draw(){
-    let g=`<rect x="20" y="400" width="340" height="16" rx="6" fill="#6f757b"/><circle cx="60" cy="424" r="12" fill="#3d4248"/><circle cx="320" cy="424" r="12" fill="#3d4248"/><path d="M30 400V150" stroke="#8a9198" stroke-width="6"/>`;
+    let g=`<defs><linearGradient id="${uid}body"><stop stop-color="#121619"/><stop offset=".24" stop-color="#565e64"/><stop offset=".48" stop-color="#292f34"/><stop offset="1" stop-color="#101316"/></linearGradient></defs><path d="M30 150H350V400M30 251H350M30 359H350" stroke="#818f99" stroke-width="7" fill="none"/><rect x="20" y="400" width="340" height="16" rx="6" fill="#6f757b"/><circle cx="60" cy="424" r="12" fill="#3d4248"/><circle cx="320" cy="424" r="12" fill="#3d4248"/><path d="M30 400V150" stroke="#8a9198" stroke-width="6"/>`;
     cyl.forEach((c,i)=>{
       const x=i?270:110,P=c.open?c.p:0,ang=-120+P/20*240,sel=st.source===c.name;
-      g+=`<rect x="${x-34}" y="170" width="68" height="226" rx="30" fill="#1d1f21"/><rect x="${x-24}" y="178" width="10" height="200" rx="5" fill="#4a4e53" opacity=".7"/>
+      g+=`<path d="M${x-34} 391V209Q${x-34} 184 ${x-13} 175V167h26v8Q${x+34} 184 ${x+34} 209V391q0 8 -8 8h-52q-8 0 -8 -8Z" fill="url(#${uid}body)" stroke="#101419" stroke-width="2"/>
+        <path d="M${x-37} 251H${x+37}M${x-37} 359H${x+37}" stroke="#596978" stroke-width="14"/>
+        <path d="M${x-37} 246H${x+37}M${x-37} 354H${x+37}" stroke="#9caeb8" stroke-width="2"/>
+        <rect x="${x-9}" y="116" width="18" height="36" rx="3" fill="#b18a50" stroke="#6a543e"/>
+        <path d="M${x} 121H${x+40}" stroke="#9a855e" stroke-width="10"/>
+        <circle cx="${x}" cy="84" r="39" fill="#34404a"/>
         <text x="${x}" y="300" text-anchor="middle" font-size="22" font-weight="700" fill="#f2f2f2">O₂</text><text x="${x}" y="326" text-anchor="middle" font-size="13" fill="#d8d8d8">酸素</text>
         <rect x="${x-10}" y="140" width="20" height="32" fill="#9aa1a8"/>
         <g transform="rotate(${c.open?60:0} ${x} 132)"><rect x="${x-26}" y="126" width="52" height="12" rx="5" fill="${c.open?'#2a9a58':'#5c6268'}"/></g>
         <circle cx="${x}" cy="84" r="34" fill="#f7f7f5" stroke="#7d868d" stroke-width="4"/>`;
+      for(let v=1;v<20;v++)if(v%5)g+=`<path d="M${x} 54v3.5" transform="rotate(${-120+12*v} ${x} 84)" stroke="#455866" stroke-width="1.2"/>`;
       for(let v=0;v<=20;v+=5){const a=(-120+v/20*240)*Math.PI/180;g+=`<path d="M${x+Math.sin(a)*24} ${84-Math.cos(a)*24}L${x+Math.sin(a)*30} ${84-Math.cos(a)*30}" stroke="#2c3740" stroke-width="2"/><text x="${x+Math.sin(a)*17}" y="${88-Math.cos(a)*17}" text-anchor="middle" font-size="8" fill="#2c3740">${v}</text>`}
       const a0=-120*Math.PI/180,a1=(-120+2/20*240)*Math.PI/180;
       g+=`<path d="M${x+Math.sin(a0)*30} ${84-Math.cos(a0)*30}A30 30 0 0 1 ${x+Math.sin(a1)*30} ${84-Math.cos(a1)*30}" fill="none" stroke="#e4572e" stroke-width="4"/>
         <g transform="rotate(${ang} ${x} 84)"><path d="M${x} 84V58" stroke="#c2401b" stroke-width="2.5"/></g><circle cx="${x}" cy="84" r="4" fill="#333"/>
         <text x="${x}" y="108" text-anchor="middle" font-size="8" fill="#6b7068">MPa</text>
         <rect x="${x+30}" y="104" width="42" height="24" rx="4" fill="#16221b"/><text x="${x+51}" y="121" text-anchor="middle" font-size="14" font-family="'Share Tech Mono',monospace" fill="#bdf0c9">${c.flow}</text>
-        <text x="${x+51}" y="142" text-anchor="middle" font-size="9" fill="#6b7068">L/min</text>
+        <text x="${x+51}" y="142" text-anchor="middle" font-size="11" fill="var(--mut)">L/min</text>
         <rect x="${x-46}" y="196" width="26" height="34" rx="3" fill="#f6e7a8" stroke="#b5a35a"/><text x="${x-33}" y="219" text-anchor="middle" font-size="16" font-weight="700" fill="#5a4a10">${c.name}</text>
         ${sel?`<path d="M${x+72} 116C${x+110} 116 ${i?370:200} 150 ${i?376:240} 0" fill="none" stroke="#8dbf9f" stroke-width="6"/><text x="${x}" y="20" text-anchor="middle" font-size="12" font-weight="700" fill="#1d7d46">患者につながっている</text>`:''}`;
     });
