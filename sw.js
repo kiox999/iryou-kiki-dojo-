@@ -1,6 +1,6 @@
 /* dojo：オフラインでも遊べるように。PRE は最初にまとめて保存し、ほかは開いたときに保存する */
-var N = 'dojo', V = N + '-flowmeter3';
-var PRE = ["./","artwork/face-m.webp","artwork/face-f.webp","artwork/face-m-low.webp","artwork/face-f-low.webp","artwork/forearm.webp","artwork/thorax.webp","js/pump.js?v=equipment2","js/oxygen.js?v=flowmeter3","js/drain.js?v=equipment2","js/aline.js?v=clinical1","artwork/monitor-180.png","artwork/monitor-192.png","artwork/monitor-512.png","artwork/monitor-64.png","artwork/monitor-mask.png","artwork/rounds.webp","artwork/devices.webp","js/core.js?v=ink1","manifest.webmanifest?v=ink1", "apps/defib.html", "apps/vent.html", "data/xray.json", "firebase.json", "icons/apple-touch-icon.png", "icons/favicon-64.png", "icons/favicon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg", "icons/og.png", "index.html", "js/aline.js", "js/applayer.js", "js/case.js", "js/core.js", "js/dan.js", "js/drain.js", "js/embed.js", "js/fb.js", "js/fbsync.js", "js/firebase-config.js", "js/inst.js", "js/learn.js", "js/more.js", "js/oxygen.js", "js/pump.js", "js/selftest.js", "js/sound.js", "js/vendor/qrcode.js", "js/xray.js", "manifest.webmanifest", "/common/koubou.js"];
+var N = 'dojo', V = N + '-2c7d1cdd66' + '-2';
+var PRE = ["./", "apps/defib.html", "apps/vent.html", "artwork/devices.webp", "artwork/face-f-low.webp", "artwork/face-f.webp", "artwork/face-m-low.webp", "artwork/face-m.webp", "artwork/forearm.webp", "artwork/monitor-180.png", "artwork/monitor-192.png", "artwork/monitor-512.png", "artwork/monitor-64.png", "artwork/monitor-mask.png", "artwork/rounds.webp", "artwork/share.jpg", "artwork/thorax.webp", "data/xray.json", "firebase.json", "icons/apple-touch-icon.png", "icons/favicon-64.png", "icons/favicon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg", "icons/og.png", "index.html", "js/aline.js", "js/applayer.js", "js/case.js", "js/core.js", "js/dan.js", "js/drain.js", "js/embed.js", "js/fb.js", "js/fbsync.js", "js/firebase-config.js", "js/inst.js", "js/learn.js", "js/more.js", "js/oxygen.js", "js/pump.js", "js/selftest.js", "js/sound.js", "js/vendor/qrcode.js", "js/xray.js", "manifest.webmanifest", "/common/koubou.js"];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) {
     return Promise.all(PRE.map(function (u) { return c.add(new Request(u, { cache: 'reload' })).catch(function () {}); }));
@@ -27,6 +27,11 @@ self.addEventListener('fetch', function (e) {
   if (u.origin !== location.origin) return;
   if (/\.(m4a|mp3|ogg|wav|mp4)$/i.test(u.pathname)) return;
   
+  /* 工房共通の部品（カシスなど）は、つながっていれば必ず最新を使う */
+  if (u.pathname.indexOf('/common/') === 0 && /\.(js|css)$/.test(u.pathname)) {
+    e.respondWith(fetch(req, { cache: 'no-cache' }).then(function (r) { return put(N + '-rt', req, r); }).catch(function () { return caches.match(req, { ignoreSearch: true }); }));
+    return;
+  }
   /* 画面：通信できれば最新、だめなら保存分 */
   if (req.mode === 'navigate') {
     var key = u.pathname;
