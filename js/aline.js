@@ -78,18 +78,38 @@ function renderAline(al,p,opt={}){
   q('.c-bag').addEventListener('click',()=>{al.bagV=500;al.bagP=300;ch('bagNew')});
   // 波形
   const cv=q('.a-cv');let W=0,H=0;const ro=new ResizeObserver(()=>{const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cv.getContext('2d').setTransform(d,0,0,d,0,0)});ro.observe(cv);
-  const N=360,buf=new Float32Array(N);let bi=0,ph=0,last=performance.now(),acc=0,sig='';
+  const N=360,buf=new Float32Array(N);let bi=0,ph=0,last=performance.now(),acc=0,sig='',rph=0,y=0,yv=0,init=false,shapeT=0,shp=null;
+  /* 1拍の形（0〜1）：急な立ち上がり → 丸い収縮期のピーク → 後半の肩 → 重複切痕 → 重複波 → 拡張期のなだらかな下り */
+  function makeShape(T){const M=240,a=new Float32Array(M+1);
+    const ts=Math.min(.34,.19+.2*T),d0=ts+.075,tau=.36,eT=Math.exp(-(T-d0)/tau);
+    // 立ち上がり〜重複波までは要所の点をなめらかにつなぐ（単調3次補間）
+    const K=[[0,0],[.035,.18],[.07,.62],[.1,.93],[.135,1],[.18,.95],[.24,.82],[ts-.025,.66],[ts,.58],[ts+.035,.645],[d0,.62]];
+    const X=K.map(k=>k[0]),Y=K.map(k=>k[1]),n=K.length,dl=[],m=[];
+    for(let i=0;i<n-1;i++)dl.push((Y[i+1]-Y[i])/(X[i+1]-X[i]));
+    m[0]=dl[0];m[n-1]=-.62/tau;for(let i=1;i<n-1;i++)m[i]=dl[i-1]*dl[i]<=0?0:2/(1/dl[i-1]+1/dl[i]);
+    for(let i=0;i<=M;i++){const t=T*i/M;let v;
+      if(t>=d0)v=.62*(Math.exp(-(t-d0)/tau)-eT)/(1-eT);
+      else{let j=0;while(j<n-2&&t>X[j+1])j++;const h=X[j+1]-X[j],u=(t-X[j])/h,h00=2*u*u*u-3*u*u+1,h10=u*u*u-2*u*u+u,h01=-2*u*u*u+3*u*u,h11=u*u*u-u*u;
+        v=h00*Y[j]+h10*h*m[j]+h01*Y[j+1]+h11*h*m[j+1]}
+      a[i]=v}
+    return a}
+  function look(f){const M=shp.length-1,x=clamp(f,0,1)*M,i=Math.floor(x),r=x-i;return i>=M?shp[M]:shp[i]*(1-r)+shp[i+1]*r}
   function sample(dt){
-    const s=shown(al,p),hr=Math.max(30,p.hr),iv=60/hr;ph+=dt;if(ph>=iv)ph-=iv;const f=ph/iv,dmp=dampOf(al);
-    let v;
-    const ft=(performance.now()-al.flushT)/1000;
-    if(ft>=0&&ft<.9){ // 矩形波：引いている間は 300 に張り付き、離すと振動して戻る
-      if(ft<.35)v=Math.min(300,al.bagP||0);else{const t=ft-.35,zeta=dmp>0?.35+dmp*1.2:dmp<0?.06:.22,w=2*Math.PI*14;const env=Math.exp(-zeta*w*t);v=s.map+(Math.min(300,al.bagP)-s.map)*(zeta>=1?Math.exp(-t*8):env*Math.cos(w*Math.sqrt(Math.max(.01,1-zeta*zeta))*t))}}
-    else if(s.flat)v=s.sys;
-    else{const up=f<.1?f/.1:Math.exp(-(f-.1)*3.2)*(1-.14*Math.exp(-(((f-.34)/.03)**2)))+.1*Math.exp(-(((f-.4)/.05)**2));
-      let w=Math.min(1,up);if(dmp>0){w=Math.min(1,f<.18?f/.18:Math.exp(-(f-.18)*2.4))}if(dmp<0)w=Math.min(1.25,w+.25*Math.exp(-(((f-.14)/.03)**2)));
-      v=s.dia+(s.sys-s.dia)*w}
-    buf[bi]=v;bi=(bi+1)%N;
+    const hr=Math.max(30,p.hr),iv=60/hr;if(!shp||Math.abs(iv-shapeT)>.02){shp=makeShape(iv);shapeT=iv}
+    ph+=dt;if(ph>=iv)ph-=iv;const f=ph/iv,dmp=dampOf(al);
+    const rr=Math.max(6,p.rr||14),tr=60/rr;rph=(rph+dt/tr)%1;
+    const off=al.zeroOff-al.tdH*.74,s0=p.map*1.4,d0=p.map*.8;
+    let x;const ft=(performance.now()-al.flushT)/1000;
+    if(al.sc==='air')x=al.zeroOff;
+    else if(al.cath==='out')x=0;
+    else if(ft>=0&&ft<.4)x=Math.min(300,al.bagP||0)+off; // フラッシュを引いている間はバッグの圧がそのままかかる
+    else{const pv=al.hypo?.24:.025,rs=Math.sin(2*Math.PI*rph);
+      x=d0+off+pv*12*rs+(s0-d0)*(1+pv*rs)*look(f)}
+    /* トランスデューサ回路＝2次系。なまり（気泡・屈曲・凝血）で減衰が強く、長い回路で共振する */
+    const fn=dmp<0?9:dmp>0?22-12*dmp:24,z=dmp<0?.11:dmp>0?.4+1.8*dmp:.3,w=2*Math.PI*fn;
+    if(!init){y=x;yv=0;init=true}
+    const n=12,h=dt/n;for(let k=0;k<n;k++){const acc2=w*w*(x-y)-2*z*w*yv;yv+=acc2*h;y+=yv*h}
+    buf[bi]=y;bi=(bi+1)%N;
   }
   function draw(){if(!W)return;const c=cv.getContext('2d');c.fillStyle='#000';c.fillRect(0,0,W,H);
     const Y=v=>H-6-clamp(v,-10,310)/310*(H-14);
@@ -402,20 +422,23 @@ function freeView(body){
   const n=el(`<div class="free"><aside class="play-side"><div class="mon-slot"></div>
     <div class="card"><h3>練習の条件</h3><div class="form"><label>患者の平均血圧<select class="f-m"><option value="65">65（低め）</option><option value="85" selected>85（ふつう）</option><option value="105">105（高め）</option></select></label></div>
       <h3 style="margin:12px 0 6px;font-size:13px;color:var(--mut)">トラブルを起こす</h3>
-      <div class="ctl" style="margin:0"><button class="chip" data-t="bubble" type="button">気泡</button><button class="chip" data-t="kink" type="button">屈曲</button><button class="chip" data-t="under" type="button">長い延長チューブ</button><button class="chip" data-t="zero" type="button">ゼロ点のずれ</button><button class="chip" data-t="bag" type="button">加圧が抜ける</button><button class="chip" data-t="drop" type="button">トランスデューサ落下</button></div>
+      <div class="ctl" style="margin:0"><button class="chip bad" data-t="bubble" type="button" aria-pressed="false">気泡</button><button class="chip bad" data-t="kink" type="button" aria-pressed="false">屈曲</button><button class="chip bad" data-t="under" type="button" aria-pressed="false">長い延長チューブ</button><button class="chip bad" data-t="zero" type="button" aria-pressed="false">ゼロ点のずれ</button><button class="chip bad" data-t="bag" type="button" aria-pressed="false">加圧が抜ける</button><button class="chip bad" data-t="drop" type="button" aria-pressed="false">トランスデューサ落下</button><button class="chip bad" data-t="hypo" type="button" aria-pressed="false">循環血液量が少ない</button></div>
       <div class="row" style="margin-top:12px"><button class="btn b-cuff" type="button">カフで測る</button><button class="btn b-reset" type="button">リセット</button></div>
-      <p class="note">拡大波形で、矩形波テストの振動のしかたを見比べてみましょう。</p></div>
+      <p class="note">押したトラブルは色がつき、もう一度押すと戻ります。</p></div>
     <div class="card"><h3>記録</h3><ul class="log"></ul></div></aside><div class="devs dv"></div></div>`);
   body.appendChild(n);D.mod.freeLayout(n);const mk=D.mobileKit(n,()=>P,[['dev','機器'],['side','モニター・記録']],{sim});
   const log=(m,c='')=>$('.log',n).prepend(el(`<li><time>${mmss(sim.t)}</time><span class="${c}">${esc(m)}</span></li>`));
   function setup(){sim.t=0;$('.log',n).innerHTML='';P=new D.Patient({label:'練習用患者',weight:60,baseMap:+$('.f-m',n).value,baseHr:84,spo2:97});al=newLine();
     v=renderAline(al,P,{onChange:(k,x)=>{if(k==='flush')log(`矩形波テスト：${x>.25?'オーバーダンピング':x<-.2?'アンダーダンピング':'適正'}`,'info');if(k==='zero')log('ゼロ点校正');if(k==='bubble')log('気泡を抜いた','ok');if(k==='asp')log('詰まりをとった','ok')}});
     $('.dv',n).innerHTML='';$('.dv',n).appendChild(v.node);const ms=$('.mon-slot',n);ms.innerHTML='';mon=D.monitor(P,{sim,abp:true});ms.appendChild(mon.node);mon.update(1)}
-  n.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;
-    if(t==='bubble')al.bubble=true;if(t==='kink')al.kink=true;if(t==='under')al.under=true;if(t==='zero')al.zeroOff=14;if(t==='bag')al.bagP=60;if(t==='drop')al.tdH=-40;log('トラブル：'+b.textContent,'bad')});
+  const TON={bubble:()=>al.bubble,kink:()=>al.kink,under:()=>al.under,zero:()=>al.zeroOff!==0,bag:()=>al.bagP<150,drop:()=>al.tdH<=-40,hypo:()=>!!al.hypo};
+  const syncT=()=>$$('[data-t]',n).forEach(b=>{const on=!!(TON[b.dataset.t]&&TON[b.dataset.t]());if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',on)});
+  n.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,was=TON[t]();
+    if(t==='bubble')al.bubble=!was;if(t==='kink')al.kink=!was;if(t==='under')al.under=!was;if(t==='zero')al.zeroOff=was?0:14;if(t==='bag')al.bagP=was?300:60;if(t==='drop')al.tdH=was?0:-40;if(t==='hypo')al.hypo=!was;
+    log((was?'もとに戻した：':'トラブル：')+b.textContent,was?'ok':'bad');syncT()});
   $('.b-cuff',n).addEventListener('click',()=>{const c=cuff(P),s=shown(al,P);log(`カフ ${c.s}/${c.d}（${c.m}）／Aライン ${Math.round(s.sys)}/${Math.round(s.dia)}（${Math.round(s.map)}）`,'info')});
   $('.b-reset',n).addEventListener('click',setup);
-  sim.on(dt=>{tickLine(al,dt);P.tick(dt);feedMonitor(al,P)});sim.onRender((t,r)=>{mk.update(r);v.update(r);mon.update(r)});setup();sim.start();
+  sim.on(dt=>{tickLine(al,dt);P.tick(dt);feedMonitor(al,P)});sim.onRender((t,r)=>{mk.update(r);v.update(r);mon.update(r);syncT()});setup();sim.start();
   return{leave(){sim.stop()}};
 }
 const M={id:'aline',title:'動脈ライン（Aライン）',progress:progressText,tabs:TABS};
