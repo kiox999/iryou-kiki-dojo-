@@ -87,6 +87,9 @@ window.DojoAuth={ready:ready,
 document.addEventListener('DOMContentLoaded',function(){
   var top=document.querySelector('header.top');if(!top)return;
   var b=document.createElement('button');b.type='button';b.className='snd auth';b.textContent='Google でログイン';top.appendChild(b);
-  ready.then(function(u){if(u){b.innerHTML='<span class="lg">'+String(u.displayName||'ログイン中').replace(/[<>&"]/g,'')+'（</span>ログアウト<span class="lg">）</span>';b.onclick=window.DojoAuth.signOut}else b.onclick=window.DojoAuth.signIn});
+  ready.then(function(u){if(u){b.innerHTML='<span class="lg">'+String(u.displayName||'ログイン中').replace(/[<>&"]/g,'')+'（</span>ログアウト<span class="lg">）</span>';b.onclick=window.DojoAuth.signOut}else{b.onclick=window.DojoAuth.signIn;
+    // 記録は工房トップの引き継ぎで保存されるので、ここでのログインは指導者とつなぐときだけ要る
+    var on=false;try{on=!!(localStorage.getItem('koubou-share')&&(localStorage.getItem('ksync-uid')||localStorage.getItem('bsync-uid')))}catch(e){}
+    if(on){b.textContent='指導者とつなぐ';b.title='記録は工房の引き継ぎで保存されています。指導者とつなぐときだけ Google でログインします'}}});
 });
 })();

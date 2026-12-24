@@ -46,7 +46,7 @@ async function connect(ctx,node){
 async function joinCode(code,quiet){
   code=Math.round(+code);if(!(code>=1000&&code<=9999)){toast('部屋コードは4けたの数字です');return false}
   const room=await cap('room');
-  if(!room){toast(SELF?'右上の「Google でログイン」からログインすると、指導者とつなげます':'この画面では指導者とつなげません（共有されたページで開いてください）');return false}
+  if(!room){toast(SELF?'右上のボタンからログインすると、指導者とつなげます':'この画面では指導者とつなげません（共有されたページで開いてください）');return false}
   let r;try{r=await room.join('kiki-'+code)}catch(e){toast('部屋に入れませんでした');return false}
   if(link)try{link.r.leave()}catch(e){}
   const cur=window.__ctx&&!window.__ctx.done?window.__ctx:null;
@@ -156,7 +156,7 @@ async function liveView(body){
     <div class="row"><button class="btn b-new" type="button">コードを変える</button><span class="pill i-st">準備中</span></div></div>
     <p class="note i-perm" hidden></p><div class="itr"></div><p class="note i-empty">研修医がつながると、ここに表示されます。</p>`;
   const room=await cap('room'),user=await cap('user');
-  if(!room){$('.i-st',body).textContent='この画面では使えません';$('.i-perm',body).hidden=false;$('.i-perm',body).textContent=SELF?'右上の「Google でログイン」からログインすると使えます。':'指導者モードは、共有された医療機器道場のページで使えます。';return null}
+  if(!room){$('.i-st',body).textContent='この画面では使えません';$('.i-perm',body).hidden=false;$('.i-perm',body).textContent=SELF?'右上のボタンからログインすると使えます。':'指導者モードは、共有された医療機器道場のページで使えます。';return null}
   const canSend=user?await user.canEdit().catch(()=>null):null;
   if(canSend===false){const p=$('.i-perm',body);p.hidden=false;p.textContent=SELF?'指導者として登録された人だけが、研修医の端末にトラブルを送れます。状態を見ることはできます。':'このページを編集できる人（Editor 以上）だけが、研修医の端末にトラブルを送れます。状態を見ることはできます。'}
   let r=null,code=store.get('instCode',0)||Math.floor(1000+Math.random()*9000),off=null;
