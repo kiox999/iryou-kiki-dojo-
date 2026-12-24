@@ -1,5 +1,5 @@
 /* dojo：オフラインでも遊べるように。PRE は最初にまとめて保存し、ほかは開いたときに保存する */
-var N = 'dojo', V = N + '-3bee1abd23' + '-2';
+var N = 'dojo', V = N + '-c3ec21beb4' + '-2';
 var PRE = ["./", "apps/defib.html", "apps/vent.html", "artwork/devices.webp", "artwork/face-f-low.webp", "artwork/face-f.webp", "artwork/face-m-low.webp", "artwork/face-m.webp", "artwork/forearm.webp", "artwork/monitor-180.png", "artwork/monitor-192.png", "artwork/monitor-512.png", "artwork/monitor-64.png", "artwork/monitor-mask.png", "artwork/rounds.webp", "artwork/share.jpg", "artwork/thorax.webp", "data/xray.json", "firebase.json", "icons/apple-touch-icon.png", "icons/favicon-64.png", "icons/favicon.svg", "icons/icon-192.png", "icons/icon-512.png", "icons/icon.svg", "icons/og.png", "index.html", "js/aline.js", "js/applayer.js", "js/case.js", "js/core.js", "js/dan.js", "js/drain.js", "js/embed.js", "js/fb.js", "js/fbsync.js", "js/firebase-config.js", "js/inst.js", "js/learn.js", "js/more.js", "js/oxygen.js", "js/pump.js", "js/selftest.js", "js/sound.js", "js/vendor/qrcode.js", "js/xray.js", "manifest.webmanifest", "/common/koubou.js"];
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) {
