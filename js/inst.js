@@ -8,7 +8,7 @@
 const D=window.Dojo;const {esc,el,$,$$,store,toast,mmss,fmt}=D;
 const SELF=!!(window.DOJO_FIREBASE&&window.DOJO_FIREBASE.apiKey);
 const cap=n=>window.claude&&window.claude.use?window.claude.use(n).catch(()=>null):Promise.resolve(null);
-const MODNAME={s:'輸液・シリンジポンプ',o:'酸素投与デバイス',d:'胸腔ドレーン',a:'動脈ライン',u:'吸引器',dan:'段位認定'};
+const MODNAME={s:'輸液・シリンジポンプ',o:'酸素投与デバイス',d:'胸腔ドレーン',a:'動脈ライン',u:'吸引器',n:'NPPV',dan:'段位認定'};
 const modOf=id=>/^dan/.test(id)?'dan':id[0];
 
 /* ---------- 起こせるトラブル（機器ごと） ---------- */
@@ -28,6 +28,9 @@ const TR=[
   {k:'al_drop',l:'Aライン：トランスデューサ落下',ok:c=>c.s.al,f:c=>{c.s.al.tdH=-40}},
   {k:'al_zero',l:'Aライン：ゼロ点がずれる',ok:c=>c.s.al,f:c=>{c.s.al.zeroOff=14}},
   {k:'al_bag',l:'Aライン：加圧が抜ける',ok:c=>c.s.al,f:c=>{c.s.al.bagP=60}},
+  {k:'nv_off',l:'NPPV：マスクが外れる',ok:c=>c.s.n&&c.s.n.mask&&c.s.n.mask.how!=='off',f:c=>{c.s.n.mask.how='off'}},
+  {k:'nv_leak',l:'NPPV：マスクがずれる',ok:c=>c.s.n&&c.s.n.mask&&c.s.n.mask.how!=='off',f:c=>{c.s.n.mask.shift=1}},
+  {k:'nv_sec',l:'NPPV：痰が増える',ok:c=>c.s.n&&c.s.n.mask,f:c=>{c.s.n.sec=Math.min(1,c.s.n.sec+.4)}},
   {k:'su_sec',l:'吸引：痰が増える',ok:c=>c.s.su,f:c=>{c.patient.sec=Math.min(1,(c.patient.sec||0)+.45)}}
 ];
 const VIT=[['map',-10,'血圧 −10'],['map',10,'血圧 ＋10'],['hr',15,'脈 ＋15'],['hr',-15,'脈 −15'],['sp',-5,'SpO₂ −5'],['sp',5,'SpO₂ ＋5']];

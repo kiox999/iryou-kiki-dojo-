@@ -8,7 +8,7 @@ const D=window.Dojo;const {esc,el,$,$$,store,mmss,modal}=D;
 
 /* ---------- シナリオの場所 ---------- */
 const where=id=>/^dan/.test(id)?{mod:'dan',hash:'#dan-'+id,name:'段位認定'}:/^s\d/.test(id)?{mod:'pump',hash:'#pump-play-'+id,name:'輸液・シリンジポンプ'}
-  :/^o\d/.test(id)?{mod:'oxygen',hash:'#oxygen-play-'+id,name:'酸素投与デバイス'}:/^d\d/.test(id)?{mod:'drain',hash:'#drain-play-'+id,name:'胸腔ドレーン'}:/^a\d/.test(id)?{mod:'aline',hash:'#aline-play-'+id,name:'動脈ライン'}:/^u\d/.test(id)?{mod:'suction',hash:'#suction-play-'+id,name:'吸引器'}:null;
+  :/^o\d/.test(id)?{mod:'oxygen',hash:'#oxygen-play-'+id,name:'酸素投与デバイス'}:/^d\d/.test(id)?{mod:'drain',hash:'#drain-play-'+id,name:'胸腔ドレーン'}:/^a\d/.test(id)?{mod:'aline',hash:'#aline-play-'+id,name:'動脈ライン'}:/^n\d/.test(id)?{mod:'nppv',hash:'#nppv-play-'+id,name:'NPPV'}:/^u\d/.test(id)?{mod:'suction',hash:'#suction-play-'+id,name:'吸引器'}:null;
 
 /* ---------- 1回分の記録を残す（復習用） ---------- */
 D.saveAttempt=(sc,ctx,score,pass)=>{
@@ -26,7 +26,7 @@ D.quizMark=(mid,chap,qi,ok)=>{
   if(ok){if(w.includes(k)&&!store.get('qtry:'+k,false))return;w=w.filter(x=>x!==k)}else if(!w.includes(k))w.unshift(k);
   store.set('qwrong',w.slice(0,80));
 };
-const LECS=()=>({pump:D.pump&&D.pump.LECTURE,oxygen:D.oxygen&&D.oxygen.LECTURE,drain:D.drain&&D.drain.LECTURE,aline:D.aline&&D.aline.LECTURE,suction:D.suction&&D.suction.LECTURE});
+const LECS=()=>({pump:D.pump&&D.pump.LECTURE,oxygen:D.oxygen&&D.oxygen.LECTURE,drain:D.drain&&D.drain.LECTURE,aline:D.aline&&D.aline.LECTURE,suction:D.suction&&D.suction.LECTURE,nppv:D.nppv&&D.nppv.LECTURE});
 
 /* ---------- 振り返り ---------- */
 const TT={'':['操作','#4a6fa5'],info:['所見','#7a8a99'],call:['連絡','#d18a00'],ok:['達成','#18804a'],bad:['警告','#e4572e'],hint:['ヒント','#5aa06a']};
@@ -99,7 +99,7 @@ D.register({id:'review',name:'復習',enter(app){
   const L=LECS(),box=$('.rv-q',n);
   const paint=()=>{const w=store.get('qwrong',[]);
     const items=w.map(k=>{const [m,c,i]=k.split(':');const ch=(L[m]||[]).find(x=>x.id===c);const qq=ch&&ch.quiz&&ch.quiz[+i];return qq?{k,m,ch,q:qq}:null}).filter(Boolean);
-    box.innerHTML=items.length?items.map((x,j)=>`<div class="card quiz rv-qi" data-k="${esc(x.k)}" style="margin-bottom:12px"><p class="note">${esc(({pump:'輸液・シリンジポンプ',oxygen:'酸素投与デバイス',drain:'胸腔ドレーン',aline:'動脈ライン',suction:'吸引器'})[x.m]||'')}・${esc(x.ch.title)}</p>
+    box.innerHTML=items.length?items.map((x,j)=>`<div class="card quiz rv-qi" data-k="${esc(x.k)}" style="margin-bottom:12px"><p class="note">${esc(({pump:'輸液・シリンジポンプ',oxygen:'酸素投与デバイス',drain:'胸腔ドレーン',aline:'動脈ライン',suction:'吸引器',nppv:'NPPV'})[x.m]||'')}・${esc(x.ch.title)}</p>
       <p class="qt"><b>${esc(x.q.q)}</b></p><div class="opts">${x.q.o.map((o,oi)=>`<button type="button" data-o="${oi}">${esc(o)}</button>`).join('')}</div><p class="expl" hidden></p></div>`).join(''):'<p class="note">いまはありません。</p>';
     $$('.rv-qi',box).forEach(d=>d.addEventListener('click',e=>{const b=e.target.closest('[data-o]');if(!b||b.disabled)return;const x=items.find(y=>y.k===d.dataset.k),ok=+b.dataset.o===x.q.a;
       b.classList.add(ok?'right':'wrong');const ex=$('.expl',d);ex.hidden=false;ex.textContent=ok?'正解。'+(x.q.ex||''):'不正解。もう一度考えてみましょう。';
@@ -121,10 +121,11 @@ D.register({id:'about',name:'このアプリについて',enter(app){
   <h3>もとにした基準</h3>
   <ul><li>蘇生モニター：AHA 2020/2025 のアルゴリズム。日本の添付文書や JRC 蘇生ガイドラインと用量が違う薬は、その場に注記しています。</li>
   <li>酸素：日本呼吸器学会ほか「酸素療法マニュアル」。ROX 指数は Roca らの報告（2・6・12 時間の値）。</li>
+  <li>NPPV：日本呼吸器学会「NPPV ガイドライン 改訂第2版」（2015）、BTS/ICS の急性高 CO₂ 性呼吸不全ガイドライン（2016）。</li>
   <li>人工呼吸器：肺保護換気（予測体重あたり 6〜8 mL/kg、プラトー圧 30 cmH₂O 以下）。</li>
   <li>ポンプ：各薬剤の添付文書（塩化カリウムの濃度・速度など）、輸血は「輸血療法の実施に関する指針」。</li>
   <li>胸腔ドレーン：外傷初期診療の一般的な目安。排液量の基準は施設で異なります。</li></ul>
-  <p class="note">内容の最終確認日：2026年12月1日。まちがいに気づいたら作者に知らせてください。</p>
+  <p class="note">内容の最終確認日：2026年12月28日（NPPV・酸素の加湿）、ほかは2026年12月1日。まちがいに気づいたら作者に知らせてください。</p>
   <h3>出典</h3>
   <p>胸部X線の画像は、BodyParts3D の人体モデルから計算で作った仮想X線です。<br>BodyParts3D, © ライフサイエンス統合データベースセンター（<a href="https://creativecommons.org/licenses/by-sa/2.1/jp/" target="_blank" rel="noopener">クリエイティブ・コモンズ 表示-継承 2.1 日本</a>）。元のモデルを改変（体積データへの変換と、X線の投影の計算）して作成しています。この仮想X線の画像と、そのもとにした体積データ（vol/・data/xray.json）は、同じ CC 表示-継承 2.1 日本 のもとで提供します。</p>
   <h3>著作権と免責</h3>

@@ -10,7 +10,7 @@ const D=window.Dojo;const {esc,el,$}=D;
 const wait=ms=>new Promise(r=>setTimeout(r,ms));
 function list(){
   const L=[];
-  [['pump','ポンプ',D.pump],['oxygen','酸素',D.oxygen],['drain','ドレーン',D.drain],['aline','Aライン',D.aline],['suction','吸引',D.suction]].forEach(([m,n,M])=>(M&&M.SCN||[]).forEach(sc=>L.push({grp:n,sc})));
+  [['pump','ポンプ',D.pump],['oxygen','酸素',D.oxygen],['nppv','NPPV',D.nppv],['drain','ドレーン',D.drain],['aline','Aライン',D.aline],['suction','吸引',D.suction]].forEach(([m,n,M])=>(M&&M.SCN||[]).forEach(sc=>L.push({grp:n,sc})));
   (D.danList||[]).forEach(d=>{const sc=D.danScOf(d);if(sc)L.push({grp:'段位',sc,rank:d.rank})});
   return L;
 }

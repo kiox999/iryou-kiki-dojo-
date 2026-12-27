@@ -543,6 +543,7 @@ function register(m){mods[m.id]=m}
 const DEVICES=[
   {id:'pump',name:'輸液ポンプ・シリンジポンプ',desc:'流量と予定量、γ計算、閉塞アラーム、シリンジ交換、サイフォニング',status:'ready',ic:'pump'},
   {id:'oxygen',name:'酸素投与デバイス',desc:'鼻カニュラから HFNC まで。流量と FiO₂、デバイスの選び方、CO₂ ナルコーシス、酸素ボンベ',status:'ready',ic:'o2'},
+  {id:'nppv',name:'NPPV（マスクの人工呼吸）',desc:'マスクの当て方とリーク、IPAP・EPAP の上げ方、CO₂ ナルコーシスで BVM からつなぐ練習',status:'ready',ic:'nppv'},
   {id:'drain',name:'胸腔ドレーン',desc:'3連ボトルのしくみ、呼吸性移動とエアリーク、吸引圧、クランプの判断、血胸の排液',status:'ready',ic:'drain'},
   {id:'vent',name:'人工呼吸器',desc:'モードと設定、グラフィック、アラーム対応。講義16章・シナリオ25本',status:'ready',ic:'vent'},
   {id:'aline',name:'動脈ライン（Aライン）',desc:'加圧バッグ、ゼロ点と高さ、矩形波テスト、なまり、採血、抜去と出血',status:'ready',ic:'aline'},
