@@ -454,6 +454,7 @@ body.simv .bar{margin-bottom:6px}
 <p><b>換気回数</b>は1分間に器械が必ず行う呼吸の回数で、<b>12〜20回</b>くらい。<b>吸気時間</b>は1回の吸気にかける時間で、<b>0.8〜1.2秒</b>くらいです。呼吸1回の時間のうち、吸気時間の残りが吐く時間になります。吸う:吐く（I:E比）は<b>1:2</b>くらいが基本です。</p>
 <p><b>プレッシャーサポート（PS）</b>は、患者さんが自分で吸ったときに、器械が圧をかけて「後押し」する量です。自発呼吸が出てきた時期に使います。</p>
 <p><b>トリガー感度</b>は、患者さんが吸おうとしたのを器械がどれだけ敏感に感じとるか、という設定です。流量の変化で感じとる「流量トリガー（例：2 L/分）」と、圧の変化で感じとる「圧トリガー（例：−2 cmH₂O）」があります。鈍すぎると、吸おうとしても器械が反応してくれません（<b>ミストリガー</b>）。逆に敏感すぎると、回路の水の揺れや心臓の拍動を「吸った」と勘違いして、勝手に呼吸が始まってしまいます（<b>オートトリガー</b>）。このシミュレータでは固定にしています。</p>
+<p>フリー操作で患者を「COPD急性増悪」、モードをCPAP/PS、PSを20、PEEPを5にすると、吸っても反応してもらえない呼吸が混ざります。PEEPを8に上げると、また反応するようになります。</p>
 <p>最後に<b>アラーム</b>。代表的なのは気道内圧の上限で、35〜40 cmH₂Oくらいに設定します。VCVでは、上限を超えた時点でその呼吸を打ち切って、肺を守ります。</p>
 <div class="box pt"><b>この章のポイント</b><br><b>FiO₂・PEEP</b>は酸素化、<b>1回換気量・換気回数</b>はCO₂の設定。<br>PEEPの効果は<b>①酸素化の改善 ②肺の保護 ③循環への作用</b>（前負荷・後負荷↓）。上げすぎると過膨張と血圧低下。<br>1回換気量は<b>理想体重で 6〜8 mL/kg</b>。<br>I:E比は<b>1:2</b>くらいが基本。</div>
 <div class="quiz" data-q="c2"></div>
@@ -632,6 +633,7 @@ body.simv .bar{margin-bottom:6px}
 <h3>プラトー圧と駆動圧</h3>
 <p>1回換気量を下げたうえで、<b>プラトー圧は30 cmH₂O以下</b>に抑えます。プラトー圧は肺胞にかかっている圧なので、これが高いほど肺は引き伸ばされています。</p>
 <p>もうひとつの目安が<b>駆動圧（ΔP ＝ Pplat − PEEP）</b>で、<b>15 cmH₂O以下</b>がよいとされます。ΔPは「1回換気量 ÷ コンプライアンス」で決まります。コンプライアンスは空気が入る肺の大きさを反映するので、ΔPは「ベビーラングをどれだけ引き伸ばしているか」を表す数字といえます。同じ6 mL/kgでも、ベビーラングが小さい人ほどΔPは大きくなります。そのため、ΔPが高いときはさらに1回換気量を下げることも考えます。</p>
+<p>PEEPを上げると、つぶれた肺胞が開いてΔPはいったん下がりますが、上げすぎると肺が膨らみすぎて、また上がります。フリー操作の「ARDS（重症）」をVT 320にして、PEEPを5・10・15・20と変えながらプラトー圧を測ると、15あたりでΔPがいちばん小さくなります。</p>
 <h3>PEEPとFiO₂</h3>
 <p>PEEPを高め（10〜15くらい）にすると、つぶれていた肺胞が開いたまま保たれます。肺胞がつぶれては開くのをくり返すと、それ自体が肺を傷つけるので（12章の無気肺損傷）、それを防ぐ意味もあります。どのくらいのPEEPにするかは、FiO₂が高いほどPEEPも高くする「<b>PEEP/FiO₂表</b>」を使う方法がよく知られています。SpO₂は<b>88〜95%</b>くらいで良しとし、高すぎる酸素濃度は避けます。</p>
 <h3>CO₂はある程度がまんする</h3>
@@ -806,7 +808,7 @@ const PRE={
  pneu:{name:'肺炎（中等症）',sex:'M',age:70,h:165,w:80,C:40,R:10,sh:.3,rec:.4,co2:1.2,hco3:22,vdx:20,spont:0,pmus:5,bp:120,hr:95},
  ards:{name:'ARDS（重症）',sex:'F',age:45,h:160,w:70,C:22,R:12,sh:.55,rec:.6,co2:1.3,hco3:20,vdx:40,spont:0,pmus:5,bp:115,hr:110},
  asthma:{name:'喘息重積（筋弛緩中）',sex:'M',age:28,h:172,w:65,C:55,R:40,sh:.15,rec:.2,co2:1.3,hco3:24,vdx:10,spont:0,pmus:8,bp:106,hr:120},
- copd:{name:'COPD急性増悪（自発呼吸あり）',sex:'M',age:75,h:162,w:52,C:60,R:25,sh:.18,rec:.15,co2:1.1,hco3:32,vdx:60,spont:12,pmus:5,bp:130,hr:100},
+ copd:{name:'COPD急性増悪（自発呼吸あり）',sex:'M',age:75,h:162,w:52,C:60,R:25,sh:.18,rec:.15,co2:1,hco3:32,vdx:30,spont:14,pmus:7,fl:9,rmax:28,bp:130,hr:100},
  wean:{name:'回復期（自発呼吸あり）',sex:'M',age:65,h:170,w:68,C:45,R:9,sh:.1,rec:.3,co2:1,hco3:25,vdx:10,spont:14,pmus:7,bp:125,hr:85}
 };
 const DV={mode:'VCV',fio2:.5,peep:5,vt:450,pinsp:15,rr:14,ti:1,ps:10,phigh:40};
@@ -823,15 +825,24 @@ function mk(pt,v){
  Valv:v.peep*p.C,phase:'exp',tP:0,tB:0,pT:0,Paw:v.peep,Qv:0,Ql:0,vol:0,qpk:0,trig:0,backup:0,lastB:null,
  acc:{vi:0,ve:0,vl:0,ppk:0,ps:0},br:[],m:{ppk:0,ppl:null,pplT:-999,pet:null,petT:-999,vte:0,vti:0,vl:0,mv:0,rr:0,pm:v.peep},
  eep:v.peep,endPl:v.peep,g:{paco2:40,pao2:90,spo2:97,spo2d:97,ph:7.4,etco2:35},h:{sys:p.bp,dia:p.bp*.6,hr:p.hr},
- sed:0,bag:0,mask:0,bd:0,drain:0,standby:0,o2b:-1,hold:null,hit:-99,al:[],mal:[],lowT:0,t85:0,over:0,arr:0,flags:{},pend:[],pen:[],abg:null,tip:0,fired:{},os:[],sT:0,slT:0,rsbi:null,judge:null,
+ sed:0,bag:0,mask:0,bd:0,drain:0,standby:0,o2b:-1,eT:-1,tD:-1,tiL:null,hold:null,hit:-99,al:[],mal:[],lowT:0,t85:0,over:0,arr:0,flags:{},pend:[],pen:[],abg:null,tip:0,fired:{},os:[],sT:0,slT:0,rsbi:null,judge:null,
  prone:0,fluid:0,fixT:{},lastEv:{},cap:0,mb:0,tr:[],trT:0,nibp:null,nibpAt:0,nibpM:0,sh:p.sh,VA:4};
 }
 const conn=()=>!S.ev.disc&&!S.ev.extub&&!S.bag&&!S.mask&&!S.drain&&!S.standby;
 function rf(){return cl(((conn()?S.v.peep:0)-5)/10,0,1)}
 function Ce(){const p=S.pt;let c=p.C*(1+p.rec*.35*rf());c*=1-.55*S.ev.ptx;if(S.ev.plug)c*=.85;if(S.ev.ms)c*=.5;return c}
+/* 肺胞内圧：膨らみすぎ（およそ24 cmH₂O以上）では、同じ量でも圧が急に上がる（過膨張） */
+function pel(V){const x=V/Ce(),o=Math.max(0,Math.min(x,60)-24);return x+.03*o*o}
 function Re(){return S.pt.R+(S.ev.plug?45:0)+S.ev.spasm*25}
-function driveRR(){const p=S.pt;if(!p.spont)return 0;let d=p.spont*(1+.03*Math.max(0,S.g.paco2-42)+.04*Math.max(0,92-S.g.spo2d));d*=S.sed?.6:(p.agit||1);return Math.min(d,45)}
+/* 呼吸中枢が目標にするCO₂：ふだんCO₂が高い人（HCO₃⁻が高い）は、その値に合わせて高い */
+const co2Set=()=>Math.max(42,40*S.pt.hco3/24+2);
+function driveRR(){const p=S.pt;if(!p.spont)return 0;let d=p.spont*(1+.03*Math.max(0,S.g.paco2-co2Set())+.04*Math.max(0,92-S.g.spo2d));d*=S.sed?.6:(p.agit||1);return Math.min(d,p.rmax||45)}
 
+/* 患者の吸気努力（0.9秒の山）。苦しいほど強く吸う */
+const EFT=.9;
+function pmNow(){if(S.eT<0||S.eT>=EFT)return 0;const k=S.sed?.8:Math.min(1.6,1+.02*Math.max(0,S.g.paco2-co2Set()));return S.pt.pmus*k*Math.sin(Math.PI*S.eT/EFT)}
+/* トリガー：流量 2 L/分ぶんの吸い込みを感知すると吸気を始める。感知から送気までのわずかな間は、弁が閉じた回路を吸うので圧がへこむ */
+const TRQ=2000/60,TRD=.07,RV=.022;
 function bIns(tr){
  const now=S.t,v=S.v;
  if(S.lastB!=null){const dur=now-S.lastB;S.br.push({dur,vti:S.acc.vi,vte:S.acc.ve,vl:S.acc.vl,ppk:S.acc.ppk,pm:S.acc.ps/Math.max(dur,.1)});if(S.br.length>8)S.br.shift();
@@ -839,39 +850,44 @@ function bIns(tr){
   S.m.rr=60/(b.reduce((a,x)=>a+x.dur,0)/n);S.m.vte=L.vte;S.m.vti=L.vti;S.m.vl=b.reduce((a,x)=>a+x.vl,0)/n;S.m.ppk=L.ppk;S.m.pm=L.pm;
   S.m.mv=b.reduce((a,x)=>a+x.vte,0)/n*S.m.rr/1000;}
  S.lastB=now;S.acc={vi:0,ve:0,vl:0,ppk:0,ps:0};
- S.eep=S.Valv/Ce();
- S.phase='ins';S.tP=0;S.tB=0;S.pT=0;S.trig=tr;S.qpk=0;S.vol=0;
+ S.eep=pel(S.Valv);
+ if(S.tiL!=null&&S.m.rr>0){S.m.tiM=S.tiL;S.m.teM=Math.max(0,S.br[S.br.length-1].dur-S.tiL)}
+ S.phase='ins';S.tP=0;S.tB=0;if(!tr)S.pT=0;S.trig=tr;S.tD=-1;S.qpk=0;S.vol=0;
  if(v.mode==='PSV'&&tr)S.backup=0;
  if(typeof crackles==='function')crackles(v.mode==='PSV'?.9:v.ti);
 }
-function bEnd(){S.endPl=S.Valv/Ce();const md=S.backup&&S.v.mode==='PSV'?'VCV':S.v.mode;if(S.hold==='i'&&conn()&&md!=='PSV'){S.phase='ih';S.tP=0}else{S.phase='exp';S.tP=0}}
+function bEnd(){S.endPl=pel(S.Valv);S.tiL=S.tP;const md=S.backup&&S.v.mode==='PSV'?'VCV':S.v.mode;if(S.hold==='i'&&conn()&&md!=='PSV'){S.phase='ih';S.tP=0}else{S.phase='exp';S.tP=0}}
 
 function step(dt){
  const v=S.v,p=S.pt;
  S.t+=dt;S.tP+=dt;S.tB+=dt;S.pT+=dt;
- const C=Ce(),R=Re()/1000,Pal=S.Valv/C;
+ if(S.eT>=0){S.eT+=dt;if(S.eT>=EFT)S.eT=-1}
+ const R=Re()/1000,Pal=pel(S.Valv);
  if(S.standby){const Q=(0-Pal)/R;S.Valv=Math.max(0,S.Valv+Q*dt);S.Paw=Pal*.1;S.Qv=0;S.Ql=Q;S.phase='exp';return}
  const on=conn();
- const dr=driveRR(),ptr=on&&dr>0&&S.pT>=60/dr;
+ const dr=driveRR();
  if(S.phase==='exp'){
-  let st=0,tr=0;
+  let st=0,tr=0;if(!on)S.tD=-1;
   if(v.mode!=='PSV'){if(S.tB>=60/v.rr)st=1}
   else if(S.tB>=(S.backup?5:20)){st=1;S.backup=1}
-  if(ptr&&S.tP>.35){st=1;tr=1}
+  if(on&&dr>0&&S.pT>=60/dr&&S.tP>.35&&S.eT<0){S.eT=0;S.pT=0} // 吸おうとする。器械が反応するかは、下の流量しだい
+  if(S.tD>=0){S.tD+=dt;if(S.tD>=TRD){st=1;tr=1}}
   if(st){if(S.hold==='e'&&!tr&&on){S.phase='eh';S.tP=0}else bIns(tr)}
  }
  let Paw=0,Q=0,Qv=0;
  const bk=S.backup&&v.mode==='PSV',md=bk?'VCV':v.mode,vt=bk?Math.round(IBW(p)*.6)*10:v.vt,ti=bk?1:v.ti;
  if(S.phase==='ins'){
-  const pm=S.trig&&S.tP<.9?p.pmus*Math.sin(Math.PI*S.tP/.9):0;
+  const pm=pmNow();
   if(on){
-   if(md==='VCV'){Qv=vt/ti;Q=Qv*(1-S.ev.leak);Paw=Pal+R*Q-pm*.5;if(Paw>=v.phigh){S.hit=S.t;bEnd()}else if(S.tP>=ti)bEnd()}
-   else{const ps=md==='PCV'?v.pinsp:v.ps;Paw=v.peep+ps*Math.min(1,S.tP/.08);Q=Math.max(0,(Paw+pm-Pal)/R);Qv=Q/(1-S.ev.leak);
-    if(Paw>=v.phigh)S.hit=S.t;
-    if(md==='PCV'){if(S.tP>=ti)bEnd()}else{S.qpk=Math.max(S.qpk,Q);if((S.tP>.3&&Q<.25*S.qpk)||S.tP>2.5)bEnd()}}
+   if(md==='VCV'){Qv=vt/ti;Q=Qv*(1-S.ev.leak);Paw=Pal+R*Q-pm;if(Paw>=v.phigh){S.hit=S.t;bEnd()}else if(S.tP>=ti)bEnd()}
+   else{const ps=md==='PCV'?v.pinsp:v.ps;Paw=Math.min(v.phigh,v.peep+ps*Math.min(1,S.tP/.08));Q=Math.max(0,(Paw+pm-Pal)/R);Qv=Q/(1-S.ev.leak);
+    if(Paw>=v.phigh){S.hit=S.t;bEnd()}
+    else if(md==='PCV'){if(S.tP>=ti)bEnd()}else{S.qpk=Math.max(S.qpk,Q);if((S.tP>.3&&Q<.25*S.qpk)||S.tP>2.5)bEnd()}}
   }else{Paw=.6;Qv=md==='VCV'?vt/ti:1500;if(S.tP>=(md==='PSV'?1:ti)){S.phase='exp';S.tP=0}}
  }else if(S.phase==='exp'){
-  if(on){Paw=v.peep;Q=(Paw-Pal)/R;Qv=Q*(1-S.ev.leak)}
+  if(on){const pm=pmNow(),dP=v.peep+pm-Pal; // 内因性PEEPを超える力で吸わないと、流れは吸気に変わらない（ミストリガー）
+   if(dP>0&&pm>0){Q=dP/(R+RV);Paw=v.peep-RV*Q;if(Q>=TRQ&&S.tD<0)S.tD=0}else{Paw=v.peep;Q=Math.min(0,Math.max(v.peep,(p.fl||0)*(p.R/p.R0))+pm-Pal)/R}
+   Qv=Q*(1-S.ev.leak)}
  }else{
   if(!on){const e=S.phase==='eh';S.hold=null;if(e)bIns(0);else{S.phase='exp';S.tP=0}}
   else{Paw=Pal;
@@ -918,7 +934,7 @@ function alarms(){
  const A=[],v=S.v,L=S.lim,m=S.m,t=rt();
  if(S.standby)A.push(['hi','換気停止中（スタンバイ）']);
  else{
-  if(S.t-S.hit<4)A.push(['hi','気道内圧 上限']);
+  if(S.t-S.hit<Math.max(4,60/v.rr+1))A.push(['hi','気道内圧 上限']);
   if(t>6&&m.ppk<L.pL)A.push(['hi','気道内圧 低下／回路外れ']);
   if(v.mode==='PSV'&&S.backup)A.push(['hi','無呼吸 → バックアップ換気']);
   if(t>6&&m.mv<L.mvL)A.push(['hi','分時換気量 低下']);
@@ -1433,7 +1449,10 @@ function monSample(dt){
  const pl=cl(S.h.sys/120,.05,1.2)*(gs(tb,.25*k+.08,.09)+.35*gs(tb,.5*k+.1,.08));
  const on=conn(),vb=(S.bag&&!S.ev.extub)||S.mask;
  const ex=on?(S.phase==='exp'||S.phase==='eh'):vb?(S.t%5)>=1.2:false;
- S.cap+=((ex&&S.g.etco2>0?S.g.etco2:0)-S.cap)*Math.min(1,dt/(ex?.12:.05));
+ {const te=S.phase==='eh'?9:on?S.tP:(S.t%5)-1.2,tau=Re()/1000*Ce(),w=cl((tau-.6)/1.4,0,.8),tl=Math.max(.05,te-.06);
+  // 正常は四角い波形、気道が狭いと右上がり（サメのひれ型）。w は遅れて出てくる分の割合
+  const e=ex&&S.g.etco2>0?S.g.etco2*((1-w)*(1-Math.exp(-tl/.09))+w*(1-Math.exp(-tl/(.25+.35*tau)))):0;
+  S.cap+=(e-S.cap)*Math.min(1,dt/.05)}
  MB.e[MB.i]=e+(Math.random()-.5)*.03;MB.p[MB.i]=pl;MB.c[MB.i]=S.cap;MB.i=(MB.i+1)%MN;
 }
 function monFlat(n){for(let j=0;j<n;j++){MB.e[MB.i]=(Math.random()-.5)*.04;MB.p[MB.i]=0;MB.c[MB.i]=0;MB.i=(MB.i+1)%MN}}
@@ -1459,7 +1478,7 @@ function mval(k){const m=S.m,t=rt(),v=S.v;if(S.standby&&!['fio2m','etco2'].inclu
  case'mv':return m.mv.toFixed(1);case'rr':return m.rr.toFixed(0);case'etco2':return Math.round(S.g.etco2);case'ppl':return ppl==null?'--':ppl.toFixed(0);
  case'vti':return m.vti.toFixed(0);case'pm':return m.pm.toFixed(0);case'pet':return pet==null?'--':pet.toFixed(1);case'ipeep':return pet==null?'--':Math.max(0,pet-v.peep).toFixed(1);
  case'dp':return ppl==null?'--':(ppl-(pet??v.peep)).toFixed(0);case'cst':return ppl==null?'--':(m.vte/Math.max(1,ppl-(pet??v.peep))).toFixed(0);
- case'fio2m':return Math.round(fiNow()*100);case'ie':return v.mode==='PSV'?'--':'1:'+Math.max(0,(60/v.rr-v.ti)/v.ti).toFixed(1)}}
+ case'fio2m':return Math.round(fiNow()*100);case'ie':return m.tiM>.05?'1:'+(m.teM/m.tiM).toFixed(1):'--'}}
 function renderDev(){
  const v=S.v;
  const MI={ppl:0,dp:0,cst:0,pet:1,ipeep:1};

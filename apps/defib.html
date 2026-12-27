@@ -443,8 +443,10 @@ $('#sndBtn').addEventListener('click',()=>{sound=!sound;try{localStorage.setItem
 /* ---------- signal generation ---------- */
 let simT=0, ev=[], pl=[], vb=[], G={nA:0,nV:0,nP:0,k:0}, curR='', shockT=-99;
 const isC=()=>!!(RH[pt.rhythm]&&RH[pt.rhythm].c);
-const cap=()=>dev.pace&&!dev.pausePace&&dev.paceMa>=pt.paceThr;
-const perf=()=>cap()?(pt.pacePulse!==false):(pt.pulse&&!isC());
+/* ペーサーはデマンド：自己心拍が設定レート以上なら刺激を出さない。VF・Torsades・心静止では捕捉しない */
+const ownFast=()=>!isC()&&pt.hr>=dev.paceRate;
+const cap=()=>dev.pace&&!dev.pausePace&&!isC()&&!ownFast()&&dev.paceMa>=pt.paceThr;
+const perf=()=>pt.pulse&&!isC()&&(!cap()||pt.pacePulse!==false);
 /* リズムが変わったら、先読み（2秒先まで）で作ってあった前のリズムの拍を捨てる（捨てないと新旧の拍が重なってRが余分に出る）。
    新しいリズムの最初の拍は、直前の拍から自然な間隔をあけて始める */
 let ADN=null; // アデノシンの効果：{mc,t1,t2,nx}。t1〜t2 は房室伝導が止まり拍が出ない
@@ -460,8 +462,8 @@ function genUntil(T){
   if(pt.rhythm!==curR)resetGen();
   const r=pt.rhythm, rr=60/Math.max(pt.hr,8), C=cap();
   if(dev.pace&&dev.pausePace){G.nP=Math.max(G.nP,T)}
-  if(dev.pace&&!dev.pausePace){ if(G.nP<simT-1)G.nP=simT; while(G.nP<T){const t=G.nP;ev.push({t,a:2.4,w:.0025,sp:1});if(C){QRSw(t+.045);beat(t+.045)}G.nP+=60/dev.paceRate} }
-  if(isC()){G.nA=T;return}
+  if(C){ if(G.nP<simT-1)G.nP=simT; while(G.nP<T){const t=G.nP;ev.push({t,a:2.4,w:.0025,sp:1});QRSw(t+.045);beat(t+.045);G.nP+=60/dev.paceRate} }
+  if(isC()){G.nA=T;spikes(T);return}
   if(C){ if(r==='chb'){while(G.nA<T){Pw(G.nA);G.nA+=60/78}} else G.nA=Math.max(G.nA,T); G.nV=Math.max(G.nV,T); return }
   if(G.nA<simT-1)G.nA=simT;
   const A=ADN&&ADN.mc===MC?ADN:null;
@@ -491,7 +493,12 @@ function genUntil(T){
     }
   }
   if(r==='chb'){if(G.nV<simT-1)G.nV=simT;while(G.nV<T){QRSw(G.nV);beat(G.nV);G.nV+=rr}}
+  spikes(T);
 }
+/* 捕捉していないときの刺激：直前の自己心拍から設定レートぶん待ち、次の拍が来なければ出す */
+function spikes(T){if(!dev.pace||dev.pausePace)return;const iv=60/dev.paceRate,end=Math.min(T,simT+.3);if(G.nP<simT-1)G.nP=simT;
+  while(G.nP<end){let lb=-1e9;for(const b of vb)if(b.t<=G.nP&&b.t>lb)lb=b.t;if(lb+iv>G.nP+1e-6){G.nP=lb+iv;continue}
+    ev.push({t:G.nP,a:2.4,w:.0025,sp:1});G.nP+=iv}}
 function prune(){const lim=simT-1.5;ev=ev.filter(e=>e.t>lim);pl=pl.filter(e=>e.t>lim);vb=vb.filter(e=>e.t>lim)}
 const S=Math.sin, TAU=Math.PI*2;
 /* 胸骨圧迫と換気のタイミング：高度な気道確保なし＝成人30:2・小児15:2（換気中は圧迫中断）、あり＝圧迫継続＋成人10回/分・小児25回/分 */
@@ -616,7 +623,7 @@ function updNums(){
   else if(dev.charged)d.push('<span class="rdy">'+dev.energy+' J 充電完了 — 通電ボタンを押してください</span>');
   else d.push('<span>除細動 <b>'+dev.energy+' J</b> 選択</span>');
   if(dev.sync)d.push('<span class="sync">SYNC</span>');
-  if(dev.pace)d.push('<span class="stat">ペーサー <b>'+dev.paceRate+' ppm</b> <b>'+dev.paceMa+' mA</b>'+(dev.pausePace?' 休止中':'')+'</span>');
+  if(dev.pace)d.push('<span class="stat">ペーサー <b>'+dev.paceRate+' ppm</b> <b>'+dev.paceMa+' mA</b>'+(dev.pausePace?' 休止中':ownFast()?' 自己心拍を感知':'')+'</span>');
   if(pt.cpr)d.push('<span class="cprb">● 胸骨圧迫中</span>');
   $('#dline').innerHTML=d.join('');
   $('#eVal').firstChild.textContent=dev.energy+' J';
@@ -659,7 +666,7 @@ function logDev(prev,cur,remote){
   if(prev.charging&&!cur.charging&&!cur.charged)logI('i','充電を中止'+who);
   if(prev.sync!==cur.sync)logI('i','同期 '+(cur.sync?'ON':'OFF')+who);
   if(prev.pace!==cur.pace)logI('i','ペーサー '+(cur.pace?'ON':'OFF')+who);
-  if(cur.pace&&(prev.paceRate!==cur.paceRate||prev.paceMa!==cur.paceMa||prev.pace!==cur.pace)){clearTimeout(paceTm);paceTm=setTimeout(()=>logI('i','ペーシング設定 '+dev.paceRate+' ppm '+dev.paceMa+' mA（'+(cap()?'捕捉あり':'捕捉なし')+'）'+who),1500)}
+  if(cur.pace&&(prev.paceRate!==cur.paceRate||prev.paceMa!==cur.paceMa||prev.pace!==cur.pace)){clearTimeout(paceTm);paceTm=setTimeout(()=>logI('i','ペーシング設定 '+dev.paceRate+' ppm '+dev.paceMa+' mA（'+(ownFast()?'自己心拍を感知':cap()?'捕捉あり':'捕捉なし')+'）'+who),1500)}
   if((prev.nibpSeq||0)!==(cur.nibpSeq||0))logI('i','NIBP測定'+who);
   if((prev.silSeq||0)!==(cur.silSeq||0))logI('i','アラーム消音'+who);
 }
@@ -1017,7 +1024,7 @@ function startMega(){
   pt={...BASE,off:true};nibp=null;resetGen();dev.pace=false;dev.paceMa=0;dev.sync=false;disarm(true);
   if(guideNext){guideNext=false;$('#guideChk').checked=true}
   hooks.shock=(info)=>{if(MC)act('shock',info)};
-  hooks.dev=()=>{if(!MC)return;const s=JSON.stringify([dev.pace,dev.paceRate,dev.paceMa]);if(s!==MC.paceKey){MC.paceKey=s;if(dev.pace)act('pace',{on:true,rate:dev.paceRate,ma:dev.paceMa,cap:cap()})}};
+  hooks.dev=()=>{if(!MC)return;const s=JSON.stringify([dev.pace,dev.paceRate,dev.paceMa]);if(s!==MC.paceKey){MC.paceKey=s;if(dev.pace)act('pace',{on:true,rate:dev.paceRate,ma:dev.paceMa,cap:cap(),own:ownFast()})}};
   updNums();
 }
 function bindMega(){
@@ -1139,7 +1146,7 @@ function act(a,pl){
     MC.sed=true;MC.ever.add('sed');fb('g','✓ 鎮静・鎮痛（少量ずつ。気道と血圧に注意）');return}
   if(EXAM[a]){showFind(a);const inOk=(n.ok&&n.ok[a])||(n.need||[]).flat().includes(a);if(!inOk)return}
   if(a==='pace'&&MC.paced)return;
-  if(a==='pace'&&!pl.cap){if((n.ok&&n.ok.pace)){if(!MC.capMsg){MC.capMsg=1;fb('i','ペーサーON：電気的捕捉なし。捕捉するまで出力（mA）を上げてください。')}}else if(!n.bad||!n.bad.pace)miss('今はペーシングの適応ではありません。',3);else miss(n.bad.pace);return}
+  if(a==='pace'&&!pl.cap){if((n.ok&&n.ok.pace)){if(pl.own){if(!MC.ownMsg){MC.ownMsg=1;fb('i','ペーサーON：自己心拍のほうが速く、刺激が出ていません。レートを自己心拍より上げてください。')}}else if(!MC.capMsg){MC.capMsg=1;fb('i','ペーサーON：電気的捕捉なし。捕捉するまで出力（mA）を上げてください。')}}else if(!n.bad||!n.bad.pace)miss('今はペーシングの適応ではありません。',3);else miss(n.bad.pace);return}
   if(a==='qcpr'&&!(n.ok&&n.ok.qcpr)&&!(n.need||[]).flat().includes('qcpr')&&!(n.fine||[]).includes('qcpr')){if(!pt.cpr){fb('i','いまは圧迫していません。');return}if(pt.poor){setPt({poor:false},false);fb('g','✓ 圧迫の質を見直し・交代（EtCO2が上昇）');return}fb('i','圧迫の質は保たれています（2分ごとの交代は良い習慣です）。');return}
   if(a==='cpr'){if(pt.cpr&&!(n.ok&&n.ok.cpr)){fb('i','圧迫は継続中です。');return}}
   if(a==='shock'&&pt.cpr){setPt({cpr:false},false);fb('i','ショックの直前に圧迫を中断しました（安全確認）。')}

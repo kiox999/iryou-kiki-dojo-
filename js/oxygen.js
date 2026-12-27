@@ -33,6 +33,19 @@ function tickState(st,p,dt,supply){
   return r;
 }
 
+/* 加湿瓶が要るか：[状態, 画面の一言]。no=いらない、yes=付ける、alt=加湿瓶ではなく別の方法 */
+function humNeed(st){
+  const f=st.wall;
+  switch(st.device){
+    case'nc':return f>3?['yes','付ける（カニュラで 3 L/min を超えた）']:['no','いらない（カニュラは 3 L/min まで不要）'];
+    case'sm':return['yes','付ける（マスクは 5 L/min 以上流すので乾く）'];
+    case'rm':return['yes','付ける（ほとんど乾いた酸素を吸う）。急ぐときは酸素が先'];
+    case'vm':return st.vSet>40?['alt','付けない。加湿アダプタかネブライザー式で']:['no','いらない（ベンチュリは 40% まで不要）'];
+    case'hf':return['alt','使わない。HFNC の加温加湿器で加湿する'];
+  }
+  return null;
+}
+
 /* ================= 描画 ================= */
 // 壁の酸素流量計（恒圧式フロート型）＋加湿瓶
 function renderWall(st,opt={}){
@@ -76,10 +89,12 @@ function renderWall(st,opt={}){
       <button class="chip" type="button" data-d="-99">閉める</button><button class="chip" type="button" data-d="-1">−1</button><button class="chip" type="button" data-d="-0.5">−0.5</button>
       <button class="chip" type="button" data-d="0.5">＋0.5</button><button class="chip" type="button" data-d="1">＋1</button>
       ${opt.noHumid?'':'<button class="chip c-hum" type="button"></button>'}</div>
+    ${opt.noHumid?'':'<p class="flowtxt humtxt" hidden></p>'}
     <p class="flowtxt">ボールの<b>中心</b>が目盛りに合ったところが流量です。</p></div>`);
   const svg=$('svg',n);
   $('.ctl',n).addEventListener('click',e=>{const b=e.target.closest('[data-d]');if(!b)return;const d=+b.dataset.d;st.wall=d<-50?0:clamp(Math.round((st.wall+d)*2)/2,0,15);opt.onChange&&opt.onChange('wall',st.wall)});
   const hb=$('.c-hum',n);hb&&hb.addEventListener('click',()=>{st.humid=!st.humid;opt.onChange&&opt.onChange('humid',st.humid)});
+  const ht=$('.humtxt',n);let hk='';
   let sig='',bub=0;
   function update(rdt){
     const f=st.wall,s=[f,st.humid,f>0].join('|');
@@ -113,6 +128,8 @@ function renderWall(st,opt={}){
           <path d="M120 462V490Q120 506 136 506H206Q222 506 222 522V532" fill="none" stroke="#8dbf9f" stroke-width="7"/><path d="M120 462V490Q120 506 136 506H206Q222 506 222 522V532" fill="none" stroke="#d9efe1" stroke-width="4"/>`;
     }
     if(hb)hb.textContent=st.humid?'加湿瓶：あり（外す）':'加湿瓶：なし（付ける）';
+    if(ht){const h=humNeed(st),k=h?h[0]+h[1]+st.humid:'';if(k!==hk){hk=k;ht.hidden=!h;
+      if(h){const good=(h[0]==='yes')===!!st.humid;ht.innerHTML=`<b>加湿瓶</b> ${h[1]}${good?' ✓':''}`;ht.style.color=good?'':'#b4531a'}}}
   }
   const vo=D.snd&&D.snd.voice('o2w'+U.uid(),n);
   const up0=update;update=r=>{up0(r);if(vo){const f=st.source&&st.source!=='wall'?st.flow:(st.flow||st.wall)||0;vo.set({hiss:f>0?.004+.016*Math.sqrt(Math.min(f,15)/15):0,freq:4300,q:.5,bub:st.humid&&f>0?2+f*1.1:0,size:.35,bvol:.03})}};
@@ -313,7 +330,7 @@ function renderCart(cyl,st,opt={}){
 }
 
 /* ================= 講義 ================= */
-const FIG_FM=`<svg class="fig" viewBox="0 0 520 220" role="img" aria-label="流量計のボールの読み方：ボールの中心で読む">
+const FIG_FM=`<svg class="fig" viewBox="0 0 590 220" role="img" aria-label="流量計のボールの読み方：ボールの中心で読む">
   <rect x="200" y="10" width="44" height="200" rx="12" fill="#dfeef8" stroke="#8fa3b3"/>
   ${[1,2,3,4,5].map(v=>`<path d="M200 ${200-v*36}h12M244 ${200-v*36}h-12" stroke="#3d4a55" stroke-width="1.5"/><text x="192" y="${204-v*36}" text-anchor="end" font-size="13" fill="var(--ink)">${v}</text>`).join('')}
   <circle cx="222" cy="${200-3*36}" r="13" fill="#b8c0c6" stroke="#4a535b"/>
@@ -345,9 +362,20 @@ const LECTURE=[
  quiz:[{q:'簡易酸素マスクを 3 L/min で使うと何が問題？',o:['FiO₂ が高すぎる','マスク内の呼気を再呼吸し、CO₂ がたまる','加湿が必要になる','問題はない'],a:1,ex:'流量が少ないと、マスク内の呼気が洗い流されません。少ない酸素で足りるなら鼻カニュラにします。'}]},
 {id:'o-meter',title:'流量計の読み方と加湿',html:`
   <p>病院の壁の流量計は多くが<b>恒圧式（フロート式）</b>です。ボールの<b>中心</b>が目盛りに合ったところが流量です。</p>${FIG_FM}
-  <div class="key"><b>加湿は必要？</b>日本の酸素療法のマニュアルでは、<b>鼻カニュラ 3 L/min まで、ベンチュリマスクは酸素濃度 40% まで</b>なら加湿は原則不要とされています（日本呼吸器学会ほか「酸素療法マニュアル」）。加湿瓶は感染源にもなるので、漫然と付けません。</div>
+  <h3>加湿瓶はいつ付ける？</h3>
+  <p>目安は<b>鼻カニュラで 3 L/min を超えるとき</b>と、<b>簡易マスク・リザーバーマスクに替えたとき</b>です。少ない流量なら、吸う空気のほとんどは部屋の空気で、鼻も加湿してくれるので付けません。</p>
+  <table class="stack"><thead><tr><th>デバイス</th><th style="white-space:nowrap">加湿瓶</th><th>ポイント</th></tr></thead><tbody>
+  <tr><td>鼻カニュラ 3 L/min まで</td><td style="white-space:nowrap"><b>いらない</b></td><td>4 L/min に上げるときに付ける</td></tr>
+  <tr><td>簡易酸素マスク</td><td style="white-space:nowrap"><b>付ける</b></td><td>5 L/min 以上流すので乾きやすい</td></tr>
+  <tr><td>リザーバーマスク</td><td style="white-space:nowrap"><b>付ける</b></td><td>ほとんど乾いた酸素を吸う。急ぐときは酸素が先、加湿はあと</td></tr>
+  <tr><td>ベンチュリ 40% まで</td><td style="white-space:nowrap"><b>いらない</b></td><td>部屋の空気をたくさん混ぜるため</td></tr>
+  <tr><td>ベンチュリ 50%</td><td style="white-space:nowrap"><b>付けない</b></td><td>加湿瓶をつなぐと圧がかかり、流れが変わることがある。加湿アダプタかネブライザー式で</td></tr>
+  <tr><td>HFNC</td><td style="white-space:nowrap"><b>使わない</b></td><td>専用の加温加湿器が必須</td></tr></tbody></table>
+  <div class="key"><b>例外と注意</b>気管切開・気管挿管では鼻を通らないので、流量に関係なく加湿します（人工鼻か加温加湿器）。口が渇くときは、脱水や薬の影響も確かめます。加湿瓶は感染源やもれの原因にもなるので、いらなくなったら外します。マスクの扱いは施設で違うことがあります。</div>
+  <p class="note">カニュラ 3 L/min・ベンチュリ 40% までの目安は「酸素療法マニュアル」（日本呼吸ケア・リハビリテーション学会、日本呼吸器学会）によります。</p>
   <ul><li>流量計は垂直に取り付けます。傾くと正しく読めません。</li><li>酸素のアウトレットは<b>緑色</b>（吸引は黒、空気は黄）。差し間違いに注意します。</li></ul>`,
- quiz:[{q:'恒圧式流量計の正しい読み方は？',o:['ボールの上端','ボールの中心','ボールの下端','いちばん近い大きい目盛り'],a:1,ex:'恒圧式はボールの中心で読みます（機種の表示に従ってください）。'}]},
+ quiz:[{q:'恒圧式流量計の正しい読み方は？',o:['ボールの上端','ボールの中心','ボールの下端','いちばん近い大きい目盛り'],a:1,ex:'恒圧式はボールの中心で読みます（機種の表示に従ってください）。'},
+  {q:'加湿瓶を付けるのはどのとき？',o:['鼻カニュラ 2 L/min で始めるとき','鼻カニュラを 3 L/min から 4 L/min に上げるとき','ベンチュリマスク 28% に替えるとき','HFNC を始めるとき'],a:1,ex:'カニュラは 3 L/min を超えるときが目安です。ベンチュリは 40% まで不要、HFNC は加湿瓶ではなく専用の加温加湿器を使います。'}]},
 {id:'o-co2',title:'CO₂ ナルコーシス',html:`
   <p>慢性的に CO₂ がたまっている患者に高濃度の酸素を投与すると、PaCO₂ がさらに上がって意識が低下することがあります。これを <b>CO₂ ナルコーシス</b>といいます。</p>
   <div class="key"><b>なぜ起こる？</b>主な機序は、低酸素性肺血管収縮が解除されて換気血流比が悪化すること、ホールデン効果、換気量の低下などです。「低酸素で呼吸が保たれていたのに、それが外れる」という説明は一部にすぎません。</div>
@@ -414,7 +442,7 @@ const LEC_META_O={
  'o-goal':{part:'基礎',try:'o1',point:'まず<b>目標 SpO₂</b> を決める。多くは 92〜96%、CO₂ がたまりやすい人は <b>88〜92%</b>。<br>SpO₂ では CO₂ はわからない。'},
  'o-flow':{part:'基礎',try:'o1',point:'<b>低流量</b>（鼻カニュラ・マスク・リザーバー）は呼吸パターンで FiO₂ が変わる。<br><b>高流量</b>（ベンチュリ・HFNC）は設定どおりの濃度が届く。'},
  'o-dev':{part:'基礎',try:'o1',point:'鼻カニュラ 1〜5 L、簡易マスク <b>5 L 以上</b>、リザーバー 10〜15 L（バッグの膨らみを確認）。<br>ベンチュリは指定流量を守る。'},
- 'o-meter':{part:'基礎',point:'恒圧式流量計は<b>ボールの中心</b>で読む。<br>低流量なら加湿は原則不要。'},
+ 'o-meter':{part:'基礎',point:'恒圧式流量計は<b>ボールの中心</b>で読む。<br>加湿瓶は<b>カニュラで 3 L/min を超えるとき</b>と、<b>簡易マスク・リザーバー</b>のときに付ける。'},
  'o-co2':{part:'病態とデバイス',try:'o2',point:'CO₂ 貯留のある患者でも<b>酸素は止めない</b>。88〜92% を目標に、ベンチュリか鼻カニュラ低流量へ。<br>変更後は血液ガスで確かめる。'},
  'o-hfnc':{part:'病態とデバイス',try:'o3',point:'HFNC は流量・FiO₂・温度の3つを設定。流量は吸気流量を上回るように（40〜60 L/min）。<br>加温加湿器には<b>滅菌蒸留水</b>。改善しなければ挿管を遅らせない（ROX 指数）。'},
  'o-nppv':{part:'病態とデバイス',point:'NPPV は<b>換気（CO₂）</b>を助けられる。COPD 増悪と心原性肺水腫がよい適応。<br>意識障害・嘔吐・ショックでは使わない。'},
@@ -469,7 +497,7 @@ const SCN=[
    const on=(k,v)=>{
      if(k==='device'){ctx.log(`デバイス：${DEV[v]}`,'info');if(v==='rm'||v==='hf')ctx.deduct('over',10,`${DEV[v]}は、この程度の低酸素には過剰`);if(v==='nc')ctx.mark('dev')}
      if(k==='wall')ctx.log(`流量 ${v} L/min`);
-     if(k==='humid'&&v&&st.wall<=3)ctx.log('鼻カニュラ 3 L/min 以下では、加湿は原則不要です','info');
+     if(k==='humid')ctx.log(v?'加湿瓶を付けた':'加湿瓶を外した','info');
    };
    const w=renderWall(st,{onChange:on}),f=renderFace(st,ctx.patient,{onChange:on,only:['none','nc','sm','rm','vm']});
    return{nodes:[w.node,f.node],tick:dt=>tickState(st,ctx.patient,dt,st.wall),update:r=>{w.update(r);f.update(r)}};
