@@ -676,8 +676,7 @@ function freeView(body){
   const n=el(`<div class="free"><aside class="play-side"><div class="mon-slot"></div>
     <div class="card"><h3>練習の条件</h3><div class="form"><label>状態<select class="f-p">${Object.entries(PRE).map(([k,v])=>`<option value="${k}">${v.label}</option>`).join('')}</select></label></div>
       <div class="row" style="margin-top:12px"><div class="spd" role="group" aria-label="時間の速さ">${[1,5,10,30].map(v=>`<button type="button" data-s="${v}" aria-pressed="${v===1}">×${v}</button>`).join('')}</div><button class="btn b-reset" type="button">リセット</button></div>
-      <h3 style="margin-top:14px">トラブルを起こす</h3><div class="ctl"><button class="chip" type="button" data-t="kink">チューブを体の下敷きに</button><button class="chip" type="button" data-t="loop">チューブをたるませる</button><button class="chip" type="button" data-t="disc">接続部を外す</button></div>
-      <p class="note">状態を変えたら「リセット」。</p></div>
+      <h3 style="margin-top:14px">トラブルを起こす</h3><div class="ctl"><button class="chip bad" type="button" aria-pressed="false" data-t="kink">チューブを体の下敷きに</button><button class="chip bad" type="button" aria-pressed="false" data-t="loop">チューブをたるませる</button><button class="chip bad" type="button" aria-pressed="false" data-t="disc">接続部を外す</button></div></div>
     <div class="card"><h3>胸腔の状態（フリー操作だけの表示）</h3><p class="fr-st note" style="margin:0"></p></div></aside><div class="devs dv"></div></div>`);
   body.appendChild(n);D.mod.freeLayout(n);const mk=D.mobileKit(n,()=>P,[['dev','機器'],['side','モニター・記録']],{sim});sim.speed=1;
   function setup(){
@@ -690,12 +689,12 @@ function freeView(body){
     const ms=$('.mon-slot',n);ms.innerHTML='';mon=D.monitor(P,{sim,trend:'spo2'});ms.appendChild(mon.node);mon.update(1);
   }
   sim.on(dt=>{sysTick(dr,pl,P,dt);P.tick(dt)});
-  sim.onRender((t,r)=>{mk.update(r);c.update(r);u.update(r);w.update(r);mon.update(r);
+  sim.onRender((t,r)=>{mk.update(r);c.update(r);u.update(r);w.update(r);mon.update(r);syncT();
     $('.fr-st',n).textContent=`胸腔の空気 ${Math.round(pl.V)} mL・胸腔の液 ${Math.round(pl.F)} mL・肺からのリーク ${Math.round(pl.leak)} mL/min・水封室を通る空気 ${Math.round(pl.airOut)} mL/min・胸腔にかかる吸引 ${fmt(dr.sucApplied,0)} cmH₂O`});
   $('.spd',n).addEventListener('click',e=>{const b=e.target.closest('[data-s]');if(!b)return;sim.speed=+b.dataset.s;$$('.spd button',n).forEach(x=>x.setAttribute('aria-pressed',x===b))});
-  $('[data-t="kink"]',n).addEventListener('click',()=>{dr.kink=true;toast('チューブが体の下で折れ曲がりました')});
-  $('[data-t="loop"]',n).addEventListener('click',()=>{dr.loop=true});
-  $('[data-t="disc"]',n).addEventListener('click',()=>{dr.disc=true});
+  const syncT=()=>$$('[data-t]',n).forEach(b=>{const on=String(!!dr[b.dataset.t]);if(b.getAttribute('aria-pressed')!==on)b.setAttribute('aria-pressed',on)});
+  n.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t;dr[t]=!dr[t];
+    if(t==='kink'){dr.kinkSeen=false;if(dr.kink)toast('チューブが体の下で折れ曲がりました')}syncT()});
   $('.b-reset',n).addEventListener('click',setup);$('.f-p',n).addEventListener('change',setup);
   setup();sim.start();
   return{leave(){sim.stop()}};

@@ -469,20 +469,19 @@ SCN.push(
 /* ================= 画面 ================= */
 const TABS=[['lecture','講義'],['scenario','シナリオ演習'],['free','フリー操作']];
 function progressText(){const lec=LECTURE.filter(c=>store.get('lec:'+c.id,false)).length,sc=SCN.filter(s=>store.get('best:'+s.id,null)!=null).length;return `講義 ${lec}/${LECTURE.length}・シナリオ ${sc}/${SCN.length} クリア`}
+/* トラブルのボタンは、波形の変化を見ながら押せるように波形のすぐ下に置く */
+const TROUBLE=`<div class="a-tr"><h3>トラブルを起こす</h3><div class="ctl"><button class="chip bad" data-t="bubble" type="button" aria-pressed="false">気泡</button><button class="chip bad" data-t="kink" type="button" aria-pressed="false">屈曲</button><button class="chip bad" data-t="under" type="button" aria-pressed="false">長い延長チューブ</button><button class="chip bad" data-t="zero" type="button" aria-pressed="false">ゼロ点のずれ</button><button class="chip bad" data-t="bag" type="button" aria-pressed="false">加圧が抜ける</button><button class="chip bad" data-t="drop" type="button" aria-pressed="false">トランスデューサ落下</button><button class="chip bad" data-t="hypo" type="button" aria-pressed="false">循環血液量が少ない</button></div></div>`;
 function freeView(body){
   const sim=new D.Sim();let P,al,v,mon;
   const n=el(`<div class="free"><aside class="play-side"><div class="mon-slot"></div>
     <div class="card"><h3>練習の条件</h3><div class="form"><label>患者の平均血圧<select class="f-m"><option value="65">65（低め）</option><option value="85" selected>85（ふつう）</option><option value="105">105（高め）</option></select></label></div>
-      <h3 style="margin:12px 0 6px;font-size:13px;color:var(--mut)">トラブルを起こす</h3>
-      <div class="ctl" style="margin:0"><button class="chip bad" data-t="bubble" type="button" aria-pressed="false">気泡</button><button class="chip bad" data-t="kink" type="button" aria-pressed="false">屈曲</button><button class="chip bad" data-t="under" type="button" aria-pressed="false">長い延長チューブ</button><button class="chip bad" data-t="zero" type="button" aria-pressed="false">ゼロ点のずれ</button><button class="chip bad" data-t="bag" type="button" aria-pressed="false">加圧が抜ける</button><button class="chip bad" data-t="drop" type="button" aria-pressed="false">トランスデューサ落下</button><button class="chip bad" data-t="hypo" type="button" aria-pressed="false">循環血液量が少ない</button></div>
-      <div class="row" style="margin-top:12px"><button class="btn b-cuff" type="button">カフで測る</button><button class="btn b-reset" type="button">リセット</button></div>
-      <p class="note">押したトラブルは色がつき、もう一度押すと戻ります。</p></div>
+      <div class="row" style="margin-top:12px"><button class="btn b-cuff" type="button">カフで測る</button><button class="btn b-reset" type="button">リセット</button></div></div>
     <div class="card"><h3>記録</h3><ul class="log"></ul></div></aside><div class="devs dv"></div></div>`);
   body.appendChild(n);D.mod.freeLayout(n);const mk=D.mobileKit(n,()=>P,[['dev','機器'],['side','モニター・記録']],{sim});
   const log=(m,c='')=>$('.log',n).prepend(el(`<li><time>${mmss(sim.t)}</time><span class="${c}">${esc(m)}</span></li>`));
   function setup(){sim.t=0;$('.log',n).innerHTML='';P=new D.Patient({label:'練習用患者',weight:60,baseMap:+$('.f-m',n).value,baseHr:84,spo2:97});al=newLine();
     v=renderAline(al,P,{onChange:(k,x)=>{if(k==='flush')log(`矩形波テスト：${x>.25?'オーバーダンピング':x<-.2?'アンダーダンピング':'適正'}`,'info');if(k==='zero')log('ゼロ点校正');if(k==='bubble')log('気泡を抜いた','ok');if(k==='asp')log('詰まりをとった','ok')}});
-    $('.dv',n).innerHTML='';$('.dv',n).appendChild(v.node);const ms=$('.mon-slot',n);ms.innerHTML='';mon=D.monitor(P,{sim,abp:true});ms.appendChild(mon.node);mon.update(1)}
+    $('.dv',n).innerHTML='';$('.dv',n).appendChild(v.node);$('.a-wave',v.node).after(el(TROUBLE));const ms=$('.mon-slot',n);ms.innerHTML='';mon=D.monitor(P,{sim,abp:true});ms.appendChild(mon.node);mon.update(1)}
   const TON={bubble:()=>al.bubble,kink:()=>al.kink,under:()=>al.under,zero:()=>al.zeroOff!==0,bag:()=>al.bagP<150,drop:()=>al.tdH<=-40,hypo:()=>!!al.hypo};
   const syncT=()=>$$('[data-t]',n).forEach(b=>{const on=!!(TON[b.dataset.t]&&TON[b.dataset.t]());if(b.getAttribute('aria-pressed')!==String(on))b.setAttribute('aria-pressed',on)});
   n.addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(!b)return;const t=b.dataset.t,was=TON[t]();
