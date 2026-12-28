@@ -69,8 +69,8 @@ function probe(c){
     timed:nb?(z.tim-t0)/nb:0,miss:!c.lung.fl&&nb>=.75*(z.eff-e0)?0:z.eff-e0?(z.miss-m0)/(z.eff-e0):0,auto:z.V/c.lung.C};
 }
 const LUNG={
-  copd:{C:46,R:14,fl:6,pm0:18.5,vdA:115,vdx:.42,vco2:.2,shunt:.15,grad:40,hco3:35},
-  narc:{C:46,R:14,fl:6,pm0:18,vdA:115,vdx:.36,vco2:.2,shunt:.15,grad:40,hco3:37},
+  copd:{vq:.8,C:46,R:14,fl:6,pm0:18.5,vdA:115,vdx:.42,vco2:.2,shunt:.15,grad:40,hco3:35},
+  narc:{vq:.8,C:46,R:14,fl:6,pm0:18,vdA:115,vdx:.36,vco2:.2,shunt:.15,grad:40,hco3:37},
   pneu:{C:34,R:15,fl:5,pm0:18,vdA:115,vdx:.46,vco2:.24,shunt:.26,grad:50,hco3:31},
   acpe:{C:38,R:8,fl:0,pm0:15,vdA:115,vdx:.2,vco2:.23,shunt:.34,grad:55,hco3:23}
 };
@@ -83,7 +83,7 @@ function install(p,o={}){
   p.niv=n;p.co2=o.co2||70;p.resp.hco3=lung.hco3;p.resp.copd=1;p.fio2=o.fio2??n.o2;
   const linked=()=>n.on&&n.mask.how!=='off';
   n.linked=linked;n.peak=()=>n.set.mode==='CPAP'?n.set.epap:Math.max(n.set.ipap,n.set.epap);
-  n.cond=()=>{const k=narcOf(p),L=n.lung,sup=n.pr&&linked()?clamp(n.pr.vt/(7*p.weight),0,1):0;
+  n.cond=()=>{const k=narcOf(p),L=n.lung,sup=n.pr&&(linked()||n.bvm.on)?clamp(n.pr.vt/(7*p.weight),0,1)*(n.pr.as??1):0;
     n.sup=sup;const dis=n.dis;
     return{on:linked(),set:n.set,gap:gap(n.mask,n.need,n.peak()),
       lung:{C:L.C,R:(L.R*(1-.3*n.meds)+n.sec*14+Math.max(0,(L.obs||0)-(linked()?n.set.epap:6))*(L.obk||3.2)),fl:L.fl*(1-.2*n.meds)*(linked()?1:.4)},
@@ -91,16 +91,20 @@ function install(p,o={}){
   const narcOf=q=>sm(q.niv.cs,84,112);n.narc=()=>narcOf(p);
   const calcSp=()=>{const L=n.lung,mp=linked()?n.set.epap+(n.pr?(n.pr.pmean-n.set.epap)*.5:0):0;
     const PA=Math.max(0,p.fio2*713-p.co2/.8);
-    const sh=clamp(L.shunt+n.sec*.12+n.wet*.15-Math.max(0,mp-2)*(L.shunt*.055)+Math.max(0,-p.adj.sp)*.012-Math.max(0,p.adj.sp)*.006,.02,.9);
+    // COPD の低酸素はおもに換気と血流のずれなので、高濃度の酸素ではほとんど消える
+    const sh=clamp(L.shunt*(1-(L.vq||0)*clamp((p.fio2-.76)/.12,0,1))+n.sec*.12+n.wet*.15-Math.max(0,mp-2)*(L.shunt*.055)+Math.max(0,-p.adj.sp)*.012-Math.max(0,p.adj.sp)*.006,.02,.9);
     p.sa=(1-sh)*D.sat(Math.max(18,PA-L.grad))+sh*.6;p.spTarget=p.sa*100};
   p.respCalc=calcSp;
   n.vent=()=>{ // いまの肺胞換気量（L/min）
     const L=n.lung;let rr,vt,va,mask=0;
-    if(n.bvm.on&&!linked()){const f={slow:8,mid:14,fast:30}[n.bvm.pace];vt=(n.bvm.two?470:330)*(L.C/48)*(1-n.sec*.4);if(n.bvm.pace==='fast')vt*=.72;rr=Math.max(f,mix(0,p.rrN||0,.0));
-      n.pr={vts:[],rr,vt,mv:rr*vt/1000,leak:0,pk:0,pmean:5,timed:0,miss:0};}
-    else{const c=n.cond();n.pr=probe(c);p.rrN=c.rrN}
-    const q=n.pr,vd=v=>L.vdA+(linked()?15:0)+L.vdx*v+Math.max(0,p.spo2-93)*4;
-    va=q.vts.length?q.vts.reduce((a,v)=>a+Math.max(v*.1,v-vd(v)),0)/q.T/1000:q.rr*Math.max(q.vt*.1,q.vt-vd(q.vt))/1000;
+    const vd=v=>L.vdA+(linked()?15:0)+L.vdx*v+Math.max(0,p.spo2-93)*(n.bvm.on&&!linked()?1:4),net=v=>Math.max(v*.1,v-vd(v));
+    // BVM：押した分に、患者が吸う力の一部が足される。押さない間の自分の呼吸も残る
+    if(n.bvm.on&&!linked()){const c=n.cond(),own=probe(c),pc=n.bvm.pace,f={slow:8,mid:14,fast:30}[pc];p.rrN=c.rrN;
+      vt=(n.bvm.two?590:470)*clamp(.6+.4*L.C/46,.6,1.05)*(1-n.sec*.4)*{slow:1.1,mid:1,fast:.7}[pc]+own.vt*(pc==='mid'?.4:.15);
+      const rem=Math.max(0,c.rrN-f);rr=f+rem;va=(f*net(vt)+rem*net(own.vt))/1000;
+      n.pr={vts:[],rr,vt,mv:(f*vt+rem*own.vt)/1000,leak:0,pk:0,pmean:5,timed:0,miss:0,va,as:Math.min(1,(f/c.rrN)**2)};return va}
+    const c=n.cond(),q=n.pr=probe(c);p.rrN=c.rrN;
+    va=q.vts.length?q.vts.reduce((a,v)=>a+net(v),0)/q.T/1000:q.rr*net(q.vt)/1000;
     q.va=va;return va};
   p.tick=dt=>{
     p.noise+=((Math.random()-.5)*1.2-p.noise*.08)*Math.min(1,dt);
@@ -109,7 +113,7 @@ function install(p,o={}){
     if(n.prT>=5||kx!==n.kx){n.kx=kx;n.prT=0;n.vent()}
     const lk=linked(),q=n.pr,nar=narcOf(p);
     // CO2：産生と肺胞換気のつり合い（無換気なら毎分 2 mmHg ほど上がり、下がるときは体の奥から出てくるぶん遅い）。意識は CO2 に数分遅れてついてくる
-    const flx=863*n.lung.vco2-q.va*p.co2;p.co2=clamp(p.co2+flx/(flx>0?85:135*(n.lung.slow||1))*dt/60+n.worsen*dt/60,28,160);
+    const flx=863*n.lung.vco2-q.va*p.co2;p.co2=clamp(p.co2+flx/(flx>0?85:n.bvm.on&&!lk?60:135*(n.lung.slow||1))*dt/60+n.worsen*dt/60,28,160);
     n.cs+=(p.co2-n.cs)*(1-Math.exp(-dt/200));
     // 酸素
     const f=lk?n.set.fio2/100:n.bvm.on?.9:n.o2;p.fio2+=(f-p.fio2)*(1-Math.exp(-dt/12));
