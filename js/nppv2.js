@@ -27,7 +27,7 @@ const ADD=[
  order:`<div class="rx">CPAP を開始　SpO₂ 92〜96%</div><p>血圧を見て硝酸薬。1時間以内に見直し</p>`,
  steps:[['sit','上体を起こす'],['talk','始める前に説明する'],['cpap','CPAP モードで始める',2],['up','圧を 8〜10 cmH₂O に上げる',2],['gtn','血圧を確かめて硝酸薬を始める',2],['o2','FiO₂ を 50% 以下に下げ、SpO₂ 92〜96%',2],['abg','1時間以内に血液ガスを見直す'],['goal','呼吸数 25 以下になる',2]],
  ev:[{t:3,msg:'患者「寝かさないで…！ おぼれそう…」'}],
- tips:['まず上体を起こす。寝かせると、肺のうっ血がひどくなる。','装置の「設定」でモードを CPAP に変える。FiO₂ は高めの 60〜100% から始め、上がってきたら下げる。','CPAP は 5 くらいから始め、慣れたら 8〜10 へ。肺胞が開き、心臓に戻る血液が減る。','NPPV と同時に薬も始める。収縮期血圧が高い肺水腫では、硝酸薬がよく効く。','SpO₂ が 96% を超えたら FiO₂ を下げる。30分ほどたったら血液ガスを測る。'],
+ tips:['まず上体を起こす。寝かせると、肺のうっ血がひどくなる。','装置のモードを CPAP に変える。FiO₂ は高めの 60〜100% から始め、上がってきたら下げる。','CPAP は 5 くらいから始め、慣れたら 8〜10 へ。肺胞が開き、心臓に戻る血液が減る。','NPPV と同時に薬も始める。収縮期血圧が高い肺水腫では、硝酸薬がよく効く。','SpO₂ が 96% を超えたら FiO₂ を下げる。30分ほどたったら血液ガスを測る。'],
  acts:[ACT.look,ACT.talk,SIT,{l:'硝酸薬を始める',f:ctx=>{const p=ctx.patient;if(ctx.s.gtn){ctx.log('すでに投与中','info');return}if(p.sbp<110){ctx.log(`収縮期血圧 ${p.sbp}。いまは始めない`,'info');return}ctx.s.gtn=ctx.t||.1;ctx.log(`血圧 ${p.sbp}/${p.dbp} を確かめ、硝酸薬を始めた`)}},once('fur','フロセミドを静注する','フロセミドを静注した'),ACT.jcs,ACT.call],
  build:ctx=>{ctx.s.e=1;const b=build(ctx,{lung:'acpe',lungX:{shunt:.38,reg:39,rrx:17,pm0:14},dis:1,co2:39,o2:.8,fio2:.8,o2name:'リザーバー付きマスク 10 L/min',set:{mode:'ST',ipap:10,epap:4,rr:12,fio2:40},mask:{size:'M',tens:2},need:'S'},{pull:pull(ctx),abg:gasAt(ctx,900,4500),
    tick:dt=>{const n=N_(ctx),s=ctx.s,P=n.linked()?n.set.epap:0,tg=clamp(1-(P>=4?.12:0)-clamp((P-4)/5,0,1)*.3-(s.gtn?.36:0)-(s.fur?.1:0)-(s.sit?.08:0),0,1);

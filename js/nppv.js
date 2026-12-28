@@ -154,27 +154,27 @@ document.head.appendChild(el(`<style>
 .nv{background:var(--dev);border-color:var(--dev2)}
 .nv-body{border-radius:26px 26px 34px 34px;padding:16px 16px 14px;background:linear-gradient(#f1f3f0,#dfe3df 60%,#c7cdc8);box-shadow:inset 0 2px 0 #fff,inset 0 -5px 9px #9aa39c,0 4px 10px rgba(0,0,0,.18)}
 .nv-bez{background:#33424b;border-radius:14px;padding:9px;box-shadow:inset 0 2px 5px #18222a}
-.nv-scr{background:#e4edf6;color:#12283c;border-radius:6px;overflow:hidden}
-.nv-top{display:flex;gap:8px;align-items:center;padding:4px 8px;background:#2f5f8f;color:#fff;font-size:13px;min-height:34px}
-.nv-top b{font-size:15px;white-space:nowrap}.nv-pw{font-style:normal;font-size:11px;border:1px solid #bcd3ea;border-radius:4px;padding:0 5px;flex:none}
-.nv-al{flex:1;min-width:0;border-radius:4px;padding:2px 8px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d3e4f4;font-size:13px}
+.nv-scr{background:#0d2740;color:#eaf3fb;border-radius:6px;overflow:hidden}
+.nv-top{display:flex;gap:8px;align-items:center;padding:4px 8px;background:#16456e;color:#fff;font-size:13px;min-height:34px}
+.nv-top b{font-size:15px;white-space:nowrap}.nv-pw{font-style:normal;font-size:11px;border:1px solid #9fc1df;border-radius:4px;padding:0 5px;flex:none}
+.nv-ph{flex:none;width:40px;text-align:center;border-radius:4px;font-size:12px;font-weight:700;line-height:20px;background:#0d2740;color:#9fb8ce}.nv-ph.in{background:#ffd166;color:#2c2000}
+.nv-al{flex:1;min-width:0;border-radius:4px;padding:2px 8px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#cfe1f1;font-size:13px}
 .nv-al.on{background:#d6322a;color:#fff}.nv-al.note2{background:#dcefff;color:#173a5a}
-.nv-pg{display:none}.nv[data-page=mon] [data-pg=mon]{display:flex;gap:6px;padding:6px 6px 0}.nv[data-page=set] [data-pg=set],.nv[data-page=calc] [data-pg=calc]{display:block;padding:6px 6px 0}
-.nv-g{position:relative;flex:none;width:34px;background:#fff;border:1px solid #8fa9c2;border-radius:3px;overflow:hidden}
-.nv-g i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(90deg,#4a90d2,#7db5e8);transition:height .06s linear}.nv-g u{position:absolute;left:0;right:0;height:2px;background:#d6322a}
-.nv-g span{position:absolute;right:2px;font-size:10px;color:#4c6277;line-height:1}.nv-g span:nth-of-type(1){top:2px}.nv-g span:nth-of-type(2){bottom:2px}
-.nv-num{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
-.nv-num>div,.nv-set>*{background:#fff;border:1px solid #8fa9c2;border-radius:4px;overflow:hidden;min-width:0;text-align:center;padding:0 0 3px;color:#12283c}
-.nv-num small,.nv-set small{display:block;font-size:12px;line-height:1.5;background:#c3d8ec;color:#173a5a;font-weight:700;white-space:nowrap}
-.nv-num b,.nv-set b{font:600 23px/1.25 "Share Tech Mono","Zen Kaku Gothic New",monospace;display:block}.nv-num i,.nv-set i{display:block;font-style:normal;font-size:10.5px;line-height:1.2;color:#4c6277;min-height:12px}
-.nv-num .bad{border-color:#d6322a}.nv-num .bad b{color:#c1271f}
-.nv-cv{display:block;width:calc(100% - 12px);margin:6px 6px 0;height:128px;border:1px solid #8fa9c2;border-radius:4px}.nv[data-page=wave] .nv-cv{height:268px}.nv[data-page=set] .nv-cv,.nv[data-page=calc] .nv-cv{display:none}
-.nv-set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.nv-set button{min-height:70px;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;font-family:inherit}
-.nv-set button[aria-pressed=true]{outline:3px solid #f0a21c;outline-offset:-1px;background:#fff6dd}.nv-set button.ed b{color:#b45309}.nv-set button:disabled{opacity:.38}
-.nv-set .out{background:#eef7ef}.nv-set .out small{background:#c5e0ca;color:#1c4a2a}
-.nv-live{margin:6px 0 0!important;font-size:13px;min-height:22px;color:#27435c}
-.nv-tab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px}
-.nv-tab button{min-height:40px;border:1px solid #8fa9c2;border-radius:4px;background:#d2e1f0;color:#173a5a;font-size:13px;font-weight:700;padding:0 2px}.nv-tab button[aria-pressed=true]{background:#2f5f8f;color:#fff;border-color:#2f5f8f}
+.nv-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#2b5478;border-bottom:1px solid #2b5478}
+.nv-num>div{background:#0f3154;min-width:0;text-align:center;padding:3px 2px 4px}
+.nv-num small{display:block;font-size:12px;line-height:1.4;color:#c4d9eb;white-space:nowrap}
+.nv-num b,.nv-set b{font:600 24px/1.15 "Share Tech Mono","Zen Kaku Gothic New",monospace}
+.nv-num b{color:#fff}.nv-num i,.nv-set i{font-style:normal;font-size:11px;color:#b3cbe0}.nv-num i{margin-left:3px}
+.nv-num .bad{background:#8f1f1a}.nv-num .bad small,.nv-num .bad i{color:#ffe0dc}
+.nv-cv{display:block;width:100%;height:216px}
+.nv-pg{display:none;padding:7px 6px 0;border-top:1px solid #2b5478}.nv[data-page=set] [data-pg=set],.nv[data-page=calc] [data-pg=calc]{display:block}
+.nv-set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+.nv-set>*{background:#1f6096;border:1px solid #5b9bcf;border-radius:5px;min-width:0;min-height:62px;text-align:center;padding:3px 1px;color:#fff;display:flex;flex-direction:column;justify-content:flex-start;align-items:center;font-family:inherit}
+.nv-set button{cursor:pointer}.nv-set small{font-size:12px;line-height:1.4;font-weight:700;white-space:nowrap;color:#e3f0fb}.nv-set b{font-size:22px}.nv-set i{line-height:1.2;color:#cfe3f4}
+.nv-set button[aria-pressed=true]{outline:3px solid #f0a21c;outline-offset:-1px;background:#fff3cf;color:#12283c}.nv-set button[aria-pressed=true] :is(small,i){color:#4a3a10}.nv-set button.ed b{color:#a34a05}.nv-set button:disabled{opacity:.38}
+.nv-set .out{background:none;border:1px dashed #5b9bcf}
+.nv-tab{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:4px;padding:6px}
+.nv-tab button{min-height:40px;border:1px solid #5b7f9f;border-radius:4px;background:#173a59;color:#cfe1f1;font-size:14px;font-weight:700;padding:0 2px;cursor:pointer}.nv-tab button[aria-pressed=true]{background:#e4edf6;color:#12283c;border-color:#e4edf6}
 .nv-ctl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin-top:14px;color:#26343c}
 .nv-ctl button{cursor:pointer}.nv-ctl button:disabled{opacity:.45}
 .nv-mute{width:54px;min-height:54px;border-radius:12px;border:1px solid #a88a1c;background:linear-gradient(#ffe27a,#efc233);color:#3b2f00;display:grid;place-items:center;padding:4px 0}.nv-mute svg{width:24px;height:24px}.nv-mute span{font-size:11px;font-weight:700}.nv-mute.on{box-shadow:inset 0 2px 5px #8a6d00}
@@ -185,13 +185,12 @@ document.head.appendChild(el(`<style>
 .nv-knob .rg i{position:absolute;left:50%;top:5px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#fff}
 .nv-knob .cp{position:absolute;inset:32px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 32%,#fff,#c3cbc5);box-shadow:0 2px 4px rgba(0,0,0,.5);color:#26343c;font-size:13px;font-weight:700;cursor:pointer;transition:transform .08s}
 .nv-knob.pr .cp{transform:scale(.92);filter:brightness(.88)}
-@media(max-width:360px){.nv-tab button{font-size:11px;letter-spacing:-.04em;white-space:nowrap}}
 .nv-kh{font-size:12px;min-height:18px;line-height:1.5;white-space:nowrap}
 .nv-pwr{display:grid;justify-items:center;gap:2px;min-width:72px}.nv-pwr button{width:58px;height:58px;border-radius:50%;border:3px solid #8b9690;background:radial-gradient(circle at 50% 35%,#5b6b74,#33424b);color:#dfe8ee;display:grid;place-items:center}.nv-pwr svg{width:30px;height:30px}
 .nv-pwr button.on{border-color:#39b56a;color:#8ff0b2;box-shadow:0 0 10px #39b56a88}.nv-pwr span{font-size:12px;font-weight:700;white-space:nowrap}
-.nv-prep{padding:34px 18px;text-align:center}.nv-prep p{margin:0 0 12px;color:#27435c;font-size:15px}
+.nv-prep{padding:34px 18px;text-align:center}.nv-prep p{margin:0 0 12px;color:#dbe9f5;font-size:15px}
 .nv-prep .bar{height:8px;border-radius:9px;background:#c3d3e2;overflow:hidden;margin:12px auto 0;max-width:320px}.nv-prep .bar i{display:block;height:100%;background:#2f8f5a}
-@media(max-width:420px){.nv-body{padding:11px 10px 12px}.nv-ctl{gap:6px}.nv-num b,.nv-set b{font-size:21px}.nv-pwr{min-width:64px}}
+@media(max-width:420px){.nv-body{padding:11px 10px 12px}.nv-ctl{gap:6px;margin-top:10px}.nv-bez{padding:6px}.nv-num b{font-size:22px}.nv-set b{font-size:20px}.nv-set>*{min-height:58px}.nv-cv{height:180px}.nv-knob{width:112px;height:112px}.nv-knob .cp{inset:29px}.nv-pwr{min-width:64px}}
 .chap table+h3{margin-top:22px}.chap h3{margin-bottom:6px}
 .dcard .device-nppv{background:url("artwork/nppv.svg") center/contain no-repeat}
 </style>`));
@@ -341,43 +340,40 @@ function renderDev(p,opt={}){
   const n=p.niv,s=n.set,chg=(k,v,o)=>opt.onChange&&opt.onChange(k,v,o);
   const root=el(`<div class="dev nv"><div class="dev-cap"><b>NPPV 装置</b><span>二相性の陽圧・酸素ブレンダー付き</span></div>
     <div class="nv-body"><div class="nv-bez"><div class="nv-scr">
-      <div class="nv-top"><b class="nv-mode"></b><span class="nv-al" role="status"></span><i class="nv-pw">AC</i></div>
+      <div class="nv-top"><b class="nv-mode"></b><span class="nv-ph" aria-hidden="true">呼気</span><span class="nv-al" role="status"></span><i class="nv-pw">AC</i></div>
       <div class="nv-prep" hidden><p></p><button class="btn pri" type="button">回路を組んで準備する</button><div class="bar" hidden><i style="width:0"></i></div></div>
       <div class="nv-run">
-        <div class="nv-pg" data-pg="mon"><div class="nv-g" aria-hidden="true"><i></i><u></u><span>30</span><span>0</span></div>
-          <div class="nv-num">${[['vt','1回換気量','mL'],['rr','呼吸数','回/分'],['mv','分時換気量','L/分'],['lk','患者リーク','L/分'],['pk','最高圧','cmH₂O'],['sp','自発','%']].map(([k,l,u])=>`<div data-n="${k}"><small>${l}</small><b>--</b><i>${u}</i></div>`).join('')}</div></div>
+        <div class="nv-num">${[['rr','呼吸数','回/分'],['vt','1回換気量','mL'],['mv','分時換気量','L/分'],['pk','最高圧','cmH₂O'],['lk','リーク','L/分'],['sp','自発','%']].map(([k,l,u])=>`<div data-n="${k}"><small>${l}</small><b>--</b><i>${u}</i></div>`).join('')}</div>
         <canvas class="nv-cv" role="img" aria-label="圧・流量・換気量の波形"></canvas>
-        <div class="nv-pg" data-pg="set"><div class="nv-set">${SETS.map(([k,l,u])=>`<button type="button" data-s="${k}"><small>${l}</small><b></b><i>${u}</i></button>`).join('')}</div>
-          <p class="nv-live"></p></div>
-        <div class="nv-pg" data-pg="calc"><div class="nv-set">${CALC.map(([k,l,u])=>`<button type="button" data-c="${k}"><small>${l}</small><b></b><i>${u}</i></button>`).join('')}<div class="out"><small>理想体重</small><b class="c-w"></b><i>kg</i></div><div class="out"><small>1回換気量</small><b class="c-v"></b><i>mL</i></div></div>
-          <p class="nv-live"></p></div>
-        <div class="nv-tab" role="group" aria-label="画面の切り替え">${[['mon','モニター'],['wave','波形'],['set','設定'],['calc','換気量計算']].map(([k,l])=>`<button type="button" data-p="${k}">${l}</button>`).join('')}</div>
+        <div class="nv-pg" data-pg="set"><div class="nv-set">${SETS.map(([k,l,u])=>`<button type="button" data-s="${k}"><small>${l}</small><b></b><i>${u}</i></button>`).join('')}<div class="out"><small>PS（差）</small><b class="c-ps"></b><i>cmH₂O</i></div></div></div>
+        <div class="nv-pg" data-pg="calc"><div class="nv-set">${CALC.map(([k,l,u])=>`<button type="button" data-c="${k}"><small>${l}</small><b></b><i>${u}</i></button>`).join('')}<div class="out"><small>理想体重</small><b class="c-w"></b><i>kg</i></div><div class="out"><small>1回換気量</small><b class="c-v"></b><i>mL</i></div><div class="out"><small>分時換気量</small><b class="c-m"></b><i>L/分</i></div></div></div>
+        <div class="nv-tab" role="group" aria-label="画面の切り替え">${[['set','設定'],['calc','換気量計算']].map(([k,l])=>`<button type="button" data-p="${k}">${l}</button>`).join('')}</div>
       </div></div></div>
       <div class="nv-ctl"><button class="nv-mute" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.6 1.6H4.4zM10 20.5h4M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>消音</span></button>
         <div class="nv-kn"><div class="nv-knob" role="slider" tabindex="0" aria-label="つまみ（回して変え、真ん中を押して決定）" aria-valuetext=""><div class="rg"><i></i></div><div class="cp">押す</div></div><span class="nv-kh"></span></div>
         <div class="nv-pwr"><button class="k-start" type="button" aria-label="スタート・ストップ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8M7.3 6.6a7.2 7.2 0 1 0 9.4 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><span>スタート</span></div></div></div></div>`);
-  const cv=$('canvas',root),kn=$('.nv-knob',root),cp=$('.cp',kn);let W=0,H=0,cur=null,val=null,page='mon',cc=null,stopT=0;
+  const cv=$('canvas',root),kn=$('.nv-knob',root),cp=$('.cp',kn);let W=0,H=0,cur=null,val=null,page='set',cc=null,stopT=0;
   const calc={sex:/女/.test(p.label)?'女':'男',h:p.height||160,k:7,f:20};
   const fit=()=>{const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width)return;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cv.getContext('2d').setTransform(d,0,0,d,0,0)};
   if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);
   const R=25,N=300,B={p:new Float32Array(N),f:new Float32Array(N),v:new Float32Array(N),k:new Array(N).fill(''),i:0};let z=newZ(),acc=0,mute=0,al={},ab=0,shown=1;
-  const keys=()=>SETS.forEach(([k,l])=>{const b=$(`[data-s=${k}]`,root),on=cur===k;$('small',b).textContent=setName(k,s.mode);$('b',b).textContent=showV(k,on?val:s[k]);b.classList.toggle('ed',on&&val!==s[k]);b.setAttribute('aria-pressed',on);b.disabled=s.mode==='CPAP'&&['ipap','rr','ti','rise'].includes(k)});
+  const keys=()=>{SETS.forEach(([k,l])=>{const b=$(`[data-s=${k}]`,root),on=cur===k;$('small',b).textContent=setName(k,s.mode);$('b',b).textContent=showV(k,on?val:s[k]);b.classList.toggle('ed',on&&val!==s[k]);b.setAttribute('aria-pressed',on);b.disabled=s.mode==='CPAP'&&['ipap','rr','ti','rise'].includes(k)});$('.c-ps',root).textContent=s.mode==='CPAP'?'--':Math.max(0,(cur==='ipap'?val:s.ipap)-(cur==='epap'?val:s.epap))};
   const pbw=()=>Math.max(30,(calc.sex==='男'?50:45.5)+.91*(calc.h-152.4));
   const view=()=>{root.dataset.page=page;$$('[data-p]',root).forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===page));keys();
     CALC.forEach(([k])=>{const b=$(`[data-c=${k}]`,root);$('b',b).textContent=calc[k];b.setAttribute('aria-pressed',cc===k)});const w=pbw();$('.c-w',root).textContent=fmt(w,1);$('.c-v',root).textContent=Math.round(w*calc.k/5)*5;
-    $('[data-pg=calc] .nv-live',root).textContent=`分時換気量の目安 ${fmt(w*calc.k*calc.f/1000,1)} L/分`;
-    const act=page==='set'&&cur!=null||page==='calc'&&cc!=null;kn.classList.toggle('on',act);kn.setAttribute('aria-valuetext',page==='set'&&cur!=null?setName(cur,s.mode)+' '+showV(cur,val):page==='calc'&&cc?String(calc[cc]):'');hint(act?(page==='set'?'回す → 押して決定':'回して変える'):page==='set'||page==='calc'?'項目をタッチ':'')};
+    $('.c-m',root).textContent=fmt(w*calc.k*calc.f/1000,1);
+    const act=page==='set'&&cur!=null||page==='calc'&&cc!=null;kn.classList.toggle('on',act);kn.setAttribute('aria-valuetext',page==='set'&&cur!=null?setName(cur,s.mode)+' '+showV(cur,val):page==='calc'&&cc?String(calc[cc]):'');hint(act?(page==='set'?'回す → 押して決定':'回して変える'):'項目をタッチ')};
   const hint=x=>{const h=$('.nv-kh',root);if(h.textContent!==x)h.textContent=x};
-  const go=k=>{page=k;cur=null;cc=null;view();fit();draw()};
+  const go=k=>{page=k;cur=null;cc=null;view()};
   const step1=d=>{if(page==='calc'&&cc){if(cc==='sex')calc.sex=calc.sex==='男'?'女':'男';else{const r=CALC.find(x=>x[0]===cc)[3];calc[cc]=clamp(calc[cc]+d*r[2],r[0],r[1])}view();return}
     if(cur==null)return;if(cur==='mode'){const M=Object.keys(MODE);val=M[(M.indexOf(val)+d+M.length)%M.length]}else{const r=SETS.find(x=>x[0]===cur)[3];val=clamp(Math.round((val+r[2]*d)*10)/10,r[0],r[1])}view()};
   /* つまみ：外側をなぞって回す、真ん中を押して決定（人工呼吸器道場と同じ操作） */
   const push=()=>{if(page==='calc'){cc=null;view();return}
-    if(cur==null){hint(page==='set'?'項目をタッチ':'「設定」を開く');return}
+    if(cur==null){hint('項目をタッチ');return}
     let v=val;const old=s[cur],k=cur;
     if(k==='ipap')v=Math.max(v,s.epap);if(k==='epap'){if(s.mode==='CPAP')s.ipap=Math.max(s.ipap,v);else v=Math.min(v,s.ipap)}
     if(v!==old){const was=n.peak();s[k]=v;if(n.peak()-was>4&&n.linked())n.startle=Math.min(.7,n.startle+.15);chg('set',k,{v,old})}cur=null;view()};
-  let deg=0;const rot=d=>{deg+=d*18;$('.rg',kn).style.transform=`rotate(${deg}deg)`;if(page==='set'&&cur!=null||page==='calc'&&cc){step1(d);D.beep(1500,.012,.015)}else hint(page==='set'||page==='calc'?'先に項目をタッチ':'「設定」を開く')};
+  let deg=0;const rot=d=>{deg+=d*18;$('.rg',kn).style.transform=`rotate(${deg}deg)`;if(page==='set'&&cur!=null||page==='calc'&&cc){step1(d);D.beep(1500,.012,.015)}else hint('先に項目をタッチ')};
   let drag=null,turned=0,cap=false;
   const ang=e=>{const r=kn.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
   const inCap=e=>{const r=cp.getBoundingClientRect();return Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))<=r.width/2+2};
@@ -400,15 +396,20 @@ function renderDev(p,opt={}){
     if(t.closest('.nv-prep'))chg('prep');
   });
   function draw(){
-    if(!W)fit();if(!W||page==='set'||page==='calc')return;const c=cv.getContext('2d');c.fillStyle='#fbfdff';c.fillRect(0,0,W,H);const X=i=>W*i/(N-1),F='"Zen Kaku Gothic New",sans-serif';c.font='11px '+F;
-    let lane=[['圧 cmH₂O',B.p,0,Math.max(20,Math.ceil((Math.max(s.ipap,s.epap)+4)/10)*10),'#0a5fb4'],['流量 L/分',B.f,-80,80,'#0d7a48'],['換気量 mL',B.v,0,800,'#9a4b00']];if(page==='mon')lane=lane.slice(0,2);const h=H/lane.length;
-    lane.forEach(([l,b,lo,hi,col],j)=>{const y0=j*h,Y=v=>y0+h-5-(clamp(v,lo,hi)-lo)/(hi-lo)*(h-20);
-      c.strokeStyle='#c4d3e2';c.lineWidth=1;c.beginPath();c.moveTo(0,Y(lo<0?0:lo));c.lineTo(W,Y(lo<0?0:lo));c.stroke();
-      c.fillStyle='#5a7086';c.textAlign='right';c.fillText(String(hi),W-3,y0+12);
-      c.fillStyle=col;c.textAlign='left';c.fillText(l,5,y0+12);c.strokeStyle=col;c.lineWidth=1.8;c.beginPath();let pen=0;
-      for(let i=0;i<N;i++){if((i-B.i+N)%N<6){pen=0;continue}const x=X(i),y=Y(b[i]);pen?c.lineTo(x,y):c.moveTo(x,y);pen=1}c.stroke();
-      if(!j){c.textAlign='center';c.font='bold 12px "Share Tech Mono",monospace';for(let i=0;i<N;i++)if(B.k[i]&&X(i)>64&&X(i)<W-26){c.fillStyle=B.k[i]==='S'?'#0d7a48':'#c2410c';c.fillText(B.k[i],X(i)+4,y0+12)}c.font='11px '+F}});
-    if(!n.on){c.fillStyle='rgba(233,241,250,.82)';c.fillRect(0,0,W,H);c.fillStyle='#28435c';c.textAlign='center';c.font='bold 16px '+F;c.fillText('待機中',W/2,H/2+5)}
+    if(!W)fit();if(!W)return;const c=cv.getContext('2d');c.fillStyle='#07131f';c.fillRect(0,0,W,H);
+    const L0=30,B0=15,X=i=>L0+(W-L0-4)*i/(N-1),F='"Zen Kaku Gothic New",sans-serif',h=(H-B0)/3;
+    const lane=[['圧',B.p,0,Math.max(20,Math.ceil((Math.max(s.ipap,s.epap)+4)/10)*10),'#ffd166'],['流量',B.f,-80,80,'#5fe0a4'],['換気量',B.v,0,800,'#7cc4ff']];
+    c.font='10px '+F;c.textAlign='center';c.lineWidth=1;for(let x=0;x<=12;x+=2){const px=X(x*R);c.strokeStyle='#17324a';c.beginPath();c.moveTo(px,0);c.lineTo(px,H-B0);c.stroke();c.fillStyle='#9db6cb';c.fillText(x===12?'12秒':String(x),Math.min(px,W-13),H-4)}
+    lane.forEach(([l,b,lo,hi,col],j)=>{const y0=j*h,z0=lo<0?0:lo,Y=v=>y0+h-4-(clamp(v,lo,hi)-lo)/(hi-lo)*(h-20);
+      if(j){c.strokeStyle='#2b5478';c.beginPath();c.moveTo(0,y0);c.lineTo(W,y0);c.stroke()}
+      c.strokeStyle='#3b5a75';c.beginPath();c.moveTo(L0,Y(z0));c.lineTo(W,Y(z0));c.stroke();
+      c.font='10px '+F;c.fillStyle='#9db6cb';c.textAlign='right';c.fillText(String(hi),L0-4,Y(hi)+4);c.fillText(String(lo),L0-4,Y(lo)+1);
+      c.fillStyle=col;c.globalAlpha=.28;for(let i=0;i<N-1;i++){if((i-B.i+N)%N<6||(i+1-B.i+N)%N<6)continue;c.beginPath();c.moveTo(X(i),Y(z0));c.lineTo(X(i),Y(b[i]));c.lineTo(X(i+1)+.4,Y(b[i+1]));c.lineTo(X(i+1)+.4,Y(z0));c.fill()}c.globalAlpha=1;
+      c.strokeStyle=col;c.lineWidth=1.8;c.beginPath();let pen=0;for(let i=0;i<N;i++){if((i-B.i+N)%N<6){pen=0;continue}pen?c.lineTo(X(i),Y(b[i])):c.moveTo(X(i),Y(b[i]));pen=1}c.stroke();c.lineWidth=1;
+      c.font='bold 11px '+F;c.textAlign='left';c.fillStyle=col;c.fillText(l,L0+4,y0+12);
+      if(!j){c.textAlign='center';c.font='bold 12px "Share Tech Mono",monospace';for(let i=0;i<N;i++)if(B.k[i]&&X(i)>L0+26&&X(i)<W-10){c.fillStyle=B.k[i]==='S'?'#5fe0a4':'#ff9f6b';c.fillText(B.k[i],X(i)+4,y0+12)}}});
+    if(n.on){c.strokeStyle='#dbe9f5';c.globalAlpha=.7;c.beginPath();c.moveTo(X(B.i),0);c.lineTo(X(B.i),H-B0);c.stroke();c.globalAlpha=1}
+    const m=!n.on?'待機中':!n.linked()?'マスクが外れている':'';if(m){c.fillStyle='rgba(7,19,31,.72)';c.fillRect(0,0,W,H);c.fillStyle='#eaf3fb';c.textAlign='center';c.font='bold 16px '+F;c.fillText(m,W/2,H/2+5)}
   }
   function alarms(rdt){
     const q=n.pr||{},L=[],lk=n.linked();
@@ -428,12 +429,10 @@ function renderDev(p,opt={}){
     if(n.ready){
       if(rdt>0&&n.on){const c=n.cond(),h=1/R/8;if(z.warm!==c.on){z.warm=c.on;if(c.on)for(let i=0;i<1200;i++){const q0=z.Q;step(z,c,.01);if(q0<=.01&&z.Q>.01)z.b0=z.V}}acc+=Math.min(rdt,.25);while(acc>=1/R){acc-=1/R;let k='';for(let i=0;i<8;i++){const q0=z.Q,ev=step(z,c,h);if(ev==='S'||ev==='T')k=ev;if(q0<=.01&&z.Q>.01)z.b0=z.V}
         const lk=n.linked(),i=B.i;B.p[i]=z.P;B.f[i]=lk?z.Q*60:0;B.v[i]=lk?Math.max(0,z.V-(z.b0||0)):0;B.k[i]=k;B.i=(i+1)%N}}
-      draw();$('.nv-g i',root).style.height=(n.on?clamp(z.P/30,0,1)*100:0).toFixed(1)+'%';shown+=rdt;
+      draw();const pi=n.on&&n.linked()&&(s.mode==='CPAP'?z.Q>.05:z.insp),ph=$('.nv-ph',root);if(ph.classList.contains('in')!==!!pi){ph.classList.toggle('in',!!pi);ph.textContent=pi?'吸気':'呼気'}shown+=rdt;
       if(shown>.4){alarms(Math.min(1,shown));shown=0;const q=n.pr,lk=n.linked(),set=(k,v,bad)=>{const d=$(`[data-n=${k}]`,root);$('b',d).textContent=v;d.classList.toggle('bad',!!bad)};
         set('vt',lk?Math.round(q.vt/5)*5:'--',lk&&q.vt<p.weight*5.5);set('rr',lk?Math.round(q.rr):'--',lk&&q.rr>30);set('mv',lk?fmt(q.mv,1):'--');set('lk',lk?Math.round(q.leak):n.on?'>99':'--',lk?q.leak>40:n.on);set('pk',lk?Math.round(q.pk):'--');set('sp',lk?(s.mode==='CPAP'?'--':Math.round((1-q.timed)*100)):'--');
-        $('.nv-g u',root).style.bottom=(clamp(n.on?n.peak()/30:0,0,1)*100)+'%';
         $('.nv-mode',root).textContent=MODE[s.mode];$('.nv-mute',root).classList.toggle('on',mute>Date.now());
-        $('[data-pg=set] .nv-live',root).textContent=lk?`1回換気量 ${Math.round(q.vt/5)*5} mL　呼吸数 ${Math.round(q.rr)}　リーク ${Math.round(q.leak)}`:n.on?'マスクが外れている':'待機中';
         keys()}
     }else alarms(0);
   }
@@ -579,7 +578,7 @@ const SCN=[
  speed:1,speeds:SPD,timeout:3600,patient:{...PT.copd,label:'練習用 男性'},monitor:MON,
  lead:`<p>操作の練習です。課題を左から順にやってみましょう。わからなければ「ヒントを見る」を押してください。</p>`,order:`<div class="rx">S/T　IPAP 8・EPAP 4・回数 15 で開始</div><p>SpO₂ 88〜92%</p>`,
  steps:[['size','① ゲージで測ってサイズを合わせる'],['hand','② スタートして、マスクを手で当てる'],['strap','③ ベルトで固定し、リークを 40 以下に'],['ipap','④ IPAP を 14 に上げる'],['fio2','⑤ FiO₂ を動かして SpO₂ 88〜92%'],['look','⑥ 視診・聴診する'],['abg','⑦ 血液ガスを測る']],
- tips:['① 「患者とマスク」の「ゲージで測る」を押し、記録に出たサイズを選ぶ。','② 装置の「スタート」→ マスクの「手で当てる」。胸の上がりと波形を見る。','③ 「ベルトで固定」。リークが多いときは「当て直す」→ それでもだめなら1段だけ「締める」。','④ 装置の「設定」を開き、IPAP をタッチ → つまみの外側をなぞって 14 まで回す → 真ん中を押して決定。1回換気量が増えるのを見る。','⑤ 同じように「FiO₂」を下げる。SpO₂ が落ち着くまで少し待つ（右上の速さで早送りできる）。','⑥ 「処置・評価」の「視診・聴診する」。','⑦ 「検査」の「血液ガスを測る」。'],
+ tips:['① 「患者とマスク」の「ゲージで測る」を押し、記録に出たサイズを選ぶ。','② 装置の「スタート」→ マスクの「手で当てる」。胸の上がりと波形を見る。','③ 「ベルトで固定」。リークが多いときは「当て直す」→ それでもだめなら1段だけ「締める」。','④ 装置の IPAP をタッチ → つまみの外側をなぞって 14 まで回す → 真ん中を押して決定。画面の上の1回換気量が増えるのを見る。','⑤ 同じように「FiO₂」を下げる。SpO₂ が落ち着くまで少し待つ（右上の速さで早送りできる）。','⑥ 「処置・評価」の「視診・聴診する」。','⑦ 「検査」の「血液ガスを測る」。'],
  acts:acts(['look','jcs','talk']),
  build:ctx=>build(ctx,{lung:'copd',co2:70,set:{fio2:45},mask:{size:'L',tens:2}},{on:(k,v)=>{if(k==='gauge')ctx.s.g=1},abg:()=>ctx.mark('abg')}),
  check(ctx,dt){const n=ctx.s.n,p=ctx.patient;if(ctx.s.g&&n.mask.size===n.need)ctx.mark('size');if(n.linked()&&n.mask.how==='hand')ctx.mark('hand');
