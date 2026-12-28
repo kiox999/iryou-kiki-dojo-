@@ -1,12 +1,12 @@
 /* 医療機器道場 — 通しシナリオ（段位認定の七段・九段・十段）
    makeCase(opt) で、ひとりの患者を複数の機器で通して担当する試験を作る。
-   段階：1 酸素化の悪化（挿管前） → 2 人工呼吸器 → 3 気胸・胸腔ドレーン → 4 ショック・シリンジポンプ → 5 心停止・除細動器
+   段階：1 酸素化の悪化（挿管前。九段はここで NPPV も試す） → 2 人工呼吸器 → 3 気胸・胸腔ドレーン → 4 ショック・シリンジポンプ → 5 心停止・除細動器
    ・挿管前の酸素化：core の患者モデル　・挿管後：人工呼吸器（apps/vent.html）の肺モデル（昇圧薬・敗血症・気胸の影響を送り込む）
    ・気胸の量：胸腔ドレーンの胸腔モデル　・心停止：除細動器（apps/defib.html）のメガコード */
 (()=>{
 'use strict';
 const D=window.Dojo;const {esc,el,$,$$,fmt,toast,clamp}=D;
-const Ox=D.oxygen,Dr=D.drain,Pm=D.pump;
+const Ox=D.oxygen,Dr=D.drain,Pm=D.pump,NV=D.nppv;
 
 const VENT_PT={name:'重症肺炎（ARDS）',sex:'M',age:68,h:168,w:62,C:28,R:12,sh:.55,rec:.5,co2:1.2,hco3:22,vdx:30,spont:0,pmus:5,bp:112,hr:110};
 const VENT_V={mode:'VCV',fio2:1,peep:5,vt:600,pinsp:15,rr:14,ti:1,ps:10,phigh:40};
@@ -47,7 +47,7 @@ const EXAM_NOTE='<p class="note">認定試験です。ヒントは出ません�
 
 function makeCase(o){
  const STAGE_TABS=o.tabs||['o2','hf','vent','drain','pump','defib','xray'];
- const SC={id:o.id,exam:true,dedStep:{swapng:'swap',ne10:'ne',negamma:'ne',relb:'rel',lateo2:'o2'},hideSteps:true,title:o.title,speed:o.startStage===2?1:5,speeds:[1,2,5,10],limit:o.limit||2700,
+ const SC={id:o.id,exam:true,dedStep:{swapng:'swap',ne10:'ne',negamma:'ne',relb:'rel',lateo2:'o2',ncpap:'nset'},hideSteps:true,title:o.title,speed:o.startStage===2?1:5,speeds:[1,2,5,10],limit:o.limit||2700,
   patient:o.patient,monitor:Object.assign({trend:'spo2',band:o.band||[92,96],extra:(o.stage1||o.startStage===2?'':'<span>ROX <b class="m-rox">--</b></span>')+`<span>段階 <b class="m-stage">${o.startStage||1}</b></span>`},o.monitor||{}),
   lead:o.lead+EXAM_NOTE,order:o.orders[o.startStage||1],steps:o.steps,debrief:o.debrief,
  build(ctx){
@@ -135,15 +135,23 @@ function makeCase(o){
   const rox=()=>{const fi=st.device==='hf'&&st.hf.on?st.hf.fio2/100:(st.eff?st.eff.fio2:.21);return p.spo2/fi/p.rr};
   if(!o.stage1&&o.startStage!==2)ctx.act('ROX 指数を計算する',()=>{if(s.stage!==1||o.stage1==='copd'){toast('いまは使いません');return}const r=rox();log(`ROX ＝ SpO₂ ${Math.round(p.spo2)} ÷ FiO₂ ${(st.device==='hf'&&st.hf.on?st.hf.fio2/100:(st.eff?st.eff.fio2:.21)).toFixed(2)} ÷ RR ${Math.round(p.rr)} ＝ ${fmt(r,2)}`,'info');if(st.device==='hf'&&st.hf.on)ctx.mark('rox')});
   if(o.startStage!==2)ctx.act('意識を確認する',()=>{const j=p.jcs;log('意識：'+(s.stage>=2?'鎮静中':j==='0'?'清明。会話できる':j.startsWith('I')?`JCS ${j}。ぼんやりしているが呼びかけには答える`:`JCS ${j}。呼びかけや痛み刺激でやっと開眼する`),'info');if(o.stage1==='copd'&&s.stage===1&&!j.startsWith('0'))ctx.mark('jcs')});
-  if(o.startStage!==2)ctx.act('上級医に挿管を依頼する',async()=>{
+  if(o.startStage!==2)ctx.act(o.stage1==='copd'?'上級医に相談する':'上級医に挿管を依頼する',async()=>{
     if(s.stage!==1){toast('いまは使いません');return}
+    if(o.stage1==='copd'){const w0=ctx.sim.paused;ctx.sim.paused=true;
+      const r=await D.modal({title:'上級医に相談する',html:'<p>どう伝えますか。</p>',actions:[{label:'SpO₂ が低めなので、酸素を増やしたい',value:'o2'},{label:'CO₂ がたまって意識も悪い。挿管の準備をして NPPV を試したい',value:'niv'},{label:'NPPV を試しても良くならない。挿管してほしい',value:'tube'},{label:'まだ相談しない',value:0}]});
+      ctx.sim.paused=w0;if(!r||s.stage!==1)return;
+      const bad=p.ph<7.25&&/^II/.test(String(p.jcs));
+      if(r==='o2')log('上級医「88〜92% に入っていれば十分。見るのは CO₂ と意識のほうだよ」','call');
+      else if(r==='niv'){if(s.niv)log('上級医「もう始めているよ。効いているか見ていこう」','call');else if(bad){ctx.mark('niv');toNiv()}else log(`上級医「pH ${p.ph.toFixed(2)}・JCS ${p.jcs} だね。まず酸素を合わせて、もう少し様子を見よう」`,'call')}
+      else if(!s.niv)log('上級医「まだ NPPV を試していないよ。CO₂ による意識障害なら、戻ることもある」','call');
+      else if(!s.nivBad)log('上級医「まだ始めたばかり。設定と漏れを見て、血液ガスで判断しよう」','call');
+      else if(!s.nivGas)log('上級医「血液ガスはどうなってる？ 前の値と比べて決めよう」','call');
+      else{ctx.mark('intub');intubate()}
+      return}
     const was=ctx.sim.paused;ctx.sim.paused=true;
-    const opts=o.stage1==='copd'?[{label:'pH 7.25 未満・意識障害があり、NPPV は使えない',value:'ok',primary:true},{label:'SpO₂ が 88% まで下がった',value:'early'},{label:'なんとなく不安',value:'vague'}]
-      :[{label:'HFNC で FiO₂ を上げても SpO₂ が保てない／ROX が低い',value:'ok',primary:true},{label:'SpO₂ が少し下がった',value:'early'},{label:'なんとなく不安',value:'vague'}];
+    const opts=[{label:'HFNC で FiO₂ を上げても SpO₂ が保てない／ROX が低い',value:'ok',primary:true},{label:'SpO₂ が少し下がった',value:'early'},{label:'なんとなく不安',value:'vague'}];
     const r=await D.modal({title:'挿管を依頼する根拠',html:'<p>上級医に伝える根拠を選んでください。</p>',actions:opts});
     ctx.sim.paused=was;if(!r)return;
-    if(o.stage1==='copd'){const bad=p.ph<7.25&&!String(p.jcs).startsWith('0')&&!String(p.jcs).startsWith('I-1');
-      if(r==='ok'&&bad){ctx.mark('intub');intubate()}else if(r==='ok')ctx.deduct('early',5,`まだ挿管の基準にない（pH ${p.ph.toFixed(2)}・JCS ${p.jcs}）`);else log('根拠を数字で伝えましょう','info');return}
     const hfOn=st.device==='hf'&&st.hf.on,R=rox(),bad=hfOn&&((st.hf.fio2>=80&&p.spo2<92)||(R<4.88&&st.hf.fio2>=60));
     if(r==='ok'&&bad){ctx.mark('intub');intubate()}
     else if(r==='ok'&&!hfOn)log('まず HFNC を試してから判断しましょう','info');
@@ -155,14 +163,14 @@ function makeCase(o){
     if(s.drReq)return;s.drReq=ctx.t;ctx.mark('req');log('上級医に胸腔ドレーンを依頼した（準備に約40秒）','info');
   });
   // ---- タブ
-  const ALL={o2:['酸素',[face.node,wall.node,abg],1],hf:['HFNC',[hf.node],1],vent:['人工呼吸器',[ventBox],2],drain:['胸腔ドレーン',[dChest.node,dUnit.node,dWall.node],3],
+  const ALL={o2:['酸素',[face.node,wall.node,abg],1],niv:['NPPV',[],1],hf:['HFNC',[hf.node],1],vent:['人工呼吸器',[ventBox],2],drain:['胸腔ドレーン',[dChest.node,dUnit.node,dWall.node],3],
     pump:['シリンジポンプ',[spv.node],4],defib:['除細動器',[defBox],5],xray:['胸部X線',[xr],2]};
   const TABS=STAGE_TABS.map(k=>[k,...ALL[k]]);
   const box=el(`<div class="cs-box"><div class="cs-tabs" role="tablist">${TABS.map(([k,l])=>`<button type="button" role="tab" data-t="${k}"><span class="dot"></span>${l}<small></small></button>`).join('')}</div>
     ${TABS.map(([k])=>`<div class="cs-panel devs" data-p="${k}" hidden></div>`).join('')}</div>`);
   TABS.forEach(([k,,ns])=>{const pn=box.querySelector(`[data-p="${k}"]`);ns.forEach(x=>pn.appendChild(x))});
-  const avail=k=>{const t=TABS.find(x=>x[0]===k);if(!t)return false;if(k==='o2'||k==='hf')return s.stage===1;if(k==='drain')return s.drainIn;if(k==='pump')return s.stage>=4||!!o.pumpInit;return s.stage>=t[3]};
-  const showTab=k=>{if(!avail(k)){toast(k==='drain'&&s.stage===3?'ドレーンはまだ入っていません（依頼してください）':s.stage>1&&(k==='o2'||k==='hf')?'挿管後は使いません':'まだ使いません');return}
+  const avail=k=>{const t=TABS.find(x=>x[0]===k);if(!t)return false;if(k==='niv')return s.stage===1&&!!s.niv;if(k==='o2'||k==='hf')return s.stage===1&&!s.niv;if(k==='drain')return s.drainIn;if(k==='pump')return s.stage>=4||!!o.pumpInit;return s.stage>=t[3]};
+  const showTab=k=>{if(!avail(k)){toast(k==='drain'&&s.stage===3?'ドレーンはまだ入っていません（依頼してください）':s.stage>1&&(k==='o2'||k==='hf'||k==='niv')?'挿管後は使いません':s.niv&&k==='o2'?'いまは NPPV で酸素を入れています':'まだ使いません');return}
     $$('.cs-tabs button',box).forEach(b=>b.setAttribute('aria-selected',b.dataset.t===k));$$('.cs-panel',box).forEach(x=>x.hidden=x.dataset.p!==k)};
   $('.cs-tabs',box).addEventListener('click',e=>{const b=e.target.closest('[data-t]');if(b)showTab(b.dataset.t)});
   const wrap=el(`<div class="cs-wrap"></div>`);wrap.appendChild(box);
@@ -170,7 +178,19 @@ function makeCase(o){
   function setOrder(i){const t=o.orders[i];if(!t)return;const ob=document.querySelector('.play .order .o-body');if(ob)ob.innerHTML=t;try{ctx.mk.notify('order')}catch(e){}if(matchMedia('(max-width:760px)').matches)toast('指示が更新されました（下の「課題」）');const ms=document.querySelector('.m-stage');if(ms)ms.textContent=i}
   function lockSpeed(){ctx.sim.speed=1;const g=document.querySelector('.play .spd');if(g){g.style.opacity='.4';g.style.pointerEvents='none';g.querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s==='1'))}}
   function connectVent(){ventF=el(`<iframe title="人工呼吸器" src="apps/vent.html?inset#bridge" allow="autoplay; fullscreen" class="cs-if"></iframe>`);ventBox.innerHTML='';ventBox.appendChild(ventF);showTab('vent');s.stT=ctx.t}
+  /* 九段：挿管の準備をしながら NPPV を試す。痰が多くてうまくいかない */
+  function toNiv(){
+    if(s.niv)return;s.niv=1;s.nivRt=ctx.rt;ctx.sim.speed=Math.min(ctx.sim.speed,2);$$('.play .spd button').forEach(b=>b.setAttribute('aria-pressed',+b.dataset.s===ctx.sim.speed));
+    const ob=document.querySelector('.play .order .o-body');if(ob)ob.innerHTML=o.nivOrder;try{ctx.mk.notify('order')}catch(e){}
+    ctx.call('上級医「CO₂ ナルコーシスだね。挿管の道具と人をそろえたうえで、NPPV を試そう」');
+    s.nv=NV.build(ctx,Object.assign({co2:p.co2,o2:.4,fio2:p.fio2,spo2:p.spo2,o2name:'酸素マスク'},o.niv),{
+      pull:()=>ctx.deduct('npull',5,'患者が NPPV のマスクを外した'),
+      abg:l=>{const g=l[l.length-1].co2;if(s.nivBad&&ctx.t-s.nivBad<120&&g<s.nivCo2-2)log('下がっていた CO₂ が上がり始めている。数分後にもう一度','info');else if(s.nivBad){s.nivGas=1;ctx.mark('nabg');log(g>=s.nivCo2-2?'始める前から良くなっていない':'一度下がった CO₂ が、また上がってきている','info')}else log('始めたばかり。もう少したってから、もう一度測って比べる','info')}});
+    s.nivCo2=p.co2;s.n.cs=Math.max(90,p.co2+6);
+    ctx.act('視診・聴診する',c=>{if(s.niv)NV.ACT.look.f(c);else toast('いまは使いません')});ctx.act('声をかけて説明する',c=>{if(s.niv)NV.ACT.talk.f(c);else toast('いまは使いません')});
+    const pn=box.querySelector('[data-p=niv]');s.nv.nodes.forEach(x=>pn.appendChild(x));showTab('niv')}
   async function intubate(){
+    if(s.niv){s.niv=0;s.nivEnd=1;s.nv=null;s.n=null;NV.E.uninstall(p)}
     s.stage=2;ctx.sim.paused=true;
     await D.modal({title:'挿管',html:`<p>${o.intubText||'上級医が RSI（迅速導入）で挿管しました。チューブ 8.0 mm、門歯 22 cm で固定。'}</p><p>人工呼吸器をつなぎます。<b>設定は前の患者のまま</b>です。ここから時間は実時間で進みます。</p>`,dismiss:false,actions:[{label:'人工呼吸器へ',primary:true,value:1}]});
     ctx.sim.paused=false;lockSpeed();setOrder(2);log('挿管・人工呼吸器を接続','info');st.device='none';connectVent();
@@ -182,12 +202,13 @@ function makeCase(o){
     s.stage=5;setOrder(5);s.stT=ctx.t;log('VF！','bad');D.beep(980,.4,.06);
     defF=el(`<iframe title="除細動器" src="apps/defib.html?inset#megacode" allow="autoplay; fullscreen" class="cs-if"></iframe>`);defBox.innerHTML='';defBox.appendChild(defF);showTab('defib');
     toVent({cmd:'note',text:'心停止（VF）。用手換気へ切り替えを',cls:'w'});}
-  s.fn={intubate,toPtx,insertDrain,toShock,toArrest};
+  s.fn={intubate,toNiv,toPtx,insertDrain,toShock,toArrest};
   if(s.stage===2){setTimeout(()=>{connectVent();lockSpeed()},0)}else showTab('o2');
   // ---- 毎ステップ
   let msgAcc=0;
   function tick(dt){
-    if(s.stage===1){
+    if(s.nv)s.nv.tick(dt);
+    else if(s.stage===1){
       if(o.stage1==='copd'){if(s.chg&&ctx.t-s.chg>180)p.resp.co2Base=Math.min(95,p.resp.co2Base+dt*.08);}
       else{p.resp.shunt=Math.min(.55,.15+ctx.t*.0003);p.resp.rrBase=26+(p.resp.shunt-.15)*40}
       Ox.tickState(st,p,dt,st.wall)}
@@ -197,7 +218,7 @@ function makeCase(o){
     if(s.stage===2&&o.stage2==='copd')s.sep=Math.max(-14,s.sep-dt*.05); // 鎮静・陽圧換気による血圧低下
   }
   function update(rdt){
-    wall.update(rdt);face.update(rdt);hf.update(rdt);dUnit.update(rdt);dWall.update(rdt);dChest.update(rdt);spv.update(rdt);
+    wall.update(rdt);face.update(rdt);hf.update(rdt);dUnit.update(rdt);dWall.update(rdt);dChest.update(rdt);spv.update(rdt);s.nv&&s.nv.update(rdt);
     const rx=document.querySelector('.m-rox');if(rx)rx.textContent=s.stage===1&&st.device==='hf'&&st.hf.on?fmt(rox(),2):'--';
     msgAcc+=rdt||0;
     if(ventF&&msgAcc>.5){msgAcc=0;const c=Math.max(0,p.ce),ne=1.4*60*c/(c+.35);
@@ -205,8 +226,8 @@ function makeCase(o){
     const vs=s.vs,ds=s.ds;
     if(s.stage===5&&ds){p.ov=ds.pulse?{hr:Math.round(ds.hr),bp:`${ds.sys}/${ds.dia}`,map:`(${Math.round((ds.sys+2*ds.dia)/3)})`,spo2:ds.spo2,rr:'--',abp:true,intub:true,etco2:ds.etco2}:{hr:'---',bp:'---/---',map:'',spo2:'--',rr:ds.cpr?'CPR':'--',arrest:true,abp:true,intub:true,etco2:ds.etco2};p.ovS=ds.pulse?ds.spo2:70;p.ovM=ds.pulse?(ds.sys+2*ds.dia)/3:30}
     else if(s.stage>=2&&vs){const map=(vs.sys+2*vs.dia)/3;p.ov={hr:Math.round(vs.hr),bp:`${Math.round(vs.sys)}/${Math.round(vs.dia)}`,map:`(${Math.round(map)})`,spo2:Math.round(vs.spo2),rr:Math.round(vs.rr),abp:true,intub:true,etco2:vs.etco2};p.ovS=vs.spo2;p.ovM=map;p.rr=vs.rr||14}
-    const alarm={vent:vs&&vs.al&&vs.al.some(a=>/上限|低下|無呼吸/.test(a)),pump:!!sp.alarm,drain:dr.disc||dr.backflow,defib:s.stage===5};
-    $$('.cs-tabs button',box).forEach(b=>{const k=b.dataset.t;b.classList.toggle('al',!!alarm[k]);b.classList.toggle('off',!avail(k));b.querySelector('small').textContent=avail(k)?'':(k==='o2'||k==='hf')&&s.stage>1?'使用終了':'未使用'});
+    const alarm={vent:vs&&vs.al&&vs.al.some(a=>/上限|低下|無呼吸/.test(a)),pump:!!sp.alarm,drain:dr.disc||dr.backflow,defib:s.stage===5,niv:s.nv&&!!box.querySelector('[data-p=niv] .al-on')};
+    $$('.cs-tabs button',box).forEach(b=>{const k=b.dataset.t;b.classList.toggle('al',!!alarm[k]);b.classList.toggle('off',!avail(k));b.querySelector('small').textContent=avail(k)?'':((k==='o2'||k==='hf')&&(s.stage>1||s.niv))||(k==='niv'&&s.nivEnd)?'使用終了':'未使用'});
   }
   return{nodes:[wrap],tick,update};
  },
@@ -226,13 +247,23 @@ function makeCase(o){
     if(hold('lo',p.spo2<85,180)){ctx.deduct('latecall',15,'SpO₂ 85% 未満が続き、上級医が来て挿管を判断した');s.fn.intubate();return}
     if(due('s1',360)){staff('上級医「改善しないね。挿管しよう」');s.fn.intubate();return}
   }
+  if(s.stage===1&&s.niv){const n=s.n,lk=n.linked();
+    if(hold('ncp',lk&&n.set.mode==='CPAP',60))ctx.deduct('ncpap',10,'CPAP では換気を助けられず、CO₂ が下がらない');
+    if(hold('nvt',lk&&n.set.mode!=='CPAP'&&n.set.rr>=10&&n.pr.vt>=300&&n.pr.leak<=45&&!s.nNiv,60))ctx.mark('nset');
+    if(!lk&&!n.bvm.on&&!s.nivOn&&due('niv0',150))staff('上級医「S/T、IPAP 14・EPAP 4・回数 16 で始めたよ」',()=>{Object.assign(n.set,{mode:'ST',ipap:14,epap:4,rr:16});Object.assign(n.mask,{size:n.need,tens:3,shift:0,how:'strap'});n.on=true;s.nNiv=1});
+    if(lk)s.nivOn=1;
+    if(!s.nivBad&&(n.onT>=900||ctx.rt-s.nivRt>=200)){s.nivBad=ctx.t;n.sec=1;n.lung.vdx+=.12;n.worsen=3;ctx.call('看護師「吸引しても痰が取りきれません。胸の上がりが悪くなって、呼びかけへの反応も鈍いです」')}
+    if(s.nivBad)n.cs=Math.max(n.cs,100);
+    if(p.co2>=130){ctx.deduct('narc',20,'NPPV で粘っているうちに昏睡が深くなり、上級医が挿管した');s.fn.intubate();return}
+    if(s.nivBad&&due('nivend',150)){staff('上級医「NPPV では追いつかない。挿管しよう」');s.fn.intubate();return}
+    return}
   if(s.stage===1&&o.stage1==='copd'){
     if(p.co2>=105){ctx.deduct('narc',20,'CO₂ ナルコーシスで昏睡になり、上級医が挿管した');s.fn.intubate();return}
     if(hold('hypo',p.spo2<84,90))ctx.deduct('hypo',15,'SpO₂ 84% 未満が続いた');
     if(hold('vm',st.device==='vm'&&st.flow<Ox.vReq(st.vSet),30))ctx.deduct('vflow',5,'ベンチュリの指定流量より少ない');
     if(s.chg&&hold('band',p.spo2>=87.5&&p.spo2<=92.5,120))ctx.mark('band');
     if(s.chg&&ctx.t-s.chg>240&&!s.n1){s.n1=1;ctx.call('看護師「酸素は 88〜92% に入っているんですが、また眠そうになってきました。呼吸も浅くて速いです」')}
-    if(due('s1',420)){staff('上級医「CO₂ が下がらず、疲れてきているね。挿管しよう」');s.fn.intubate();return}
+    if(due('s1',420)){staff('上級医「CO₂ が下がらず、意識も悪いね。挿管の準備をして NPPV を試そう」');s.fn.toNiv();return}
   }
   // 2 人工呼吸器
   if(s.stage===2&&vs){
@@ -317,9 +348,11 @@ const SC7=makeCase({id:'dan7',limit:1800,title:'七段 認定試験',
   <li>昇圧薬は γ 計算・プライミング・少しずつの増量。</li>
   <li>心停止は ICU でも同じアルゴリズム。人工呼吸器から用手換気へ切り替えます。</li></ul>`});
 
-/* ---------------- 九段：COPD 増悪 ― CO₂ ナルコーシスから挿管、過膨張と気胸 ---------------- */
-const SC9=makeCase({id:'dan9',limit:1500,title:'九段 認定試験',stage1:'copd',stage2:'copd',band:[88,92],co2Start:74,
- tabs:['o2','vent','drain','pump','xray'],o2init:{device:'rm',wall:10},
+/* ---------------- 九段：COPD 増悪 ― CO₂ ナルコーシスから NPPV・挿管、過膨張と気胸 ---------------- */
+const SC9=makeCase({id:'dan9',limit:1800,title:'九段 認定試験',stage1:'copd',stage2:'copd',band:[88,92],co2Start:74,
+ tabs:['o2','niv','vent','drain','pump','xray'],o2init:{device:'rm',wall:10},
+ niv:{lung:'copd',lungX:{hco3:32,vdx:.45},sec:.4,bvm:true,set:{mode:'CPAP',ipap:8,epap:4,rr:6,fio2:40},mask:{size:'L',tens:2}},
+ nivOrder:`<p>挿管の道具と人はベッドサイドにそろいました。NPPV は、前の患者の設定のまま届いています。</p><div class="rx">NPPV（S/T）　SpO₂ 88〜92%<br>自発呼吸が弱いので、回数と1回換気量（6 mL/kg 以上）を確かめる<br>血液ガスを再検し、続けるか挿管かを決める</div>`,
  patient:{label:'74歳 男性',weight:52,dx:'COPD 急性増悪',baseMap:86,baseHr:112,resp:{shunt:.1,grad:30,pif:30,rrBase:28,copd:4.5,co2Base:60,hco3:32,sv:.6}},
  ventPt:{name:'COPD 急性増悪',sex:'M',age:74,h:162,w:52,C:60,R:28,sh:.18,rec:.15,co2:1.2,hco3:32,vdx:60,spont:0,pmus:5,bp:118,hr:110},
  ventV:{mode:'VCV',fio2:.6,peep:5,vt:550,pinsp:15,rr:22,ti:1.2,ps:10,phigh:45},
@@ -327,16 +360,17 @@ const SC9=makeCase({id:'dan9',limit:1500,title:'九段 認定試験',stage1:'cop
  sepMin:-26,arrest:null,endText:'COPD の過膨張と気胸、ショックを乗り切り、ICU で状態が安定しました。',
  lead:`<dl class="ptc"><dt>患者</dt><dd>74歳 男性　身長 162 cm　体重 52 kg</dd><dt>既往</dt><dd>COPD（在宅酸素なし）、喫煙 60 pack-years</dd><dt>バイタル</dt><dd>SpO₂ 99%（リザーバー付きマスク 10 L/min）、呼吸数 28 回/分、血圧 138/82 mmHg、脈拍 112 回/分</dd></dl><p>3日前から痰が増え、息切れが悪化しました。救急隊がリザーバー付きマスク 10 L/min で搬送してきました。来院時からうとうとしています。あなたが救急外来から担当し、そのまま入院後も診ます。</p>`,
  orders:{
-  1:`<div class="rx">目標 SpO₂ 88〜92%</div><p>CO₂ 貯留リスク：<b>あり</b>。悪化すれば NPPV か挿管を相談</p>`,
+  1:`<div class="rx">目標 SpO₂ 88〜92%</div><p>CO₂ 貯留リスク：<b>あり</b>。悪化すれば、早めに上級医へ相談</p>`,
   2:`<p>上級医が挿管しました。人工呼吸器は、挿管前の用手換気の流れのまま <b>回数 22 回/分</b>で設定されています。</p><div class="rx">過膨張（auto-PEEP）に注意：呼気ポーズで内因性 PEEP を測る<br>回数を下げ、呼気時間を確保（VT は理想体重あたり 8 mL/kg 以下）<br>収縮期血圧 90 以上を保つ</div><p class="note">身長 162 cm・男性 → 理想体重 約59 kg</p>`,
   3:`<p>看護師「急に気道内圧のアラームです。血圧も下がっています」</p><div class="rx">原因を探して対応。必要なら胸腔ドレーン</div>`,
   4:`<p>気胸は落ち着きましたが、鎮静の影響もあって血圧が低いままです。</p><div class="rx">ノルアドレナリン 3 mg＋生食 → 50 mL（60 µg/mL）<br>0.05 γ で開始、MAP 65 以上になるよう 0.05 γ ずつ増量<br>体重 52 kg → 0.05 γ ＝ 2.6 mL/h</div>`},
- steps:[['abg1','血液ガスで CO₂ 貯留を確かめる',1],['dev','調節できるデバイスに替える',1],['band','SpO₂ 88〜92% に合わせる',1],['jcs','意識の悪化に気づく',1],['intub','NPPV が使えない根拠で挿管を依頼する',2],
+ steps:[['abg1','血液ガスで CO₂ 貯留を確かめる',1],['dev','調節できるデバイスに替える',1],['band','SpO₂ 88〜92% に合わせる',1],['jcs','意識の悪化に気づく',1],['niv','挿管の準備をして NPPV を試す',2],['nset','NPPV：S/T と回数を設定し、1回換気量 300 mL 以上に',2],['nabg','NPPV：血液ガスを再検して比べる',1],['intub','良くならないと見切り、挿管を依頼する',2],
   ['ehold','呼気ポーズで内因性 PEEP を測る',2],['rrlow','換気回数を 12 以下に',1],['vt','VT を 8 mL/kg 以下に',1],['ipeep','内因性 PEEP を 4 未満にする',2],['bp','収縮期血圧 90 以上に戻す',1],
   ['recog','気胸に気づく',2],['req','胸腔ドレーンを依頼する'],['setup','ドレーンバッグを準備してクランプを開ける',2],['resolved','肺が再膨張し、気道内圧・SpO₂ が戻る'],
   ['ne','ノルアドレナリンを正しく始める',2],['map','MAP 65 以上を保つ',1]],
  debrief:`<ul><li>SpO₂ が高いのに意識が悪いときは CO₂ 貯留を疑い、<b>酸素は止めずに</b> 88〜92% へ。</li>
-  <li>意識障害があると NPPV は使えません。pH と意識で、挿管の判断を遅らせない。</li>
+  <li>意識障害があると NPPV はふつう使えませんが、<b>CO₂ ナルコーシスは例外</b>です。すぐ挿管できる態勢をとって試します。</li>
+  <li>自発が弱いので <b>S/T とバックアップ回数</b>。痰が多く、血液ガスも意識も良くならなければ、NPPV で粘らず挿管します。</li>
   <li>COPD・喘息の挿管直後は<b>過膨張（auto-PEEP）</b>で血圧が下がります。呼気ポーズで測り、回数を下げて呼気時間を確保します。</li>
   <li>過膨張の肺はブラが破れて<b>気胸</b>を起こしやすい。気道内圧の急上昇と血圧低下で疑う。</li>
   <li>挿管後の低血圧には、原因（過膨張・気胸・鎮静）を除いてから昇圧薬を。</li></ul>`});

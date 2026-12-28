@@ -71,10 +71,11 @@ const ROUTE=[
   {t:'操作練習：輸液ポンプ',h:'#pump-play-s0',ok:()=>store.get('best:s0',null)!=null},
   {t:'操作練習：シリンジポンプ',h:'#pump-play-s0b',ok:()=>store.get('best:s0b',null)!=null},
   {t:'操作練習：酸素',h:'#oxygen-play-o0',ok:()=>store.get('best:o0',null)!=null},
+  {t:'操作練習：NPPV',h:'#nppv-play-n0',ok:()=>store.get('best:n0',null)!=null},
   {t:'操作練習：ドレーン',h:'#drain-play-d0',ok:()=>store.get('best:d0',null)!=null},
   {t:'操作練習：人工呼吸器',h:'#vent-cases',ok:()=>vdone('tutorial')},
   {t:'蘇生モニター：波形図鑑',h:'#defib-study',ok:()=>store.get('seen:defib-study',0)},
-  {t:'基本のシナリオを3本（ポンプ・酸素・ドレーン）',h:'#pump',ok:()=>['s1','o1','d1'].every(i=>(store.get('best:'+i,0)||0)>=60)},
+  {t:'基本のシナリオを4本（ポンプ・酸素・NPPV・ドレーン）',h:'#pump',ok:()=>['s1','o1','n1','d1'].every(i=>(store.get('best:'+i,0)||0)>=60)},
   {t:'初段に挑戦',h:'#dan-dan1',ok:()=>(store.get('dan:dan1',null)||{}).pass}
 ];
 D.hubStart=()=>{

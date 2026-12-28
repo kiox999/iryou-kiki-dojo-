@@ -438,7 +438,9 @@ function runScenario(app,sc,{onExit,onRetry}){
   const monOpt=Object.assign({},sc.monitor||{},{sim});if(monOpt.abp==null&&sc.patient&&sc.patient.baseMap<65)monOpt.abp=true;
   const mon=monitor(patient,monOpt);if(!sc.noMonitor)$('.mon-slot',node).appendChild(mon.node);ctx.monitor=sc.noMonitor?null:mon;
   const built=sc.build(ctx);const devEl=$('.play-dev',node);built.nodes.forEach(x=>{x.classList.add('devn');devEl.appendChild(x)});(built.side||[]).forEach(x=>$('.side-x',node).appendChild(x));
-  actVis();const chips=devChips(devEl,built.nodes);
+  actVis();let chips=devChips(devEl,built.nodes);
+  // 場面が変わって使う機器が入れ替わるとき（段位の三段：酸素 → NPPV）
+  ctx.setDevs=ns=>{$$('.dchips,.devn',devEl).forEach(x=>x.remove());ns.forEach(x=>{x.classList.add('devn');devEl.appendChild(x)});chips=devChips(devEl,ns)};
   let vtAcc=10;
   sim.on(dt=>{built.tick(dt);patient.tick(dt);vtAcc+=dt;if(vtAcc>=10&&started){vtAcc=0;const pp=patient,o=pp.ov,n=x=>{const v=parseFloat(String(x).replace(/[()]/g,''));return isFinite(v)?v:null};
       ctx.vt.push({t:sim.t,map:o&&o.arrest?null:(pp.ovM??pp.map),sp:o?n(o.spo2):pp.spo2,hr:o?n(o.hr):pp.hr});if(ctx.vt.length>2000)ctx.vt.shift()}if(!ctx.done){(sc.ev||[]).forEach((e,i)=>{if(fired[i])return;let go=false;try{go=e.c?!!e.c(ctx):sim.t>=e.t}catch(x){}if(go){fired[i]=1;e.f&&e.f(ctx);e.msg&&ctx.log(e.msg)}});ctx._dm=Infinity;sc.check(ctx,dt);ctx.dueRem=ctx._dm;if(!sc.exam&&sc.timeout&&sim.t>=sc.timeout)ctx.finish(false,sc.timeoutMsg||'時間切れです。')}});

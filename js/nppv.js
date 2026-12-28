@@ -142,7 +142,9 @@ function install(p,o={}){
   calcSp();p.spo2=o.spo2??p.spTarget;p.histS=[p.spo2];n.vent();p.rr=n.pr.rr;
   return n;
 }
-const E={step,probe,newZ,install,LUNG,gap,newSet,newMask};
+/* 挿管などで NPPV を終えるとき：患者を元のモデルに戻す */
+const uninstall=p=>{const n=p.niv;if(!n)return;delete p.tick;delete p.respCalc;delete p.jcs;p.baseMap=n.map0;p.baseHr=n.hr0;p.niv=null;p.calc()};
+const E={step,probe,newZ,install,uninstall,LUNG,gap,newSet,newMask};
 
 /* ================= 見た目 ================= */
 document.head.appendChild(el(`<style>
@@ -654,5 +656,5 @@ D.register({id:'nppv',name:'NPPV',progress,enter(app,sub){
   if(sub.startsWith('play-')){const sc=SCN.find(x=>x.id===sub.slice(5));if(sc){let r;const run=()=>{app.innerHTML='';r=D.runScenario(app,sc,{onExit:()=>{location.hash='#nppv'},onRetry:()=>{r.leave();run()}})};run();return{leave(){r&&r.leave()}}}}
   const tab=TABS.some(t=>t[0]===sub)?sub:'scenario',body=D.mod.frame(app,tab,M);
   if(tab==='lecture')D.mod.lectureView(body,LECTURE,'nppv');else if(tab==='free')return freeView(body);else D.mod.scenarioList(body,SCN,'nppv');return null}});
-D.nppv={E,SCN,LECTURE};
+D.nppv={E,SCN,LECTURE,build,ACT,okStart,vtOk};
 })();

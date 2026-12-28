@@ -109,13 +109,15 @@ const DAN2={id:'dan2',dedStep:{noprimeA:'prime',noprimeC:'swap',x10:'start',gamm
 };
 
 /* ---------------- 三段 ---------------- */
-const DAN3={id:'dan3',dedStep:{calcng:'calc'},exam:true,hideSteps:true,title:'三段 認定試験',speed:10,limit:720,
+const NV=D.nppv;
+const DAN3={id:'dan3',dedStep:{calcng:'calc',ncpap:'nset',nhi:'nband'},exam:true,hideSteps:true,title:'三段 認定試験',speed:10,speeds:[1,2,5,10,30],limit:1320,
  patient:{label:'72歳 男性',weight:55,dx:'COPD 急性増悪',baseMap:88,baseHr:108,resp:{shunt:.1,grad:30,pif:30,rrBase:26,copd:4.5,co2Base:58,hco3:34,sv:.6}},
  monitor:{trend:'spo2',band:[88,92]},
  lead:`<dl class="ptc"><dt>患者</dt><dd>72歳 男性　体重 55 kg</dd><dt>既往</dt><dd>COPD（外来通院中、在宅酸素なし）、喫煙 50 pack-years</dd><dt>バイタル</dt><dd>SpO₂ 99%（リザーバー付きマスク 10 L/min）、呼吸数 26 回/分、血圧 132/78 mmHg、脈拍 108 回/分</dd></dl><p>数日前に風邪をひいてから息切れが悪化し、救急隊がリザーバー付きマスク 10 L/min で搬送してきました。来院後、しだいにうとうとしています。あなたが救急外来で担当します。</p>${EXAM_NOTE}`,
  order:`<div class="rx">目標 SpO₂ 88〜92%</div><p>CO₂ 貯留リスク：<b>あり</b></p>`,
- steps:[['abg1','血液ガスで CO₂ 貯留を確かめる',1],['dev','調節できるデバイスに替える',2],['band','SpO₂ 88〜92% で PaCO₂ を下げる',2],['abg2','変更後に血液ガスを再検する',1],['calc','ボンベの使える時間を計算する',1],['pick','足りるボンベ・同じ流量で搬送する',2],['close','帰室後に壁へ戻し元栓を閉める',1]],
- debrief:`<ul><li>SpO₂ が高いのに意識が悪いときは CO₂ を疑い、血液ガスで確かめる。</li><li>酸素は止めずに、ベンチュリ 24〜28% や鼻カニュラ低流量へ。</li><li>ボンベ：内容積 × 圧力 × 10 × 0.8 ÷ 流量。ボンベA（3.4 L・3 MPa）はベンチュリ 24%（2 L/min）で約40分しかもちません。</li></ul>`,
+ steps:[['abg1','血液ガスで CO₂ 貯留を確かめる',1],['dev','調節できるデバイスに替える',2],['band','SpO₂ 88〜92% で PaCO₂ を下げる',2],['abg2','変更後に血液ガスを再検する',1],['calc','ボンベの使える時間を計算する',1],['pick','足りるボンベ・同じ流量で搬送する',2],['close','帰室後に壁へ戻し元栓を閉める',1],
+  ['nset','NPPV：S/T で低めの圧から始める',2],['nfit','NPPV：手で当てて慣らし、固定して漏れを 40 以下に',1],['nup','NPPV：IPAP を上げ、1回換気量 330 mL 以上に',2],['nband','NPPV：SpO₂ 88〜92% に合わせる',1],['nabg','NPPV：30分〜1時間で血液ガスを再検する',2]],
+ debrief:`<ul><li>SpO₂ が高いのに意識が悪いときは CO₂ を疑い、血液ガスで確かめる。</li><li>酸素は止めずに、ベンチュリ 24〜28% や鼻カニュラ低流量へ。</li><li>ボンベ：内容積 × 圧力 × 10 × 0.8 ÷ 流量。ボンベA（3.4 L・3 MPa）はベンチュリ 24%（2 L/min）で約40分しかもちません。</li><li>酸素を合わせても pH 7.35 以下で CO₂ が高ければ NPPV。CPAP では換気を助けられないので <b>S/T</b> で始める。</li><li>マスクは手で当てて慣らしてから固定。始めた圧のままにせず <b>IPAP を上げ</b>、30分〜1時間で血液ガスを再検する。</li></ul>`,
  build(ctx){
   const p=ctx.patient,s=ctx.s;p.co2=74;
   const st=O.newState({device:'rm',wall:10});s.st=st;p.fio2=.9;p.respCalc();p.spo2=p.spTarget;p.histS=[p.spo2];
@@ -142,17 +144,42 @@ const DAN3={id:'dan3',dedStep:{calcng:'calc'},exam:true,hideSteps:true,title:'�
     if(Math.abs(c.flow-s.flowB)>.01)ctx.deduct('flowB',10,`ボンベの流量が病室と違う（${c.flow} L/min）`);
     s.go(c)});
   s.tr=tr;s.go=c=>{s.ph='go';s.goT=ctx.t;setSpeed(ctx,180);$('.b-go',tr).disabled=true;ctx.log(`ボンベ${c.name}で CT へ出発`,'info');ctx.transit('CT に搬送しています……')};
+  s.toN=()=>{
+    s.ph='N';setSpeed(ctx,1);
+    setOrder(ctx,`<p>（帰室から3時間後）鼻カニュラ 1 L/min で SpO₂ 88% 前後。肩で息をして、会話は単語だけになりました。血液ガスは pH 7.27、PaCO₂ 78 です。</p><div class="rx">NPPV（S/T）を開始　SpO₂ 88〜92%<br>1回換気量は 6 mL/kg 以上を目標に。血液ガスを再検</div><p>装置は、前の患者の設定のまま届いています。</p>`);
+    ctx.log('（帰室から3時間後）呼吸がまた苦しくなった','info');ctx.call('上級医「CO₂ がまた上がってきたね。NPPV を始めよう」');
+    const b=NV.build(ctx,{lung:'copd',co2:78,o2:.285,set:{mode:'CPAP',ipap:8,epap:5,rr:12,fio2:60},mask:{size:'L',tens:2}},{
+      pull:()=>ctx.deduct('npull',5,'苦しくて、患者が NPPV のマスクを外した'),
+      abg:l=>{const o=l[l.length-1].onT;if(o>=1500&&o<=5400)ctx.mark('nabg');else if(o>0&&o<1500)ctx.log('始めてからまだ30分たっていない','info')}});
+    s.nv=b;ctx.setDevs(b.nodes);
+    ctx.act('視診・聴診する',NV.ACT.look.f);ctx.act('声をかけて説明する',NV.ACT.talk.f)};
   return{nodes:[f.node,w.node,a,cart.node,tr],tick:dt=>{
+     if(s.nv){s.nv.tick(dt);return}
      let sup=0;cyl.forEach(c=>{if(c.open&&c.flow>0&&c.p>0){c.p=Math.max(0,c.p-c.flow*dt/60/34);if(st.source===c.name)sup=c.flow}});
      if(st.source==='wall')sup=s.ph==='go'?0:st.wall;O.tickState(st,p,dt,sup)},
-   update:r=>{w.update(r);f.update(r);cart.update(r);if(s.ph==='go'){const m=`CT に搬送しています…… ${Math.floor((ctx.t-s.goT)/60)}分 / 45分`;$('.tr-st',tr).textContent=m;ctx.transit(m)}}};
+   update:r=>{if(s.nv){s.nv.update(r);return}w.update(r);f.update(r);cart.update(r);if(s.ph==='go'){const m=`CT に搬送しています…… ${Math.floor((ctx.t-s.goT)/60)}分 / 45分`;$('.tr-st',tr).textContent=m;ctx.transit(m)}}};
  },
  check(ctx,dt){
   const s=ctx.s,p=ctx.patient,st=s.st,cyl=s.cyl;
+  if(s.ph==='N'){const n=s.n,lk=n.linked();
+    if(p.co2>=105){ctx.finish(false,'CO₂ ナルコーシスで昏睡になりました。');return}
+    if(lk&&n.set.mode!=='CPAP'&&!s.nvSt){s.nvSt=1;if(NV.okStart(n.set))ctx.mark('nset')}
+    if(hold(ctx,dt,'ncp',lk&&n.set.mode==='CPAP',60))ctx.deduct('ncpap',10,'CPAP では換気を助けられず、CO₂ が下がらない');
+    if(lk&&n.mask.how==='hand')s.handT=(s.handT||0)+dt;
+    if(hold(ctx,dt,'nft',lk&&n.mask.how==='strap'&&n.pr.leak<=40&&(s.handT||0)>=20&&!s.nNv,20))ctx.mark('nfit');
+    if(hold(ctx,dt,'nvt',NV.vtOk(n)&&n.set.mode!=='CPAP'&&n.set.ipap-n.set.epap>=7&&!s.nUp,90))ctx.mark('nup');
+    if(hold(ctx,dt,'nbd',lk&&p.spo2>=87.5&&p.spo2<=92.9,120))ctx.mark('nband');
+    if(hold(ctx,dt,'nhi',lk&&p.spo2>95.5,600))ctx.deduct('nhi',5,'SpO₂ 95% 超えが10分以上続いた（酸素の上げすぎ）');
+    if(!s.nvSt&&due(ctx,'nA',180))byStaff(ctx,'上級医「S/T、IPAP 10・EPAP 5 で始めて、マスクも固定しておいたよ」',()=>{Object.assign(n.set,{mode:'ST',ipap:10,epap:5,rr:15});Object.assign(n.mask,{size:n.need,tens:3,shift:0,how:'strap'});n.on=true;s.nvSt=1;s.nNv=1});
+    if(s.nvSt&&!ctx.marks.has('nup')&&!s.nUp&&due(ctx,'nB',180))byStaff(ctx,'上級医「1回換気量が足りないね。漏れを直して、IPAP を 16 に上げよう」',()=>{Object.assign(n.set,{mode:'ST',ipap:16,epap:5,rr:15});Object.assign(n.mask,{size:n.need,tens:3,shift:0,how:'strap'});n.on=true;s.nUp=1});
+    if(ctx.marks.has('nabg')&&(ctx.marks.has('nup')||s.nUp)&&(ctx.marks.has('nband')||due(ctx,'nD',60))){ctx.finish(true,`PaCO₂ ${Math.round(p.co2)}、pH ${p.ph.toFixed(2)}。NPPV を続けて朝を迎えました。`);return}
+    if(due(ctx,'nC',480))ctx.finish(true,'観察時間が終わりました。');
+    return}
   if(p.co2>=82)ctx.deduct('nar',10,'PaCO₂ がさらに上がり意識障害が進んだ');
   if(p.co2>=105){ctx.finish(false,'CO₂ ナルコーシスで昏睡になりました。');return}
   if(hold(ctx,dt,'lo',p.spo2<84,90))ctx.deduct('hypo',15,'SpO₂ 84% 未満が続いた');
   if(hold(ctx,dt,'vm',st.device==='vm'&&st.flow<O.vReq(st.vSet),30))ctx.deduct('vflow',5,'ベンチュリの指定流量より少ない');
+  if(s.ph==='A'&&!s.chg&&due(ctx,'a1',240))byStaff(ctx,'上級医「CO₂ がたまっているね。ベンチュリ 28% に替えておくよ」',()=>{st.device='vm';st.vSet=28;st.wall=O.vReq(28);s.chg=ctx.t;s.nA=1});
   const bandOk=s.ph==='A'&&s.chg&&hold(ctx,dt,'band',p.spo2>=87.5&&p.spo2<=92.5&&p.co2<66,120);
   if(bandOk||(s.ph==='A'&&s.chg&&due(ctx,'a2',360))){if(bandOk&&!s.nA)ctx.mark('band');s.ph='B';s.flowB=st.wall;
     setOrder(ctx,`<div class="rx">胸部 CT：往復と待ち時間で<b>約45分</b><br>今のデバイス・流量のまま、酸素ボンベで搬送</div>`);
@@ -161,8 +188,8 @@ const DAN3={id:'dan3',dedStep:{calcng:'calc'},exam:true,hideSteps:true,title:'�
     if(c&&c.p<=0){ctx.finish(false,`搬送中にボンベ${c.name}が空になりました（出発から ${Math.round((ctx.t-s.goT)/60)} 分）。`);return}
     if(ctx.t-s.goT>=2700){s.ph='back';setSpeed(ctx,1);ctx.transit(null);if(!s.nGo)ctx.mark('pick');ctx.log('帰室しました。片付けを','info');$('.tr-st',s.tr).textContent='帰室しました。'}}
   if(s.ph==='B'&&due(ctx,'b1',150))byStaff(ctx,'看護師「ボンベBにつないで、病室と同じ流量で出発します」',()=>{const c=cyl[1];if(s.flowB>0){st.source='B';c.open=true;c.flow=s.flowB}else{st.device='vm';st.vSet=28;st.wall=O.vReq(28);s.flowB=st.wall;st.source='B';c.open=true;c.flow=s.flowB}s.nGo=1;s.go(c)});
-  if(s.ph==='back'&&st.source==='wall'&&cyl.every(c=>!c.open)){ctx.mark('close');ctx.finish(true,'呼吸状態を整え、安全に搬送できました。');return}
-  if(s.ph==='back'&&due(ctx,'bk',60)){byStaff(ctx,'看護師「壁の流量計に戻して、ボンベの元栓を閉めておきました」',()=>{st.source='wall';cyl.forEach(c=>{c.open=false;c.flow=0})});ctx.finish(true,'帰室しました。');return}
+  if(s.ph==='back'&&st.source==='wall'&&cyl.every(c=>!c.open)){ctx.mark('close');s.toN();return}
+  if(s.ph==='back'&&due(ctx,'bk',60)){byStaff(ctx,'看護師「壁の流量計に戻して、ボンベの元栓を閉めておきました」',()=>{st.source='wall';cyl.forEach(c=>{c.open=false;c.flow=0})});s.toN();return}
  }
 };
 
@@ -407,13 +434,13 @@ const DAN8={id:'dan8',dedStep:{nodc:'dc',fast:'t60',early200:'t200',read:'rec',c
 const DANS=[
   {sc:DAN1,rank:'初段',sub:'病棟の基本',dev:'酸素・輸液ポンプ',time:'最長10分'},
   {sc:DAN2,rank:'二段',sub:'カテコラミン管理',dev:'シリンジポンプ',time:'最長15分'},
-  {sc:DAN3,rank:'三段',sub:'呼吸ケアと搬送',dev:'酸素・ボンベ・血液ガス',time:'最長12分'},
+  {sc:DAN3,rank:'三段',sub:'呼吸ケアと搬送',dev:'酸素・ボンベ・血液ガス・NPPV',time:'最長22分'},
   {sc:DAN4,rank:'四段',sub:'胸腔ドレーン',dev:'胸腔ドレーン・X線',time:'最長14分'},
   {sc:DAN5,rank:'五段',sub:'人工呼吸器の一夜',dev:'人工呼吸器',time:'最長20分'},
   {sc:DAN6,rank:'六段',sub:'救急外来の当直',dev:'除細動器（メガコード4症例）',time:'最長25分'},
   {sc:null,id:'dan7',key:'SC7',rank:'七段',sub:'重症肺炎の一夜',dev:'酸素・HFNC・人工呼吸器・胸腔ドレーン・シリンジポンプ・除細動器',time:'最長30分'},
   {sc:DAN8,rank:'八段',sub:'外傷の夜',dev:'酸素・胸腔ドレーン・X線・輸液ポンプ（輸血）・ボンベ',time:'最長20分'},
-  {sc:null,id:'dan9',key:'SC9',rank:'九段',sub:'COPD 増悪の一夜',dev:'酸素・血液ガス・人工呼吸器・胸腔ドレーン・シリンジポンプ',time:'最長25分'},
+  {sc:null,id:'dan9',key:'SC9',rank:'九段',sub:'COPD 増悪の一夜',dev:'酸素・血液ガス・NPPV・人工呼吸器・胸腔ドレーン・シリンジポンプ',time:'最長30分'},
   {sc:null,id:'dan10',key:'SC10',rank:'十段',sub:'ICU の長い夜',dev:'人工呼吸器・胸腔ドレーン・シリンジポンプ・除細動器',time:'最長25分'}
 ];
 /* 以前の五段（重症肺炎の一夜）の記録を七段へ移す */
