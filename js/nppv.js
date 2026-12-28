@@ -177,43 +177,27 @@ document.head.appendChild(el(`<style>
 </style>`));
 
 /* 患者のイラスト。o = {who:'m'|'b'|'f', eye:0 開く・1 半開き・2 閉じる, dist:0〜1 苦しさ, cy:青い, rise:胸の上がり 0〜3, rr} */
-const LN='#26304d',NW=(w=3.2)=>`stroke="${LN}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"`;
 function person(o){
-  const sk=o.cy?'#d9c3c0':'#f6d2b0',sh=o.cy?'#bfa5a8':'#e6b48f',lip=o.cy?'#8d7fa3':'#d98a7a',hr=o.who==='f'?'#b9bec9':'#a9afbb',hs=o.who==='f'?'#99a0ae':'#8a91a0';
+  const id=o.id,low=o.dist>.45||o.cy,src='artwork/face-'+(o.who==='f'?'f':'m')+(low?'-low':'')+'.webp';
   const T=(60/Math.max(8,o.rr||16)).toFixed(2),k=[0,2.5,6,10][o.rise||0];
-  const an=k?`<animateTransform attributeName="transform" type="translate" values="0 0;0 ${-k};0 0;0 0" keyTimes="0;.35;.75;1" dur="${T}s" repeatCount="indefinite"/>`:'';
-  const hairBack=o.who==='f'?`<path d="M96 122C84 54 126 6 180 6S276 54 264 122C268 160 266 190 252 208H108C94 190 92 160 96 122Z" fill="${hs}" ${NW()}/>`:'';
-  const hair=o.who==='b'
-    ?`<path d="M106 128C94 112 94 82 108 64C112 82 112 104 114 122ZM254 128C266 112 266 82 252 64C248 82 248 104 246 122Z" fill="${hr}" ${NW()}/><path d="M150 34q30-10 60 0M158 44q22-6 44 0" fill="none" stroke="${sh}" stroke-width="2.6" stroke-linecap="round"/>`
-    :o.who==='f'
-    ?`<path d="M106 130C90 88 100 13 180 12C260 13 270 88 254 130C251 104 246 88 238 76C214 84 188 74 172 52C162 74 134 86 122 82C112 96 109 112 106 130Z" fill="${hr}" ${NW()}/><path d="M172 52Q178 34 196 24M128 44q12-14 28-18M226 44q10 10 15 24" fill="none" stroke="#d3d7df" stroke-width="3" stroke-linecap="round"/>`
-    :`<path d="M104 124C92 96 94 62 112 42C126 18 156 8 182 9C216 8 244 24 252 48C266 68 266 98 256 124C254 108 251 94 246 84C240 74 236 68 234 60C220 70 206 66 196 58C186 68 166 70 154 60C146 70 134 72 126 66C122 76 116 82 113 92C109 102 107 112 104 124Z" fill="${hr}" ${NW()}/><path d="M132 32q10-9 22-11M172 22q16-2 28 3M222 38q8 6 11 13" fill="none" stroke="#c9ced8" stroke-width="3" stroke-linecap="round"/>`;
-  const eye=x=>{const m=x<180?-1:1;
-    if(o.eye===2)return `<path d="M${x-14} 111Q${x} 121 ${x+14} 111" fill="none" ${NW(3.4)}/><path d="M${x-9} 117l-3 4M${x} 119v5M${x+9} 117l3 4" fill="none" ${NW(2)}/>`;
-    const h=o.eye===1?5.5:9;return `<path d="M${x-14} 112Q${x} ${112-h*1.5} ${x+14} 112Q${x} ${112+h*1.1} ${x-14} 112Z" fill="#fff" stroke="none"/>
-      <clipPath id="${o.id}${x}"><path d="M${x-14} 112Q${x} ${112-h*1.5} ${x+14} 112Q${x} ${112+h*1.1} ${x-14} 112Z"/></clipPath><g clip-path="url(#${o.id}${x})"><circle cx="${x}" cy="112" r="6.4" fill="#3b2f2f"/><circle cx="${x+2}" cy="${o.eye===1?111:109.5}" r="1.9" fill="#fff"/></g>
-      <path d="M${x-15} 112Q${x} ${112-h*1.6} ${x+15} 112" fill="none" ${NW(3.4)}/><path d="M${x-11} ${116+h*.35}Q${x} ${119+h*.5} ${x+11} ${116+h*.35}" fill="none" stroke="${sh}" stroke-width="2.4" stroke-linecap="round"/>`};
-  const d=o.dist||0,bw=x=>{const m=x<180?1:-1,inn=x+m*15,out=x-m*17;return `<path d="M${out} ${94+d*3}Q${x} ${84-d*1} ${inn} ${90-d*7}" fill="none" stroke="${hs}" stroke-width="6" stroke-linecap="round"/>`};
-  const mouth=d>.55||o.eye===2?`<path d="M164 192Q180 ${o.eye===2?184:182} 196 192Q198 207 180 208Q162 207 164 192Z" fill="#7b3a3f" ${NW(2.8)}/><path d="M168 203Q180 197 192 203" stroke="${lip}" stroke-width="4" fill="none" stroke-linecap="round"/>`:`<path d="M162 196Q180 ${200-d*8} 198 196" fill="none" ${NW(3)}/><path d="M172 204h16" stroke="${lip}" stroke-width="3.4" stroke-linecap="round"/>`;
-  return `<rect width="360" height="354" fill="#dfeaf2"/>
-   <path d="M20 64Q26 14 82 14Q180-6 278 14Q334 14 340 64Q354 150 340 238Q334 276 284 274H76Q26 276 20 238Q6 150 20 64Z" fill="#fff" ${NW()}/><path d="M42 60q10-22 34-24M318 60q-10-22-34-24M38 226q8 22 30 28M322 226q-8 22-30 28" fill="none" stroke="#c4d3df" stroke-width="3" stroke-linecap="round"/>
-   ${hairBack}
-   <path d="M148 206V258Q180 286 212 258V206Z" fill="${sh}" ${NW()}/>
-   <g>${an}<path d="M-14 366C-12 304 36 276 104 264L146 250Q180 292 214 250L256 264C324 276 372 304 374 366Z" fill="#a9cdec" ${NW()}/><path d="M146 250Q152 292 180 316Q208 292 214 250" fill="${sk}" ${NW()}/><path d="M149 247Q160 274 180 274Q200 274 211 247Z" fill="${sh}"/><path d="M138 253Q146 300 180 328Q214 300 222 253" fill="none" stroke="#6fa0c9" stroke-width="5" stroke-linecap="round"/><path d="M60 300q-8 22-8 46M300 300q8 22 8 46" fill="none" stroke="#7fb0d6" stroke-width="3" stroke-linecap="round"/></g>
-   <path d="M108 112C92 104 86 122 92 138C96 152 106 156 114 148ZM252 112C268 104 274 122 268 138C264 152 254 156 246 148Z" fill="${sk}" ${NW()}/><path d="M98 122q6 6 5 16M262 122q-6 6-5 16" fill="none" stroke="${sh}" stroke-width="2.6" stroke-linecap="round"/>
-   <path d="M106 104C102 50 138 22 180 22S258 50 254 104C256 152 250 186 232 208C214 230 198 238 180 238S146 230 128 208C110 186 104 152 106 104Z" fill="${sk}" ${NW()}/>
-   ${o.cy?'':'<ellipse cx="128" cy="150" rx="13" ry="8" fill="#f0a58c" opacity=".45"/><ellipse cx="232" cy="150" rx="13" ry="8" fill="#f0a58c" opacity=".45"/>'}
-   ${hair}${d>.45?`<path d="M176 ${92}v-9M184 ${92}v-9" stroke="${sh}" stroke-width="2.6" stroke-linecap="round"/>`:''}
-   <path d="M130 128q6 5 14 5M230 128q-6 5-14 5M146 172q-7 9-6 20M214 172q7 9 6 20" fill="none" stroke="${sh}" stroke-width="2.6" stroke-linecap="round"/>
-   ${bw(147)}${bw(213)}${eye(147)}${eye(213)}
-   <path d="M176 118Q172 146 166 158Q166 168 180 168Q194 168 194 158" fill="none" ${NW(2.8)}/>${mouth}
-   ${d>.6&&o.eye<2?`<path d="M246 74q8 12 0 17q-8-5 0-17ZM116 62q7 11 0 15q-7-4 0-15Z" fill="#8fd0f2" ${NW(2)}/>`:''}`;
+  const lid=x=>`<g transform="translate(${x} ${low?114:112}) scale(${x<180?1:-1} 1)">
+    <path d="M-21 6Q-8 -17 17 -3L18 3Q-1 14 -21 6" fill="url(#${id}skin)" opacity=".97"/>
+    <path d="M-20 5Q-4 11 17 2Q-1 ${o.eye===1?1:10} -20 5" fill="#41261d" stroke="#59372a" stroke-width="1.2"/>
+    <path d="M-16 0Q-3 -7 12 -3" fill="none" stroke="#8c5541" opacity=".5"/>
+  </g>`;
+  return `<defs>
+    <linearGradient id="${id}skin" x2="0" y2="1"><stop stop-color="#ae7253"/><stop offset=".52" stop-color="#e2b28d"/><stop offset="1" stop-color="#b67d61"/></linearGradient>
+    <clipPath id="${id}chest"><rect y="242" width="360" height="100"/></clipPath>
+    <image id="${id}pt" href="${src}" width="360" height="360" y="-6"/>
+  </defs>
+  <use href="#${id}pt"/>
+  ${k?`<g clip-path="url(#${id}chest)"><g transform="translate(0 242)"><animateTransform attributeName="transform" additive="sum" type="scale" values="1 1;1 ${1-k/112};1 1" keyTimes="0;.36;1" dur="${T}s" repeatCount="indefinite"/><use href="#${id}pt" y="-242"/></g></g>`:''}
+  ${o.eye?lid(148)+lid(212):''}
+  ${o.cy?'<ellipse cx="180" cy="187" rx="24" ry="7" fill="#53447e" opacity=".38"/><rect width="360" height="330" fill="#284588" opacity=".12"/>':''}`;
 }
-/* 手袋の手。(x,y) はマスクのふち、f=1 で画面の左から */
-function glove(x,y,f=1,pinch=true){
-  const c='#8fb4ee',st=(d,w)=>`<path d="${d}" fill="none" stroke="${LN}" stroke-width="${w+6}" stroke-linecap="round" stroke-linejoin="round"/>`,fi=(d,w)=>`<path d="${d}" fill="none" stroke="${c}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"/>`;
-  const F=[['M-44 34Q-22 40 6 46',12],['M-46 26Q-22 28 8 32',12.5],['M-48 16Q-24 14 6 16',13]],th='M-50 14Q-44-12-14-14',arm='M-124 122Q-92 78-62 40';
-  return `<g transform="translate(${x} ${y}) scale(${f} 1)">${st('M-128 128Q-100 88-84 68',42)}${fi('M-128 128Q-100 88-84 68',42).replace(c,'#2f8f86')}${st('M-80 60Q-68 42-52 28',34)}${F.map(([d,w])=>st(d,w)).join('')}${fi('M-80 60Q-68 42-52 28',34)}${F.map(([d,w])=>fi(d,w)).join('')}${st(th,14)}${fi(th,14)}${fi('M-62 40Q-56 26-50 16',26)}<path d="M-96 58l24 20" stroke="${LN}" stroke-width="3" stroke-linecap="round"/></g>`;
+
+function glove(x,y,f){
+  return `<g transform="translate(${x} ${y}) scale(${f} 1) rotate(-18) scale(1.17)"><image href="artwork/niv-hand.webp" x="-192" y="-25" width="204" height="137"/></g>`;
 }
 const SZ={S:'S',M:'M',L:'L'};
 /* 患者とマスク */
@@ -244,32 +228,48 @@ function renderPt(p,opt={}){
     if((d.b==='two'||d.b==='one')&&b.two!==(d.b==='two')){b.two=d.b==='two';chg('two',b.two)}
     if(d.pace&&d.pace!==b.pace){b.pace=d.pace;chg('pace',d.pace)}
     update()});
-  const hose=(d,w=13)=>`<path d="${d}" fill="none" stroke="#7d8b95" stroke-width="${w}" stroke-linecap="round"/><path d="${d}" fill="none" stroke="#d3dce2" stroke-width="${w-4}" stroke-dasharray="3 3"/>`;
+
   const VOM='<path d="M150 186Q180 172 210 186Q220 200 206 207Q180 217 154 207Q140 200 150 186Z" fill="#b4923f" opacity=".82"/>';
   function mask(){
-    const k={S:.88,M:1,L:1.16}[m.size],sh=m.shift*9,loose=m.how==='strap'?m.tens:3;
-    const strap=m.how==='strap'?`<g fill="none" stroke-linecap="round"><path d="M136 188Q104 186 88 170M224 188Q256 186 272 170" stroke="#26343e" stroke-width="10"/><path d="M168 92Q120 ${loose<3?66:78} 92 90M192 92Q240 ${loose<3?66:78} 268 90" stroke="#26343e" stroke-width="10"/><path d="M136 188Q104 186 88 170M224 188Q256 186 272 170M168 92Q120 ${loose<3?66:78} 92 90M192 92Q240 ${loose<3?66:78} 268 90" stroke="#5f7f92" stroke-width="5"/></g>`:'';
-    const q=n.pr&&n.linked()?n.pr.leak:0,air=q>30?[[122,150,-1],[238,150,1]].slice(0,q>55?2:1).map(([x,y,s])=>`<g stroke="#2f9fd0" stroke-width="3.5" fill="none" stroke-linecap="round"><path d="M${x} ${y}q${s*10}-8 ${s*22}-4M${x+s*2} ${y+13}q${s*12}-5 ${s*26} 1"><animate attributeName="opacity" values="1;.2;1" dur=".9s" repeatCount="indefinite"/></path></g>`).join(''):'';
-    return strap+`<g transform="translate(${180+sh} ${160+sh*.6}) scale(${k}) translate(-180 -160)">
-      <path d="M180 82Q190 82 192 94L196 122Q204 136 224 166Q236 190 222 208Q206 224 180 224Q154 224 138 208Q124 190 136 166Q156 136 164 122L168 94Q170 82 180 82Z" fill="#8fb7cf" fill-opacity=".55" stroke="#26304d" stroke-width="3"/>
-      <path d="M180 112Q190 112 195 128Q203 144 215 168Q224 188 213 199Q200 211 180 211Q160 211 147 199Q136 188 145 168Q157 144 165 128Q170 112 180 112Z" fill="#dff1f7" fill-opacity=".62" stroke="#5f8ba3" stroke-width="2"/>
-      <path d="M150 176Q156 156 166 140" stroke="#fff" stroke-width="4" fill="none" opacity=".9" stroke-linecap="round"/>
-      ${n.vom?VOM:''}${m.pad?'<path d="M171 96h18l3 24h-24z" fill="#e9c9a6" stroke="#b18a62"/>':''}
-      <circle cx="180" cy="180" r="17" fill="#e6edf1" stroke="#26304d" stroke-width="2.5"/><circle cx="180" cy="180" r="8" fill="#a9bac5"/></g>`
-      +hose(`M${180+sh} ${186+sh*.6}C${184+sh} 236 150 282 60 322`)+`<g stroke="#26304d" stroke-width="1.6"><path d="M168 226l9 3M166 233l9 3M163 240l9 3"/></g>`+air;
+    const k={S:.88,M:1,L:1.16}[m.size],x=180+m.shift*9,y=160+m.shift*5.4;
+    const band=(side)=>{
+      const a=x+side*42*k,b=x+side*55*k,top=y-84*k,bot=y+34*k;
+      const sag=(3-m.tens)*5,end=180+side*88;
+      const d=`M${a} ${top} Q${end-side*18} ${top+sag} ${end} 84 M${b} ${bot} Q${end-side*8} ${bot+sag} ${end} 171`;
+      return `<g fill="none"><path d="${d}" stroke="#201917" stroke-opacity=".34" stroke-width="18" transform="translate(0 2)"/>
+        <path d="${d}" stroke="#202d41" stroke-width="16"/><path d="${d}" stroke="#526780" stroke-width="13"/>
+        <path d="${d}" stroke="#91a3b2" stroke-dasharray=".5 1.5" stroke-width="12" opacity=".45"/>
+        <path d="${d}" stroke="#36495d" stroke-width="9"/></g>`;
+    };
+    const tube=`M${x} ${y+83*k} C${x} ${y+83*k+42} 136 303 72 346`;
+    const q=n.pr&&n.linked()?n.pr.leak:0;
+    const air=q>30?[-1,1].slice(0,q>55?2:1).map(s=>`<g transform="translate(${x+s*46*k} ${y-7*k}) scale(${s} 1)" stroke="#33caff" stroke-width="3" fill="none" stroke-linecap="round">
+      <path d="M0 0q12 -16 24 -15M3 7q17 -11 29 -8"/><animate attributeName="opacity" values="1;.25;1" dur=".9s" repeatCount="indefinite"/></g>`).join(''):'';
+    return (m.how==='strap'?band(-1)+band(1):'')+`
+      <g fill="none"><path d="${tube}" stroke="#445566" stroke-width="24" opacity=".3" transform="translate(2 3)"/>
+      <path d="${tube}" stroke="#758b9e" stroke-width="22"/><path d="${tube}" stroke="#c5d7df" stroke-width="22" stroke-dasharray="3 1.8"/>
+      <path d="${tube}" stroke="white" opacity=".48" stroke-width="9" stroke-dasharray="2 2.8"/></g>
+      ${n.vom?VOM:''}
+      <g transform="translate(${x} ${y}) scale(${k}) translate(-180 -160)">
+      ${m.pad?'<path d="M161 113Q180 101 199 113L196 131Q180 123 164 131Z" fill="#f7d9b1" stroke="#b98d62"/>':''}
+      <path d="M180 108C157 110 164 130 135 164Q104 222 180 222Q256 222 225 164C196 130 203 110 180 108Z" fill="#9dc6d9" fill-opacity=".19" stroke="#543220" stroke-width="7" stroke-opacity=".18"/>
+      <image href="artwork/niv-mask.webp" x="112" y="60" width="136" height="184"/>
+      <rect x="168" y="237" width="24" height="10" rx="2" fill="#93abba" stroke="#657d8f"/><path d="M170 240h20" stroke="#e7f0f3" stroke-width="2"/></g>`
+      +(m.how==='hand'?glove(x-38*k,y,1)+glove(x+38*k,y,-1):'')+air;
   }
-  function bvmSvg(){return `<path d="M180 118Q192 118 199 138L222 170Q230 190 216 206Q202 218 180 218Q158 218 144 206Q130 190 138 170L161 138Q168 118 180 118Z" fill="#cfe8f0" fill-opacity=".72" stroke="#26304d" stroke-width="3"/>
+
+  function bvmSvg(){return `<path d="M180 118Q192 118 199 138L222 170Q230 190 216 206Q202 218 180 218Q158 218 144 206Q130 190 138 170L161 138Q168 118 180 118Z" fill="#cfe8f0" fill-opacity=".72" stroke="#91acb4" stroke-width="6"/>
     <rect x="168" y="168" width="24" height="24" rx="6" fill="#e4ecef" stroke="#26304d" stroke-width="2"/>${glove(142,158,1)}${b.two?glove(218,158,-1):''}
-    <g transform="translate(192 180) rotate(20)"><rect x="0" y="-9" width="22" height="18" fill="#d9e2e7" stroke="#26304d" stroke-width="2"/><g><path d="M22-12Q34-34 74-34Q112-34 122-10V10Q112 34 74 34Q34 34 22 12Z" fill="#5fa7c4" stroke="#26304d" stroke-width="3"/><path d="M46-29Q42 0 46 29M70-33Q66 0 70 33M94-30Q91 0 94 30" stroke="#26304d" stroke-width="2" fill="none" opacity=".55"/>${b.on?`<animateTransform attributeName="transform" type="scale" values="1 1;1 .62;1 1;1 1" keyTimes="0;.18;.42;1" dur="${(60/({slow:8,mid:14,fast:30}[b.pace])).toFixed(2)}s" repeatCount="indefinite"/>`:''}</g></g>`}
+    <defs><linearGradient id="${pid}bag" x2="0" y2="1"><stop stop-color="#357586"/><stop offset=".29" stop-color="#94d7dd"/><stop offset=".65" stop-color="#519cae"/><stop offset="1" stop-color="#285e70"/></linearGradient></defs><g transform="translate(192 180) rotate(20)"><rect x="0" y="-9" width="22" height="18" fill="#d9e2e7" stroke="#365c69" stroke-width="2"/><g><path d="M22-12Q34-34 74-34Q112-34 122-10V10Q112 34 74 34Q34 34 22 12Z" fill="url(#${pid}bag)" stroke="#365c69" stroke-width="3"/><path d="M46-29Q42 0 46 29M70-33Q66 0 70 33M94-30Q91 0 94 30" stroke="#365c69" stroke-width="2" fill="none" opacity=".55"/>${b.on?`<animateTransform attributeName="transform" type="scale" values="1 1;1 .62;1 1;1 1" keyTimes="0;.18;.42;1" dur="${(60/({slow:8,mid:14,fast:30}[b.pace])).toFixed(2)}s" repeatCount="indefinite"/>`:''}</g></g>`}
   const o2dev=()=>/リザーバー/.test(n.o2name)?`<path d="M180 121Q193 121 199 136L224 168Q231 182 219 200Q211 216 180 219Q149 216 141 200Q129 182 136 168L161 136Q167 121 180 121Z" fill="#b8e9ec" fill-opacity=".4" stroke="#26304d" stroke-width="3"/><path d="M156 226h48q9 34 0 70h-48q-9-34 0-70z" fill="#dff0e6" fill-opacity=".85" stroke="#26304d" stroke-width="2.6"/><path d="M172 214h16v12h-16z" fill="#cfe2ee" stroke="#26304d"/>`
-    :`<g fill="none" stroke-linecap="round"><path d="M0 300C60 300 96 270 110 230C116 200 104 170 91 144Q108 132 130 150C150 166 160 160 172 158M269 144Q252 132 230 150C210 166 200 160 188 158" stroke="#315f58" stroke-width="7"/><path d="M0 300C60 300 96 270 110 230C116 200 104 170 91 144Q108 132 130 150C150 166 160 160 172 158M269 144Q252 132 230 150C210 166 200 160 188 158" stroke="#a1d5bd" stroke-width="5"/></g><rect x="168" y="157" width="24" height="9" rx="4" fill="#cfe9d8" stroke="#7fae8f"/>`;
+    :`<g fill="none" stroke-linecap="round"><path d="M0 300C60 300 96 270 110 230C116 200 104 170 91 144Q108 132 130 150C150 166 160 160 172 158M269 144Q252 132 230 150C210 166 200 160 188 158" stroke="#315f58" stroke-width="5"/><path d="M0 300C60 300 96 270 110 230C116 200 104 170 91 144Q108 132 130 150C150 166 160 160 172 158M269 144Q252 132 230 150C210 166 200 160 188 158" stroke="#a1d5bd" stroke-width="3"/></g><rect x="168" y="157" width="24" height="9" rx="4" fill="#cfe9d8" stroke="#7fae8f"/>`;
   // 絵に出す様子：目、苦しさ、顔色、胸の上がり（1回換気量に合わせる）
   const look3=()=>{const v=(n.pr?n.pr.vt:0)/p.weight,eye=n.cs>98?2:n.cs>86?1:0;return{eye,dist:eye===2?0:Math.round(Math.max(n.dis*.95,n.linked()&&n.disc>.45?.9:0)*3)/3,cy:p.spo2<84,rise:v<2.5?0:v<4.5?1:v<6.5?2:3,rr:Math.round(p.rr/4)*4}};
   let sig='';
   function draw(){
     let g=person({who,id:pid,...look3()});
     if(n.vom&&m.how==='off')g+=VOM;
-    if(m.how!=='off')g+=mask()+(m.how==='hand'?glove(142,158,1)+glove(218,158,-1):'');
+    if(m.how!=='off')g+=mask();
     else if(b.on)g+=bvmSvg();else g+=o2dev();
     svg.innerHTML=g;
   }
