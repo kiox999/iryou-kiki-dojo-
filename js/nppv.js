@@ -178,12 +178,20 @@ document.head.appendChild(el(`<style>
 .nv-ctl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin-top:14px;color:#26343c}
 .nv-ctl button{cursor:pointer}.nv-ctl button:disabled{opacity:.45}
 .nv-mute{width:54px;min-height:54px;border-radius:12px;border:1px solid #a88a1c;background:linear-gradient(#ffe27a,#efc233);color:#3b2f00;display:grid;place-items:center;padding:4px 0}.nv-mute svg{width:24px;height:24px}.nv-mute span{font-size:11px;font-weight:700}.nv-mute.on{box-shadow:inset 0 2px 5px #8a6d00}
-.nv-pad{display:flex;justify-content:center;gap:8px}.nv-pad button{width:52px;height:50px;border-radius:12px;border:1px solid #8b9690;background:linear-gradient(#fff,#d9dfda);color:#26343c;font-size:18px;touch-action:manipulation;user-select:none}.nv-pad .ok{width:64px;font-size:15px;font-weight:700}
+.nv-kn{display:grid;justify-items:center;gap:4px}
+.nv-knob{position:relative;width:122px;height:122px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fbfcfb,#a9b2ac 72%);box-shadow:0 6px 12px -4px rgba(0,0,0,.5),inset 0 2px 3px #fff;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline-offset:4px}
+.nv-knob:active{cursor:grabbing}.nv-knob.on{box-shadow:0 0 0 4px #f0a21c,0 6px 12px -4px rgba(0,0,0,.5)}
+.nv-knob .rg{position:absolute;inset:6px;border-radius:50%;background:repeating-conic-gradient(#5d6a72 0 6deg,#46535b 6deg 12deg);box-shadow:inset 0 2px 4px rgba(0,0,0,.5)}
+.nv-knob .rg i{position:absolute;left:50%;top:5px;width:9px;height:9px;margin-left:-4.5px;border-radius:50%;background:#fff}
+.nv-knob .cp{position:absolute;inset:32px;border-radius:50%;display:grid;place-items:center;background:radial-gradient(circle at 40% 32%,#fff,#c3cbc5);box-shadow:0 2px 4px rgba(0,0,0,.5);color:#26343c;font-size:13px;font-weight:700;cursor:pointer;transition:transform .08s}
+.nv-knob.pr .cp{transform:scale(.92);filter:brightness(.88)}
+@media(max-width:360px){.nv-tab button{font-size:11px;letter-spacing:-.04em;white-space:nowrap}}
+.nv-kh{font-size:12px;min-height:18px;line-height:1.5;white-space:nowrap}
 .nv-pwr{display:grid;justify-items:center;gap:2px;min-width:72px}.nv-pwr button{width:58px;height:58px;border-radius:50%;border:3px solid #8b9690;background:radial-gradient(circle at 50% 35%,#5b6b74,#33424b);color:#dfe8ee;display:grid;place-items:center}.nv-pwr svg{width:30px;height:30px}
 .nv-pwr button.on{border-color:#39b56a;color:#8ff0b2;box-shadow:0 0 10px #39b56a88}.nv-pwr span{font-size:12px;font-weight:700;white-space:nowrap}
 .nv-prep{padding:34px 18px;text-align:center}.nv-prep p{margin:0 0 12px;color:#27435c;font-size:15px}
 .nv-prep .bar{height:8px;border-radius:9px;background:#c3d3e2;overflow:hidden;margin:12px auto 0;max-width:320px}.nv-prep .bar i{display:block;height:100%;background:#2f8f5a}
-@media(max-width:420px){.nv-body{padding:11px 10px 12px}.nv-ctl{gap:6px}.nv-pad{gap:5px}.nv-pad button{width:44px}.nv-pad .ok{width:54px}.nv-num b,.nv-set b{font-size:21px}.nv-pwr{min-width:64px}}
+@media(max-width:420px){.nv-body{padding:11px 10px 12px}.nv-ctl{gap:6px}.nv-num b,.nv-set b{font-size:21px}.nv-pwr{min-width:64px}}
 .chap table+h3{margin-top:22px}.chap h3{margin-bottom:6px}
 .dcard .device-nppv{background:url("artwork/nppv.svg") center/contain no-repeat}
 </style>`));
@@ -346,9 +354,9 @@ function renderDev(p,opt={}){
         <div class="nv-tab" role="group" aria-label="画面の切り替え">${[['mon','モニター'],['wave','波形'],['set','設定'],['calc','換気量計算']].map(([k,l])=>`<button type="button" data-p="${k}">${l}</button>`).join('')}</div>
       </div></div></div>
       <div class="nv-ctl"><button class="nv-mute" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.6 1.6H4.4zM10 20.5h4M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>消音</span></button>
-        <div class="nv-pad"><button type="button" data-j="-1" aria-label="下げる">▼</button><button type="button" data-j="1" aria-label="上げる">▲</button><button type="button" class="ok" data-j="ok">決定</button></div>
+        <div class="nv-kn"><div class="nv-knob" role="slider" tabindex="0" aria-label="つまみ（回して変え、真ん中を押して決定）" aria-valuetext=""><div class="rg"><i></i></div><div class="cp">押す</div></div><span class="nv-kh"></span></div>
         <div class="nv-pwr"><button class="k-start" type="button" aria-label="スタート・ストップ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8M7.3 6.6a7.2 7.2 0 1 0 9.4 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><span>スタート</span></div></div></div></div>`);
-  const cv=$('canvas',root),pad=$('.nv-pad',root);let W=0,H=0,cur=null,val=null,page='mon',cc=null,stopT=0;
+  const cv=$('canvas',root),kn=$('.nv-knob',root),cp=$('.cp',kn);let W=0,H=0,cur=null,val=null,page='mon',cc=null,stopT=0;
   const calc={sex:/女/.test(p.label)?'女':'男',h:p.height||160,k:7,f:20};
   const fit=()=>{const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width)return;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cv.getContext('2d').setTransform(d,0,0,d,0,0)};
   if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);
@@ -358,21 +366,31 @@ function renderDev(p,opt={}){
   const view=()=>{root.dataset.page=page;$$('[data-p]',root).forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===page));keys();
     CALC.forEach(([k])=>{const b=$(`[data-c=${k}]`,root);$('b',b).textContent=calc[k];b.setAttribute('aria-pressed',cc===k)});const w=pbw();$('.c-w',root).textContent=fmt(w,1);$('.c-v',root).textContent=Math.round(w*calc.k/5)*5;
     $('[data-pg=calc] .nv-live',root).textContent=`分時換気量の目安 ${fmt(w*calc.k*calc.f/1000,1)} L/分`;
-    const act=page==='set'&&cur!=null||page==='calc'&&cc!=null;$$('button',pad).forEach(b=>b.disabled=b.dataset.j==='ok'?!(page==='set'&&cur!=null):!act)};
+    const act=page==='set'&&cur!=null||page==='calc'&&cc!=null;kn.classList.toggle('on',act);kn.setAttribute('aria-valuetext',page==='set'&&cur!=null?setName(cur,s.mode)+' '+showV(cur,val):page==='calc'&&cc?String(calc[cc]):'');hint(act?(page==='set'?'回す → 押して決定':'回して変える'):page==='set'||page==='calc'?'項目をタッチ':'')};
+  const hint=x=>{const h=$('.nv-kh',root);if(h.textContent!==x)h.textContent=x};
   const go=k=>{page=k;cur=null;cc=null;view();fit();draw()};
   const step1=d=>{if(page==='calc'&&cc){if(cc==='sex')calc.sex=calc.sex==='男'?'女':'男';else{const r=CALC.find(x=>x[0]===cc)[3];calc[cc]=clamp(calc[cc]+d*r[2],r[0],r[1])}view();return}
     if(cur==null)return;if(cur==='mode'){const M=Object.keys(MODE);val=M[(M.indexOf(val)+d+M.length)%M.length]}else{const r=SETS.find(x=>x[0]===cur)[3];val=clamp(Math.round((val+r[2]*d)*10)/10,r[0],r[1])}view()};
-  let rep=0;const stopRep=()=>{clearTimeout(rep);clearInterval(rep);rep=0};
-  pad.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-j="1"],[data-j="-1"]');if(!t||t.disabled)return;stopRep();rep=setTimeout(()=>{rep=setInterval(()=>step1(+t.dataset.j),110)},450)});
-  ['pointerup','pointerleave','pointercancel'].forEach(k=>pad.addEventListener(k,stopRep));
+  /* つまみ：外側をなぞって回す、真ん中を押して決定（人工呼吸器道場と同じ操作） */
+  const push=()=>{if(page==='calc'){cc=null;view();return}
+    if(cur==null){hint(page==='set'?'項目をタッチ':'「設定」を開く');return}
+    let v=val;const old=s[cur],k=cur;
+    if(k==='ipap')v=Math.max(v,s.epap);if(k==='epap'){if(s.mode==='CPAP')s.ipap=Math.max(s.ipap,v);else v=Math.min(v,s.ipap)}
+    if(v!==old){const was=n.peak();s[k]=v;if(n.peak()-was>4&&n.linked())n.startle=Math.min(.7,n.startle+.15);chg('set',k,{v,old})}cur=null;view()};
+  let deg=0;const rot=d=>{deg+=d*18;$('.rg',kn).style.transform=`rotate(${deg}deg)`;if(page==='set'&&cur!=null||page==='calc'&&cc){step1(d);D.beep(1500,.012,.015)}else hint(page==='set'||page==='calc'?'先に項目をタッチ':'「設定」を開く')};
+  let drag=null,turned=0,cap=false;
+  const ang=e=>{const r=kn.getBoundingClientRect();return Math.atan2(e.clientY-(r.top+r.height/2),e.clientX-(r.left+r.width/2))*180/Math.PI};
+  const inCap=e=>{const r=cp.getBoundingClientRect();return Math.hypot(e.clientX-(r.left+r.width/2),e.clientY-(r.top+r.height/2))<=r.width/2+2};
+  kn.addEventListener('pointerdown',e=>{e.preventDefault();kn.focus({preventScroll:true});try{kn.setPointerCapture(e.pointerId)}catch(x){}if(inCap(e)){cap=true;drag=null;kn.classList.add('pr')}else{cap=false;drag=ang(e);turned=0}});
+  kn.addEventListener('pointermove',e=>{if(drag==null)return;const a=ang(e);let d=a-drag;if(d>180)d-=360;if(d<-180)d+=360;drag=a;turned+=d;while(turned>=18){turned-=18;rot(1)}while(turned<=-18){turned+=18;rot(-1)}});
+  kn.addEventListener('pointerup',e=>{if(cap&&inCap(e))push();cap=false;drag=null;kn.classList.remove('pr')});
+  kn.addEventListener('pointercancel',()=>{cap=false;drag=null;kn.classList.remove('pr')});
+  kn.addEventListener('wheel',e=>{e.preventDefault();rot(e.deltaY<0?1:-1)},{passive:false});
+  kn.addEventListener('keydown',e=>{const k=e.key;if(k==='ArrowUp'||k==='ArrowRight')rot(1);else if(k==='ArrowDown'||k==='ArrowLeft')rot(-1);else if(k==='Enter'||k===' ')push();else if(k==='Escape'){cur=null;cc=null;view()}else return;e.preventDefault()});
   root.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
     if(d.p){go(d.p);return}
     if(d.c){cc=cc===d.c?null:d.c;view();return}
     if(d.s){if(cur===d.s)cur=null;else{cur=d.s;val=s[cur]}view();return}
-    if(d.j==='ok'){if(cur==null)return;let v=val,old=s[cur];const k=cur;
-      if(k==='ipap')v=Math.max(v,s.epap);if(k==='epap'){if(s.mode==='CPAP')s.ipap=Math.max(s.ipap,v);else v=Math.min(v,s.ipap)}
-      if(v!==old){const was=n.peak();s[k]=v;if(n.peak()-was>4&&n.linked())n.startle=Math.min(.7,n.startle+.15);chg('set',k,{v,old})}cur=null;view();return}
-    if(d.j){step1(+d.j);return}
     if(t.classList.contains('nv-mute')){mute=Date.now()+120000;shown=9;return}
     if(t.classList.contains('k-start')){
       if(!n.ready)return;
@@ -561,7 +579,7 @@ const SCN=[
  speed:1,speeds:SPD,timeout:3600,patient:{...PT.copd,label:'練習用 男性'},monitor:MON,
  lead:`<p>操作の練習です。課題を左から順にやってみましょう。わからなければ「ヒントを見る」を押してください。</p>`,order:`<div class="rx">S/T　IPAP 8・EPAP 4・回数 15 で開始</div><p>SpO₂ 88〜92%</p>`,
  steps:[['size','① ゲージで測ってサイズを合わせる'],['hand','② スタートして、マスクを手で当てる'],['strap','③ ベルトで固定し、リークを 40 以下に'],['ipap','④ IPAP を 14 に上げる'],['fio2','⑤ FiO₂ を動かして SpO₂ 88〜92%'],['look','⑥ 視診・聴診する'],['abg','⑦ 血液ガスを測る']],
- tips:['① 「患者とマスク」の「ゲージで測る」を押し、記録に出たサイズを選ぶ。','② 装置の「スタート」→ マスクの「手で当てる」。胸の上がりと波形を見る。','③ 「ベルトで固定」。リークが多いときは「当て直す」→ それでもだめなら1段だけ「締める」。','④ 装置の「設定」を開き、IPAP を選ぶ → ▲ で 14 → 「決定」。1回換気量が増えるのを見る。','⑤ 同じように「FiO₂」を下げる。SpO₂ が落ち着くまで少し待つ（右上の速さで早送りできる）。','⑥ 「処置・評価」の「視診・聴診する」。','⑦ 「検査」の「血液ガスを測る」。'],
+ tips:['① 「患者とマスク」の「ゲージで測る」を押し、記録に出たサイズを選ぶ。','② 装置の「スタート」→ マスクの「手で当てる」。胸の上がりと波形を見る。','③ 「ベルトで固定」。リークが多いときは「当て直す」→ それでもだめなら1段だけ「締める」。','④ 装置の「設定」を開き、IPAP をタッチ → つまみの外側をなぞって 14 まで回す → 真ん中を押して決定。1回換気量が増えるのを見る。','⑤ 同じように「FiO₂」を下げる。SpO₂ が落ち着くまで少し待つ（右上の速さで早送りできる）。','⑥ 「処置・評価」の「視診・聴診する」。','⑦ 「検査」の「血液ガスを測る」。'],
  acts:acts(['look','jcs','talk']),
  build:ctx=>build(ctx,{lung:'copd',co2:70,set:{fio2:45},mask:{size:'L',tens:2}},{on:(k,v)=>{if(k==='gauge')ctx.s.g=1},abg:()=>ctx.mark('abg')}),
  check(ctx,dt){const n=ctx.s.n,p=ctx.patient;if(ctx.s.g&&n.mask.size===n.need)ctx.mark('size');if(n.linked()&&n.mask.how==='hand')ctx.mark('hand');
