@@ -66,7 +66,7 @@ function probe(c){
   const T=(N-W)*dt/60,k=N-W,nb=z.n-n0;
   const sum=vts.reduce((a,b)=>a+b,0);
   return{vts,T,rr:vts.length/T,vt:vts.length?sum/vts.length:0,mv:sum/1000/T,leak:lk/k,pk,pmean:pmn/k,
-    timed:nb?(z.tim-t0)/nb:0,miss:z.eff-e0?(z.miss-m0)/(z.eff-e0):0,auto:z.V/c.lung.C};
+    timed:nb?(z.tim-t0)/nb:0,miss:!c.lung.fl&&nb>=.75*(z.eff-e0)?0:z.eff-e0?(z.miss-m0)/(z.eff-e0):0,auto:z.V/c.lung.C};
 }
 const LUNG={
   copd:{C:46,R:14,fl:6,pm0:18.5,vdA:115,vdx:.42,vco2:.2,shunt:.15,grad:40,hco3:35},
@@ -79,15 +79,15 @@ function install(p,o={}){
   const lung=Object.assign({},LUNG[o.lung||'copd'],o.lungX||{});
   const n={lung,set:newSet(o.set),mask:newMask(o.mask),need:o.need||'M',on:!!o.on,ready:o.ready!==false,prep:null,
     bvm:{has:!!o.bvm,on:false,pace:'mid',two:false},o2:o.o2??.28,o2name:o.o2name||'鼻カニュラ 1 L/min',
-    cs:o.co2||70,dis:.6,disc:o.disc||0,talk:0,startle:0,gas:0,sec:o.sec||0,wet:0,skin:0,meds:0,pullT:0,pulls:0,onT:0,pr:null,prT:9,kx:'',worsen:o.worsen||0,map0:p.baseMap,hr0:p.baseHr,ev:()=>{}};
+    cs:o.co2||70,dis:o.dis??.6,disc:o.disc||0,talk:0,startle:0,gas:0,sec:o.sec||0,wet:0,skin:0,meds:0,pullT:0,pulls:0,onT:0,pr:null,prT:9,kx:'',worsen:o.worsen||0,map0:p.baseMap,hr0:p.baseHr,ev:()=>{}};
   p.niv=n;p.co2=o.co2||70;p.resp.hco3=lung.hco3;p.resp.copd=1;p.fio2=o.fio2??n.o2;
   const linked=()=>n.on&&n.mask.how!=='off';
-  n.linked=linked;
+  n.linked=linked;n.peak=()=>n.set.mode==='CPAP'?n.set.epap:Math.max(n.set.ipap,n.set.epap);
   n.cond=()=>{const k=narcOf(p),L=n.lung,sup=n.pr&&linked()?clamp(n.pr.vt/(7*p.weight),0,1):0;
     n.sup=sup;const dis=n.dis;
-    return{on:linked(),set:n.set,gap:gap(n.mask,n.need,n.set.ipap),
-      lung:{C:L.C,R:(L.R*(1-.3*n.meds)+n.sec*14),fl:L.fl*(1-.2*n.meds)*(linked()?1:.4)},
-      rrN:mix(17+13*dis,9,k),pm:L.pf&&linked()?L.pf:mix(L.pm0*(.38+.62*dis)*clamp((p.co2-(L.hco3/.6-16))/16,.12,1),L.pm0*.36,k)}};
+    return{on:linked(),set:n.set,gap:gap(n.mask,n.need,n.peak()),
+      lung:{C:L.C,R:(L.R*(1-.3*n.meds)+n.sec*14+Math.max(0,(L.obs||0)-(linked()?n.set.epap:6))*(L.obk||3.2)),fl:L.fl*(1-.2*n.meds)*(linked()?1:.4)},
+      rrN:mix(17+(L.rrx||13)*dis,9,k),pm:(L.reg?clamp(1+(p.co2-L.reg)*.2,.45,3.2):1)*(L.pf&&linked()?L.pf:mix(L.pm0*(.38+.62*dis)*clamp((p.co2-(L.hco3/.6-16))/16,.12,1),L.pm0*.36,k))}};
   const narcOf=q=>sm(q.niv.cs,84,112);n.narc=()=>narcOf(p);
   const calcSp=()=>{const L=n.lung,mp=linked()?n.set.epap+(n.pr?(n.pr.pmean-n.set.epap)*.5:0):0;
     const PA=Math.max(0,p.fio2*713-p.co2/.8);
@@ -109,18 +109,18 @@ function install(p,o={}){
     if(n.prT>=5||kx!==n.kx){n.kx=kx;n.prT=0;n.vent()}
     const lk=linked(),q=n.pr,nar=narcOf(p);
     // CO2：産生と肺胞換気のつり合い（無換気なら毎分 2 mmHg ほど上がり、下がるときは体の奥から出てくるぶん遅い）。意識は CO2 に数分遅れてついてくる
-    const flx=863*n.lung.vco2-q.va*p.co2;p.co2=clamp(p.co2+flx/(flx>0?85:135)*dt/60+n.worsen*dt/60,28,160);
+    const flx=863*n.lung.vco2-q.va*p.co2;p.co2=clamp(p.co2+flx/(flx>0?85:135*(n.lung.slow||1))*dt/60+n.worsen*dt/60,28,160);
     n.cs+=(p.co2-n.cs)*(1-Math.exp(-dt/200));
     // 酸素
     const f=lk?n.set.fio2/100:n.bvm.on?.9:n.o2;p.fio2+=(f-p.fio2)*(1-Math.exp(-dt/12));
     calcSp();p.spo2+=(p.spTarget-p.spo2)*(1-Math.exp(-dt/22));
     // 呼吸のつらさ
-    const dt0=clamp((p.co2-52)/45,0,.6)+(1-(n.sup||0))*.4+(p.spo2<85?.2:0)+n.sec*.2;n.dis+=(clamp(dt0,0,1)-n.dis)*(1-Math.exp(-dt/90));
+    const dt0=clamp((p.co2-52)/45,0,.6)+(1-(n.sup||0))*.4+(p.spo2<85?.2:0)+n.sec*.2+(n.load||0);n.dis+=(clamp(dt0,0,1)-n.dis)*(1-Math.exp(-dt/90));
     // モニターの呼吸数は胸の動きを数えるので、装置が拾えなかった呼吸も入る
     p.rr+=(Math.max(q.rr||0,n.bvm.on&&!lk?0:p.rrN||0)-p.rr)*(1-Math.exp(-dt/8));
     // 胃に入る空気・痰・皮膚
     if(n.bvm.on&&!lk)n.gas+=dt/60*({slow:.02,mid:.045,fast:.3}[n.bvm.pace]);
-    else if(lk&&n.set.ipap>20)n.gas+=dt/60*(n.set.ipap-20)*.004;
+    else if(lk&&n.peak()>20)n.gas+=dt/60*(n.peak()-20)*.004;
     if(lk)n.skin+=dt/3600*(n.mask.tens>=4?(n.mask.tens-3)*1.6:.25)*(n.pad||n.mask.pad?.35:1);
     n.meds=n.medsOn?n.meds+(1-n.meds)*(1-Math.exp(-dt/900)):n.meds;
     if(n.mask.how==='strap'&&n.mask.tens<=2)n.mask.shift=Math.min(1,n.mask.shift+dt/1800);
@@ -152,28 +152,38 @@ document.head.appendChild(el(`<style>
 .nv-lab+.ctl{margin-top:4px}.nv-fit{align-self:center;font-size:14px;flex:1 1 9em}
 .nv-bvm{margin-top:14px;padding-top:2px;border-top:1px dashed var(--dev2)}
 .nv{background:var(--dev);border-color:var(--dev2)}
-.nv-scr{background:#071015;color:#dfeaf2;border-radius:12px;overflow:hidden;border:5px solid #26313a}
-.nv-top{display:flex;gap:8px;align-items:center;padding:6px 10px;background:#12212b;font-size:13px;min-height:36px}
-.nv-top b{font-size:15px;white-space:nowrap}.nv-al{flex:1;min-width:0;border-radius:6px;padding:2px 8px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#8fa6b5;font-size:13px}
-.nv-al.on{background:#e4572e;color:#fff}.nv-al.note2{background:#1c4a63;color:#d6f0ff}
-.nv-mute{flex:none;border:1px solid #3c5361;background:#1b2d38;color:#dfeaf2;border-radius:8px;min-height:32px;padding:2px 10px;font-size:12px}
-.nv-cv{display:block;width:100%;height:250px}
-.nv-num{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:#22333e}
-.nv-num>div{background:#0b1820;padding:6px 8px;min-width:0}.nv-num small{display:block;font-size:11px;color:#9db4c2;white-space:nowrap}
-.nv-num b{font:600 24px/1.1 "Share Tech Mono",monospace;color:#fff}.nv-num .bad b{color:#ff8d6b}.nv-num i{font-style:normal;font-size:10px;color:#7f97a6;margin-left:3px}
-.nv-set{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px;padding:8px;background:#12212b}
-.nv-set button{border:1px solid #35505f;background:linear-gradient(#24404f,#1a303c);color:#fff;border-radius:9px;min-height:56px;padding:4px 2px;line-height:1.15}
-.nv-set button small{display:block;font-size:11px;color:#a9c3d1}.nv-set button b{font:600 21px "Share Tech Mono",monospace}
-.nv-set button[aria-pressed=true]{background:#ffd23f;color:#1b1600;border-color:#ffd23f}.nv-set button[aria-pressed=true] small{color:#4a3d00}
-.nv-set button:disabled{opacity:.35}
-.nv-adj{display:flex;gap:8px;align-items:center;padding:8px;background:#0b1820;flex-wrap:wrap}.nv-adj[hidden]{display:none}
-.nv-adj .v{flex:1 1 7em;font-size:14px}.nv-adj .v b{font:600 26px "Share Tech Mono",monospace;color:#ffd23f;margin:0 4px}
-.nv-adj button{min-height:46px;min-width:52px;border-radius:10px;border:1px solid #47606f;background:#20333f;color:#fff;font-size:18px;font-weight:700}
-.nv-adj .ok{background:#2a9a58;border-color:#2a9a58;font-size:15px;padding:0 16px}.nv-adj .no{font-size:14px;font-weight:500;padding:0 12px}
-.nv-keys{display:flex;gap:10px;margin-top:12px}.nv-keys .k{flex:1;height:52px;font-size:15px}
-.nv-prep{padding:26px 18px;text-align:center;background:#0b1820}.nv-prep p{margin:0 0 12px;color:#cfe0ea;font-size:15px}
-.nv-prep .bar{height:8px;border-radius:9px;background:#22333e;overflow:hidden;margin:12px auto 0;max-width:320px}.nv-prep .bar i{display:block;height:100%;background:#3ef0a0}
-@media(max-width:520px){.nv-cv{height:200px}.nv-adj .v{flex-basis:100%}.nv-adj button{flex:1}}
+.nv-body{border-radius:26px 26px 34px 34px;padding:16px 16px 14px;background:linear-gradient(#f1f3f0,#dfe3df 60%,#c7cdc8);box-shadow:inset 0 2px 0 #fff,inset 0 -5px 9px #9aa39c,0 4px 10px rgba(0,0,0,.18)}
+.nv-bez{background:#33424b;border-radius:14px;padding:9px;box-shadow:inset 0 2px 5px #18222a}
+.nv-scr{background:#e4edf6;color:#12283c;border-radius:6px;overflow:hidden}
+.nv-top{display:flex;gap:8px;align-items:center;padding:4px 8px;background:#2f5f8f;color:#fff;font-size:13px;min-height:34px}
+.nv-top b{font-size:15px;white-space:nowrap}.nv-pw{font-style:normal;font-size:11px;border:1px solid #bcd3ea;border-radius:4px;padding:0 5px;flex:none}
+.nv-al{flex:1;min-width:0;border-radius:4px;padding:2px 8px;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#d3e4f4;font-size:13px}
+.nv-al.on{background:#d6322a;color:#fff}.nv-al.note2{background:#dcefff;color:#173a5a}
+.nv-pg{display:none}.nv[data-page=mon] [data-pg=mon]{display:flex;gap:6px;padding:6px 6px 0}.nv[data-page=set] [data-pg=set],.nv[data-page=calc] [data-pg=calc]{display:block;padding:6px 6px 0}
+.nv-g{position:relative;flex:none;width:34px;background:#fff;border:1px solid #8fa9c2;border-radius:3px;overflow:hidden}
+.nv-g i{position:absolute;left:0;right:0;bottom:0;background:linear-gradient(90deg,#4a90d2,#7db5e8);transition:height .06s linear}.nv-g u{position:absolute;left:0;right:0;height:2px;background:#d6322a}
+.nv-g span{position:absolute;right:2px;font-size:10px;color:#4c6277;line-height:1}.nv-g span:nth-of-type(1){top:2px}.nv-g span:nth-of-type(2){bottom:2px}
+.nv-num{flex:1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+.nv-num>div,.nv-set>*{background:#fff;border:1px solid #8fa9c2;border-radius:4px;overflow:hidden;min-width:0;text-align:center;padding:0 0 3px;color:#12283c}
+.nv-num small,.nv-set small{display:block;font-size:12px;line-height:1.5;background:#c3d8ec;color:#173a5a;font-weight:700;white-space:nowrap}
+.nv-num b,.nv-set b{font:600 23px/1.25 "Share Tech Mono","Zen Kaku Gothic New",monospace;display:block}.nv-num i,.nv-set i{display:block;font-style:normal;font-size:10.5px;line-height:1.2;color:#4c6277;min-height:12px}
+.nv-num .bad{border-color:#d6322a}.nv-num .bad b{color:#c1271f}
+.nv-cv{display:block;width:calc(100% - 12px);margin:6px 6px 0;height:128px;border:1px solid #8fa9c2;border-radius:4px}.nv[data-page=wave] .nv-cv{height:268px}.nv[data-page=set] .nv-cv,.nv[data-page=calc] .nv-cv{display:none}
+.nv-set{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.nv-set button{min-height:70px;cursor:pointer;display:flex;flex-direction:column;justify-content:flex-start;align-items:stretch;font-family:inherit}
+.nv-set button[aria-pressed=true]{outline:3px solid #f0a21c;outline-offset:-1px;background:#fff6dd}.nv-set button.ed b{color:#b45309}.nv-set button:disabled{opacity:.38}
+.nv-set .out{background:#eef7ef}.nv-set .out small{background:#c5e0ca;color:#1c4a2a}
+.nv-live{margin:6px 0 0!important;font-size:13px;min-height:22px;color:#27435c}
+.nv-tab{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;padding:6px}
+.nv-tab button{min-height:40px;border:1px solid #8fa9c2;border-radius:4px;background:#d2e1f0;color:#173a5a;font-size:13px;font-weight:700;padding:0 2px}.nv-tab button[aria-pressed=true]{background:#2f5f8f;color:#fff;border-color:#2f5f8f}
+.nv-ctl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin-top:14px;color:#26343c}
+.nv-ctl button{cursor:pointer}.nv-ctl button:disabled{opacity:.45}
+.nv-mute{width:54px;min-height:54px;border-radius:12px;border:1px solid #a88a1c;background:linear-gradient(#ffe27a,#efc233);color:#3b2f00;display:grid;place-items:center;padding:4px 0}.nv-mute svg{width:24px;height:24px}.nv-mute span{font-size:11px;font-weight:700}.nv-mute.on{box-shadow:inset 0 2px 5px #8a6d00}
+.nv-pad{display:flex;justify-content:center;gap:8px}.nv-pad button{width:52px;height:50px;border-radius:12px;border:1px solid #8b9690;background:linear-gradient(#fff,#d9dfda);color:#26343c;font-size:18px;touch-action:manipulation;user-select:none}.nv-pad .ok{width:64px;font-size:15px;font-weight:700}
+.nv-pwr{display:grid;justify-items:center;gap:2px;min-width:72px}.nv-pwr button{width:58px;height:58px;border-radius:50%;border:3px solid #8b9690;background:radial-gradient(circle at 50% 35%,#5b6b74,#33424b);color:#dfe8ee;display:grid;place-items:center}.nv-pwr svg{width:30px;height:30px}
+.nv-pwr button.on{border-color:#39b56a;color:#8ff0b2;box-shadow:0 0 10px #39b56a88}.nv-pwr span{font-size:12px;font-weight:700;white-space:nowrap}
+.nv-prep{padding:34px 18px;text-align:center}.nv-prep p{margin:0 0 12px;color:#27435c;font-size:15px}
+.nv-prep .bar{height:8px;border-radius:9px;background:#c3d3e2;overflow:hidden;margin:12px auto 0;max-width:320px}.nv-prep .bar i{display:block;height:100%;background:#2f8f5a}
+@media(max-width:420px){.nv-body{padding:11px 10px 12px}.nv-ctl{gap:6px}.nv-pad{gap:5px}.nv-pad button{width:44px}.nv-pad .ok{width:54px}.nv-num b,.nv-set b{font-size:21px}.nv-pwr{min-width:64px}}
 .chap table+h3{margin-top:22px}.chap h3{margin-bottom:6px}
 .dcard .device-nppv{background:url("artwork/nppv.svg") center/contain no-repeat}
 </style>`));
@@ -220,7 +230,7 @@ function renderPt(p,opt={}){
   root.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
     if(d.how&&d.how!==m.how){const was=m.how;m.how=d.how;
       if(d.how!=='off'){if(b.on){b.on=false}if(was==='off')m.shift=0;
-        if(n.on&&was==='off')n.startle=Math.max(n.startle,clamp((n.set.ipap-9)/14,0,.7)*(d.how==='strap'?1:.45)*(1-n.talk*.5))}
+        if(n.on&&was==='off')n.startle=Math.max(n.startle,clamp((n.peak()-9)/14,0,.7)*(d.how==='strap'?1:.45)*(1-n.talk*.5))}
       chg('how',d.how)}
     if(d.sz&&d.sz!==m.size){m.size=d.sz;m.shift=0;chg('size',d.sz)}
     if(d.a==='tight'&&m.tens<5){m.tens++;chg('tens',m.tens)}if(d.a==='loose'&&m.tens>1){m.tens--;chg('tens',m.tens)}
@@ -314,49 +324,73 @@ function renderPt(p,opt={}){
   update();return{node:root,update};
 }
 
-/* NPPV の装置 */
+/* NPPV の装置（据え置きの小型機。特定の製品の再現ではない） */
 const SETS=[['mode','モード','',null],['ipap','IPAP','cmH₂O',[4,30,1]],['epap','EPAP','cmH₂O',[3,15,1]],['rr','回数','回/分',[4,30,1]],['ti','吸気時間','秒',[.6,2,.1]],['rise','立ち上がり','',[1,5,1]],['fio2','FiO₂','%',[21,100,1]]];
 const showV=(k,v)=>k==='mode'?MODE[v]:k==='ti'?fmt(v,1):String(v);
+const setName=(k,mode)=>k==='epap'&&mode==='CPAP'?'CPAP':SETS.find(x=>x[0]===k)[1];
+const CALC=[['sex','性別',''],['h','身長','cm',[130,195,1]],['k','目標','mL/kg',[5,10,1]],['f','呼吸数','回/分',[8,35,1]]];
 function renderDev(p,opt={}){
   const n=p.niv,s=n.set,chg=(k,v,o)=>opt.onChange&&opt.onChange(k,v,o);
   const root=el(`<div class="dev nv"><div class="dev-cap"><b>NPPV 装置</b><span>二相性の陽圧・酸素ブレンダー付き</span></div>
-    <div class="nv-scr"><div class="nv-top"><b class="nv-mode"></b><span class="nv-al" role="status"></span><button class="nv-mute" type="button">消音</button></div>
+    <div class="nv-body"><div class="nv-bez"><div class="nv-scr">
+      <div class="nv-top"><b class="nv-mode"></b><span class="nv-al" role="status"></span><i class="nv-pw">AC</i></div>
       <div class="nv-prep" hidden><p></p><button class="btn pri" type="button">回路を組んで準備する</button><div class="bar" hidden><i style="width:0"></i></div></div>
-      <div class="nv-run"><canvas class="nv-cv" role="img" aria-label="圧・流量・換気量の波形"></canvas>
-      <div class="nv-num">${[['vt','1回換気量','mL'],['rr','呼吸数','/分'],['mv','分時換気量','L'],['lk','患者リーク','L/分'],['pk','最高圧','cmH₂O'],['sp','自発','%']].map(([k,l,u])=>`<div data-n="${k}"><small>${l}</small><b>--</b><i>${u}</i></div>`).join('')}</div>
-      <div class="nv-adj" hidden><span class="v"></span><button type="button" data-j="-1" aria-label="下げる">−</button><button type="button" data-j="1" aria-label="上げる">＋</button><button class="no" type="button" data-j="x">やめる</button><button class="ok" type="button" data-j="ok">適用</button></div>
-      <div class="nv-set">${SETS.map(([k,l,u])=>`<button type="button" data-s="${k}" aria-label="${l}を変える"><small>${l}</small><b></b></button>`).join('')}</div></div></div>
-    <div class="nv-keys"><button class="k k-start" type="button">換気を開始</button><button class="k k-stop" type="button">待機</button></div></div>`);
-  const cv=$('canvas',root),adj=$('.nv-adj',root);let W=0,H=0,cur=null,val=null;
+      <div class="nv-run">
+        <div class="nv-pg" data-pg="mon"><div class="nv-g" aria-hidden="true"><i></i><u></u><span>30</span><span>0</span></div>
+          <div class="nv-num">${[['vt','1回換気量','mL'],['rr','呼吸数','回/分'],['mv','分時換気量','L/分'],['lk','患者リーク','L/分'],['pk','最高圧','cmH₂O'],['sp','自発','%']].map(([k,l,u])=>`<div data-n="${k}"><small>${l}</small><b>--</b><i>${u}</i></div>`).join('')}</div></div>
+        <canvas class="nv-cv" role="img" aria-label="圧・流量・換気量の波形"></canvas>
+        <div class="nv-pg" data-pg="set"><div class="nv-set">${SETS.map(([k,l,u])=>`<button type="button" data-s="${k}"><small>${l}</small><b></b><i>${u}</i></button>`).join('')}</div>
+          <p class="nv-live"></p></div>
+        <div class="nv-pg" data-pg="calc"><div class="nv-set">${CALC.map(([k,l,u])=>`<button type="button" data-c="${k}"><small>${l}</small><b></b><i>${u}</i></button>`).join('')}<div class="out"><small>理想体重</small><b class="c-w"></b><i>kg</i></div><div class="out"><small>1回換気量</small><b class="c-v"></b><i>mL</i></div></div>
+          <p class="nv-live"></p></div>
+        <div class="nv-tab" role="group" aria-label="画面の切り替え">${[['mon','モニター'],['wave','波形'],['set','設定'],['calc','換気量計算']].map(([k,l])=>`<button type="button" data-p="${k}">${l}</button>`).join('')}</div>
+      </div></div></div>
+      <div class="nv-ctl"><button class="nv-mute" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 17V11a6 6 0 0 1 12 0v6l1.6 1.6H4.4zM10 20.5h4M4 4l16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg><span>消音</span></button>
+        <div class="nv-pad"><button type="button" data-j="-1" aria-label="下げる">▼</button><button type="button" data-j="1" aria-label="上げる">▲</button><button type="button" class="ok" data-j="ok">決定</button></div>
+        <div class="nv-pwr"><button class="k-start" type="button" aria-label="スタート・ストップ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.5v8M7.3 6.6a7.2 7.2 0 1 0 9.4 0" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg></button><span>スタート</span></div></div></div></div>`);
+  const cv=$('canvas',root),pad=$('.nv-pad',root);let W=0,H=0,cur=null,val=null,page='mon',cc=null,stopT=0;
+  const calc={sex:/女/.test(p.label)?'女':'男',h:p.height||160,k:7,f:20};
   const fit=()=>{const r=cv.getBoundingClientRect(),d=window.devicePixelRatio||1;if(!r.width)return;W=r.width;H=r.height;cv.width=W*d;cv.height=H*d;cv.getContext('2d').setTransform(d,0,0,d,0,0)};
   if(window.ResizeObserver)new ResizeObserver(fit).observe(cv);
-  const R=25,N=300,B={p:new Float32Array(N),f:new Float32Array(N),v:new Float32Array(N),k:new Array(N).fill(''),i:0};let z=newZ(),acc=0,mk='',mute=0,al={},ab=0,shown=1;
-  const keys=()=>SETS.forEach(([k])=>{const b=$(`[data-s=${k}]`,root);$('b',b).textContent=showV(k,s[k]);b.disabled=s.mode==='CPAP'&&['ipap','rr','ti','rise'].includes(k)});
-  const editor=()=>{keys();adj.hidden=cur==null;$$('[data-s]',root).forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===cur));if(cur==null)return;const d=SETS.find(x=>x[0]===cur);
-    $('.v',adj).innerHTML=`${esc(d[1])} ${esc(showV(cur,s[cur]))} →<b>${esc(showV(cur,val))}</b>${esc(d[2])}`};
+  const R=25,N=300,B={p:new Float32Array(N),f:new Float32Array(N),v:new Float32Array(N),k:new Array(N).fill(''),i:0};let z=newZ(),acc=0,mute=0,al={},ab=0,shown=1;
+  const keys=()=>SETS.forEach(([k,l])=>{const b=$(`[data-s=${k}]`,root),on=cur===k;$('small',b).textContent=setName(k,s.mode);$('b',b).textContent=showV(k,on?val:s[k]);b.classList.toggle('ed',on&&val!==s[k]);b.setAttribute('aria-pressed',on);b.disabled=s.mode==='CPAP'&&['ipap','rr','ti','rise'].includes(k)});
+  const pbw=()=>Math.max(30,(calc.sex==='男'?50:45.5)+.91*(calc.h-152.4));
+  const view=()=>{root.dataset.page=page;$$('[data-p]',root).forEach(b=>b.setAttribute('aria-pressed',b.dataset.p===page));keys();
+    CALC.forEach(([k])=>{const b=$(`[data-c=${k}]`,root);$('b',b).textContent=calc[k];b.setAttribute('aria-pressed',cc===k)});const w=pbw();$('.c-w',root).textContent=fmt(w,1);$('.c-v',root).textContent=Math.round(w*calc.k/5)*5;
+    $('[data-pg=calc] .nv-live',root).textContent=`分時換気量の目安 ${fmt(w*calc.k*calc.f/1000,1)} L/分`;
+    const act=page==='set'&&cur!=null||page==='calc'&&cc!=null;$$('button',pad).forEach(b=>b.disabled=b.dataset.j==='ok'?!(page==='set'&&cur!=null):!act)};
+  const go=k=>{page=k;cur=null;cc=null;view();fit();draw()};
+  const step1=d=>{if(page==='calc'&&cc){if(cc==='sex')calc.sex=calc.sex==='男'?'女':'男';else{const r=CALC.find(x=>x[0]===cc)[3];calc[cc]=clamp(calc[cc]+d*r[2],r[0],r[1])}view();return}
+    if(cur==null)return;if(cur==='mode'){const M=Object.keys(MODE);val=M[(M.indexOf(val)+d+M.length)%M.length]}else{const r=SETS.find(x=>x[0]===cur)[3];val=clamp(Math.round((val+r[2]*d)*10)/10,r[0],r[1])}view()};
+  let rep=0;const stopRep=()=>{clearTimeout(rep);clearInterval(rep);rep=0};
+  pad.addEventListener('pointerdown',e=>{const t=e.target.closest('[data-j="1"],[data-j="-1"]');if(!t||t.disabled)return;stopRep();rep=setTimeout(()=>{rep=setInterval(()=>step1(+t.dataset.j),110)},450)});
+  ['pointerup','pointerleave','pointercancel'].forEach(k=>pad.addEventListener(k,stopRep));
   root.addEventListener('click',e=>{const t=e.target.closest('button');if(!t)return;const d=t.dataset;
-    if(d.s){if(cur===d.s){cur=null}else{cur=d.s;val=s[cur]}editor();return}
-    if(d.j){if(cur==null)return;if(d.j==='x'){cur=null}else if(d.j==='ok'){let v=val,old=s[cur];const k=cur;
-        if(k==='ipap')v=Math.max(v,s.epap);if(k==='epap')v=Math.min(v,s.ipap);
-        if(v!==old){s[k]=v;if(k==='ipap'&&v-old>4&&n.linked())n.startle=Math.min(.7,n.startle+.15);chg('set',k,{v,old})}cur=null}
-      else if(cur==='mode'){const M=Object.keys(MODE);val=M[(M.indexOf(val)+(+d.j)+M.length)%M.length]}
-      else{const r=SETS.find(x=>x[0]===cur)[3];val=clamp(Math.round((val+r[2]*(+d.j))*10)/10,r[0],r[1])}
-      editor();return}
-    if(t.classList.contains('nv-mute')){mute=Date.now()+120000;return}
-    if(t.classList.contains('k-start')&&!n.on&&n.ready){n.on=true;if(n.mask.how!=='off')n.startle=Math.max(n.startle,clamp((s.ipap-9)/14,0,.7)*(n.mask.how==='strap'?1:.45)*(1-n.talk*.5));chg('power',true)}
-    if(t.classList.contains('k-stop')&&n.on){n.on=false;chg('power',false)}
+    if(d.p){go(d.p);return}
+    if(d.c){cc=cc===d.c?null:d.c;view();return}
+    if(d.s){if(cur===d.s)cur=null;else{cur=d.s;val=s[cur]}view();return}
+    if(d.j==='ok'){if(cur==null)return;let v=val,old=s[cur];const k=cur;
+      if(k==='ipap')v=Math.max(v,s.epap);if(k==='epap'){if(s.mode==='CPAP')s.ipap=Math.max(s.ipap,v);else v=Math.min(v,s.ipap)}
+      if(v!==old){const was=n.peak();s[k]=v;if(n.peak()-was>4&&n.linked())n.startle=Math.min(.7,n.startle+.15);chg('set',k,{v,old})}cur=null;view();return}
+    if(d.j){step1(+d.j);return}
+    if(t.classList.contains('nv-mute')){mute=Date.now()+120000;shown=9;return}
+    if(t.classList.contains('k-start')){
+      if(!n.ready)return;
+      if(!n.on){n.on=true;stopT=0;if(n.mask.how!=='off')n.startle=Math.max(n.startle,clamp((n.peak()-9)/14,0,.7)*(n.mask.how==='strap'?1:.45)*(1-n.talk*.5));chg('power',true)}
+      else if(Date.now()-stopT<5000){n.on=false;stopT=0;chg('power',false)}else stopT=Date.now();
+      shown=9;return}
     if(t.closest('.nv-prep'))chg('prep');
   });
   function draw(){
-    if(!W)fit();if(!W)return;const c=cv.getContext('2d');c.fillStyle='#071015';c.fillRect(0,0,W,H);const X=i=>W*i/(N-1);c.font='11px "Zen Kaku Gothic New",sans-serif';
-    const lane=[['圧 cmH₂O',B.p,0,Math.max(20,Math.ceil((Math.max(s.ipap,s.epap)+4)/10)*10),'#ffe14d'],['流量 L/分',B.f,-80,80,'#3ef06a'],['換気量 mL',B.v,0,800,'#4fe0ff']],h=H/3;
+    if(!W)fit();if(!W||page==='set'||page==='calc')return;const c=cv.getContext('2d');c.fillStyle='#fbfdff';c.fillRect(0,0,W,H);const X=i=>W*i/(N-1),F='"Zen Kaku Gothic New",sans-serif';c.font='11px '+F;
+    let lane=[['圧 cmH₂O',B.p,0,Math.max(20,Math.ceil((Math.max(s.ipap,s.epap)+4)/10)*10),'#0a5fb4'],['流量 L/分',B.f,-80,80,'#0d7a48'],['換気量 mL',B.v,0,800,'#9a4b00']];if(page==='mon')lane=lane.slice(0,2);const h=H/lane.length;
     lane.forEach(([l,b,lo,hi,col],j)=>{const y0=j*h,Y=v=>y0+h-5-(clamp(v,lo,hi)-lo)/(hi-lo)*(h-20);
-      c.strokeStyle='#1d2f3a';c.lineWidth=1;c.beginPath();c.moveTo(0,Y(lo<0?0:lo));c.lineTo(W,Y(lo<0?0:lo));c.stroke();
-      c.fillStyle='#7f97a6';c.textAlign='right';c.fillText(String(hi),W-3,y0+12);
-      c.fillStyle=col;c.textAlign='left';c.fillText(l,5,y0+12);c.strokeStyle=col;c.lineWidth=1.7;c.beginPath();let pen=0;
+      c.strokeStyle='#c4d3e2';c.lineWidth=1;c.beginPath();c.moveTo(0,Y(lo<0?0:lo));c.lineTo(W,Y(lo<0?0:lo));c.stroke();
+      c.fillStyle='#5a7086';c.textAlign='right';c.fillText(String(hi),W-3,y0+12);
+      c.fillStyle=col;c.textAlign='left';c.fillText(l,5,y0+12);c.strokeStyle=col;c.lineWidth=1.8;c.beginPath();let pen=0;
       for(let i=0;i<N;i++){if((i-B.i+N)%N<6){pen=0;continue}const x=X(i),y=Y(b[i]);pen?c.lineTo(x,y):c.moveTo(x,y);pen=1}c.stroke();
-      if(!j){c.textAlign='center';c.font='bold 12px "Share Tech Mono",monospace';for(let i=0;i<N;i++)if(B.k[i]&&X(i)>64&&X(i)<W-26){c.fillStyle=B.k[i]==='S'?'#9ff0c4':'#ffb0a0';c.fillText(B.k[i],X(i)+4,y0+12)}c.font='11px "Zen Kaku Gothic New",sans-serif'}});
-    if(!n.on){c.fillStyle='rgba(7,16,21,.72)';c.fillRect(0,0,W,H);c.fillStyle='#cfe0ea';c.textAlign='center';c.font='bold 17px "Zen Kaku Gothic New",sans-serif';c.fillText('待機中',W/2,H/2+5)}
+      if(!j){c.textAlign='center';c.font='bold 12px "Share Tech Mono",monospace';for(let i=0;i<N;i++)if(B.k[i]&&X(i)>64&&X(i)<W-26){c.fillStyle=B.k[i]==='S'?'#0d7a48':'#c2410c';c.fillText(B.k[i],X(i)+4,y0+12)}c.font='11px '+F}});
+    if(!n.on){c.fillStyle='rgba(233,241,250,.82)';c.fillRect(0,0,W,H);c.fillStyle='#28435c';c.textAlign='center';c.font='bold 16px '+F;c.fillText('待機中',W/2,H/2+5)}
   }
   function alarms(rdt){
     const q=n.pr||{},L=[],lk=n.linked();
@@ -365,25 +399,27 @@ function renderDev(p,opt={}){
     const on=new Set(L.map(x=>x[0]));Object.keys(al).forEach(k=>{if(!on.has(k))delete al[k]});L.forEach(([k])=>al[k]=(al[k]||0)+rdt);
     const A=L.filter(([k])=>al[k]>(k==='off'?2:8)),a=$('.nv-al',root),quiet=mute>Date.now();
     a.classList.toggle('on',!!A.length);root.classList.toggle('al-in',!!A.length);a.classList.toggle('al-on',!!A.length);
-    const back=lk&&!A.length&&q.timed>.7;a.classList.toggle('note2',!!back);
-    a.textContent=A.length?A.map(x=>x[1]).join('・')+(quiet?'（消音中）':''):back?'自発が弱い：バックアップで換気中':n.on?'アラームなし':'';
+    const back=lk&&!A.length&&s.mode!=='CPAP'&&q.timed>.7;a.classList.toggle('note2',!!back);
+    a.textContent=A.length?A.map(x=>x[1]).join('・')+(quiet?'（消音中）':''):back?(s.mode==='T'?'時間で送っています':'自発が弱い：バックアップで換気中'):n.on?'アラームなし':'';
     if(A.length&&!quiet&&rdt>0){ab-=rdt;if(ab<=0){D.beep(A[0][0]==='off'?1050:880,.16,.04);ab=1.6}}
   }
   function update(rdt){
     rdt=rdt||0;const prep=$('.nv-prep',root);prep.hidden=n.ready;$('.nv-run',root).hidden=!n.ready;
     if(!n.ready){const g=n.prep!=null;$('p',prep).textContent=g?'回路とマスクをつなぎ、電源と酸素を確認しています…':'装置はベッドサイドにあります。回路とマスクはまだつないでいません。';$('button',prep).hidden=g;$('.bar',prep).hidden=!g;if(g)$('.bar i',prep).style.width=(100*(1-n.prep/n.prepT)).toFixed(0)+'%'}
-    $('.k-start',root).disabled=!n.ready||n.on;$('.k-stop',root).disabled=!n.on;
+    const ks=$('.k-start',root),ask=n.on&&Date.now()-stopT<5000;ks.disabled=!n.ready;ks.classList.toggle('on',n.on);const kt=ask?'もう一度で停止':n.on?'運転中':'スタート',ke=ks.nextElementSibling;if(ke.textContent!==kt)ke.textContent=kt;
     if(n.ready){
       if(rdt>0&&n.on){const c=n.cond(),h=1/R/8;if(z.warm!==c.on){z.warm=c.on;if(c.on)for(let i=0;i<1200;i++){const q0=z.Q;step(z,c,.01);if(q0<=.01&&z.Q>.01)z.b0=z.V}}acc+=Math.min(rdt,.25);while(acc>=1/R){acc-=1/R;let k='';for(let i=0;i<8;i++){const q0=z.Q,ev=step(z,c,h);if(ev==='S'||ev==='T')k=ev;if(q0<=.01&&z.Q>.01)z.b0=z.V}
         const lk=n.linked(),i=B.i;B.p[i]=z.P;B.f[i]=lk?z.Q*60:0;B.v[i]=lk?Math.max(0,z.V-(z.b0||0)):0;B.k[i]=k;B.i=(i+1)%N}}
-      draw();shown+=rdt;
+      draw();$('.nv-g i',root).style.height=(n.on?clamp(z.P/30,0,1)*100:0).toFixed(1)+'%';shown+=rdt;
       if(shown>.4){alarms(Math.min(1,shown));shown=0;const q=n.pr,lk=n.linked(),set=(k,v,bad)=>{const d=$(`[data-n=${k}]`,root);$('b',d).textContent=v;d.classList.toggle('bad',!!bad)};
         set('vt',lk?Math.round(q.vt/5)*5:'--',lk&&q.vt<p.weight*5.5);set('rr',lk?Math.round(q.rr):'--',lk&&q.rr>30);set('mv',lk?fmt(q.mv,1):'--');set('lk',lk?Math.round(q.leak):n.on?'>99':'--',lk?q.leak>40:n.on);set('pk',lk?Math.round(q.pk):'--');set('sp',lk?(s.mode==='CPAP'?'--':Math.round((1-q.timed)*100)):'--');
-        $('.nv-mode',root).textContent=MODE[s.mode];$('.nv-mute',root).textContent=mute>Date.now()?'消音中':'消音';
+        $('.nv-g u',root).style.bottom=(clamp(n.on?n.peak()/30:0,0,1)*100)+'%';
+        $('.nv-mode',root).textContent=MODE[s.mode];$('.nv-mute',root).classList.toggle('on',mute>Date.now());
+        $('[data-pg=set] .nv-live',root).textContent=lk?`1回換気量 ${Math.round(q.vt/5)*5} mL　呼吸数 ${Math.round(q.rr)}　リーク ${Math.round(q.leak)}`:n.on?'マスクが外れている':'待機中';
         keys()}
     }else alarms(0);
   }
-  update(0);return{node:root,update};
+  view();update(0);return{node:root,update};
 }
 
 /* ================= 講義 ================= */
@@ -463,7 +499,7 @@ const look=ctx=>{const p=ctx.patient,n=p.niv,q=n.pr,a=[],r=Math.round(p.rr);
   if(n.linked()||n.bvm.on)a.push(q.vt>=p.weight*6?'胸がよく上がっている':q.vt>=p.weight*4.5?'胸の上がりは浅め':'胸がほとんど上がらない');
   a.push(n.narc()>.6?(n.bvm.on||n.linked()?'自発呼吸は弱い':`呼吸数 ${r}、浅くて弱い`):r>=28?`呼吸数 ${r}、肩で息をしている`:r>=23?`呼吸数 ${r}、少し速い`:`呼吸数 ${r}、落ち着いている`);
   if(n.linked()){if(q.leak>40)a.push(`マスクの${n.mask.shift>.4?'位置がずれて':'ふちから'}漏れ、目に風が当たっている`);if(q.miss>.2)a.push(`お腹に力が入っても、装置が送らないことがある（${Math.round(q.miss*100)}%）`);if(n.mask.tens>=5)a.push('鼻の付け根が赤い')}
-  if(n.sec>.3)a.push('ゴロゴロと痰の音');else a.push(n.lung.fl?'呼気延長と wheeze':'両側に coarse crackles');if(n.gas>.6)a.push('お腹が張っている');
+  if(n.sec>.3)a.push('ゴロゴロと痰の音');else a.push(n.snd||(n.lung.fl?'呼気延長と wheeze':'両側に coarse crackles'));if(n.gas>.6)a.push('お腹が張っている');
   return a.join('。')+'。'};
 const ACT={
   look:{l:'視診・聴診する',f:ctx=>{ctx.log(look(ctx),'info');ctx.s.looked=1}},
@@ -490,13 +526,13 @@ function build(ctx,o,x={}){
     if(k==='size')ctx.log(`マスクを ${v} サイズに替えた`);if(k==='tens')ctx.log(`ベルト：${FIT[v]}`);if(k==='refit')ctx.log('マスクを当て直した');if(k==='pad')ctx.log(v?'鼻の付け根に保護材を貼った':'保護材をはがした');
     if(k==='gauge')ctx.log(`ゲージで測った：${v} サイズ`,'info');
     if(k==='bvm')ctx.log(v?'BVM で換気を始めた':'BVM を止めた');if(k==='two')ctx.log(v?'2人で BVM（1人は両手でマスク）':'1人で BVM');if(k==='pace')ctx.log('BVM：'+({slow:'ゆっくり押す',mid:'呼吸に合わせて押す',fast:'速く押す'})[v]);
-    if(k==='set')ctx.log(`${NM[v]} ${showV(v,e.old)} → ${showV(v,e.v)}${UN[v]}`);if(k==='power')ctx.log(v?'NPPV を開始した':'NPPV を待機にした');
+    if(k==='set')ctx.log(`${v==='epap'&&n.set.mode==='CPAP'?'CPAP':NM[v]} ${showV(v,e.old)} → ${showV(v,e.v)}${UN[v]}`);if(k==='power')ctx.log(v?'NPPV を開始した':'NPPV を待機にした');
     if(k==='prep'&&!n.ready&&n.prep==null){
       if(n.bvm.on&&n.bvm.two&&!(ctx.s.called&&ctx.t-ctx.s.called>30)){ctx.log(ctx.s.called?'2人とも BVM で手がふさがっている。応援がもうすぐ着く':'2人とも BVM で手がふさがっている。組み立てる人がいない','info');D.toast('手が足りません');return}
       n.prep=n.prepT=ctx.s.called?75:130;ctx.log('NPPV の回路を組み始めた')}
     x.on&&x.on(k,v,e)};
   const a=renderPt(p,{onChange:on}),d=renderDev(p,{onChange:on});
-  const g=Ox.abgCard(p,(r,t)=>{const l=ctx.s.abgs=ctx.s.abgs||[];l.push({t:ctx.t,ph:r.ph,co2:r.paco2,onT:n.onT});ctx.log('血ガス：'+t,'info');x.abg&&x.abg(l)});
+  const g=Ox.abgCard(p,(r,t)=>{const l=ctx.s.abgs=ctx.s.abgs||[];l.push({t:ctx.t,ph:r.ph,co2:r.paco2,o2:r.pao2,f:p.fio2,onT:n.onT});ctx.log('血ガス：'+t,'info');x.abg&&x.abg(l)});
   return{nodes:[a.node,d.node,g],tick:dt=>x.tick&&x.tick(dt),update:r=>{a.update(r);d.update(r)}};
 }
 const okStart=s=>s.mode!=='CPAP'&&s.ipap>=8&&s.ipap<=15&&s.epap>=3&&s.epap<=6&&s.rr>=10&&s.rr<=22;
@@ -505,9 +541,9 @@ const vtOk=(n,v=330)=>n.linked()&&n.pr.vt>=v&&n.pr.leak<=45;
 function common(ctx,dt){
   const p=ctx.patient,n=p.niv;
   if(hold(ctx,dt,'tight',n.linked()&&n.mask.how==='strap'&&n.mask.tens>=5,120))ctx.deduct('tight',8,'ベルトを締めすぎた（鼻の付け根の傷のもと）');
-  if(hold(ctx,dt,'cpap',n.linked()&&n.set.mode==='CPAP',60))ctx.deduct('cpap',12,'CPAP では換気を助けられず、CO₂ が下がらない');
-  if(hold(ctx,dt,'hio2',n.linked()&&p.spo2>95.5,600))ctx.deduct('hio2',8,'SpO₂ 95% 超えが10分以上続いた（酸素の上げすぎ）');
-  if(hold(ctx,dt,'lost',n.on&&n.mask.how==='off'&&!n.bvm.on&&!n.vom,120))ctx.deduct('lost',10,'マスクが外れたまま2分以上たった');
+  if(hold(ctx,dt,'cpap',!ctx.sc.cpapOk&&n.linked()&&n.set.mode==='CPAP',60))ctx.deduct('cpap',12,'CPAP では換気を助けられず、CO₂ が下がらない');
+  if(hold(ctx,dt,'hio2',n.linked()&&p.spo2>(ctx.sc.spMax||95.5),600))ctx.deduct('hio2',8,`SpO₂ ${ctx.sc.spMax?Math.floor(ctx.sc.spMax):95}% 超えが10分以上続いた（酸素の上げすぎ）`);
+  if(hold(ctx,dt,'lost',!ctx.sc.offOk&&n.on&&n.mask.how==='off'&&!n.bvm.on&&!n.vom,120))ctx.deduct('lost',10,'マスクが外れたまま2分以上たった');
   if(hold(ctx,dt,'fast',n.bvm.on&&n.bvm.pace==='fast',45))ctx.deduct('fast',10,'BVM が速すぎた（吐ききれずに空気がたまる・胃に入る）');
   if(n.gas>.6&&!ctx.s.gasMsg){ctx.s.gasMsg=1;ctx.call('看護師「お腹が張ってきました」')}
   if(hold(ctx,dt,'sp',p.spo2<72,120)){ctx.finish(false,'強い低酸素が続き、徐脈になりました。');return true}
@@ -524,8 +560,8 @@ const SCN=[
 {id:'n0',title:'操作練習：マスクの当て方と設定',tag:'操作',lv:'入門',summary:'サイズを測る、手で当てる、固定する、圧を変える。はじめての人向け。',
  speed:1,speeds:SPD,timeout:3600,patient:{...PT.copd,label:'練習用 男性'},monitor:MON,
  lead:`<p>操作の練習です。課題を左から順にやってみましょう。わからなければ「ヒントを見る」を押してください。</p>`,order:`<div class="rx">S/T　IPAP 8・EPAP 4・回数 15 で開始</div><p>SpO₂ 88〜92%</p>`,
- steps:[['size','① ゲージで測ってサイズを合わせる'],['hand','② 換気を開始して、マスクを手で当てる'],['strap','③ ベルトで固定し、リークを 40 以下に'],['ipap','④ IPAP を 14 に上げる'],['fio2','⑤ FiO₂ を動かして SpO₂ 88〜92%'],['look','⑥ 視診・聴診する'],['abg','⑦ 血液ガスを測る']],
- tips:['① 「患者とマスク」の「ゲージで測る」を押し、記録に出たサイズを選ぶ。','② 装置の「換気を開始」→ マスクの「手で当てる」。胸の上がりと波形を見る。','③ 「ベルトで固定」。リークが多いときは「当て直す」→ それでもだめなら1段だけ「締める」。','④ 装置の「IPAP」を押す → ＋で 14 → 「適用」。1回換気量が増えるのを見る。','⑤ 装置の「FiO₂」を下げる。SpO₂ が落ち着くまで少し待つ（右上の速さで早送りできる）。','⑥ 「処置・評価」の「視診・聴診する」。','⑦ 「検査」の「血液ガスを測る」。'],
+ steps:[['size','① ゲージで測ってサイズを合わせる'],['hand','② スタートして、マスクを手で当てる'],['strap','③ ベルトで固定し、リークを 40 以下に'],['ipap','④ IPAP を 14 に上げる'],['fio2','⑤ FiO₂ を動かして SpO₂ 88〜92%'],['look','⑥ 視診・聴診する'],['abg','⑦ 血液ガスを測る']],
+ tips:['① 「患者とマスク」の「ゲージで測る」を押し、記録に出たサイズを選ぶ。','② 装置の「スタート」→ マスクの「手で当てる」。胸の上がりと波形を見る。','③ 「ベルトで固定」。リークが多いときは「当て直す」→ それでもだめなら1段だけ「締める」。','④ 装置の「設定」を開き、IPAP を選ぶ → ▲ で 14 → 「決定」。1回換気量が増えるのを見る。','⑤ 同じように「FiO₂」を下げる。SpO₂ が落ち着くまで少し待つ（右上の速さで早送りできる）。','⑥ 「処置・評価」の「視診・聴診する」。','⑦ 「検査」の「血液ガスを測る」。'],
  acts:acts(['look','jcs','talk']),
  build:ctx=>build(ctx,{lung:'copd',co2:70,set:{fio2:45},mask:{size:'L',tens:2}},{on:(k,v)=>{if(k==='gauge')ctx.s.g=1},abg:()=>ctx.mark('abg')}),
  check(ctx,dt){const n=ctx.s.n,p=ctx.patient;if(ctx.s.g&&n.mask.size===n.need)ctx.mark('size');if(n.linked()&&n.mask.how==='hand')ctx.mark('hand');
@@ -540,7 +576,7 @@ const SCN=[
  order:`<div class="rx">NPPV 開始　S/T　SpO₂ 88〜92%</div><p>設定は低めから。血液ガスは30分〜1時間後に再検</p>`,
  steps:[['talk','始める前に説明する'],['start','S/T で低めの圧から始める',2],['hand','手で当てて慣らしてから固定する'],['up','IPAP を上げ、1回換気量 330 mL 以上に',2],['o2','SpO₂ を 88〜92% に合わせる'],['meds','薬の治療も始める'],['abg','30分〜1時間で血液ガスを再検する',2],['goal','pH 7.35 以上、呼吸数 25 以下になる',2]],
  ev:[{t:3,msg:'患者「はぁ、はぁ…苦しい…」'}],
- tips:['まず「処置・評価」から声をかける。何をされるか分からないままマスクを当てると、外されてしまう。','ゲージで測ってサイズを選ぶ。設定は S/T、IPAP 8〜10、EPAP 4〜5、回数 15 くらいから。','換気を開始して「手で当てる」。20秒以上つき合ってから「ベルトで固定」。','低い圧のままでは CO₂ は下がらない。2 cmH₂O くらいずつ IPAP を上げ、1回換気量 6〜10 mL/kg を目標に。','SpO₂ が 92% を超えたら FiO₂ を下げる。速さを ×10 や ×30 にして30分待ち、血液ガスを測る。'],
+ tips:['まず「処置・評価」から声をかける。何をされるか分からないままマスクを当てると、外されてしまう。','ゲージで測ってサイズを選ぶ。設定は S/T、IPAP 8〜10、EPAP 4〜5、回数 15 くらいから。','「スタート」を押して「手で当てる」。20秒以上つき合ってから「ベルトで固定」。','低い圧のままでは CO₂ は下がらない。2 cmH₂O くらいずつ IPAP を上げ、1回換気量 6〜10 mL/kg を目標に。','SpO₂ が 92% を超えたら FiO₂ を下げる。速さを ×10 や ×30 にして30分待ち、血液ガスを測る。'],
  acts:acts(['look','jcs','talk','meds','call','suc','cxr']),
  build:ctx=>build(ctx,{lung:'copd',co2:76,o2:.285,set:{ipap:12,epap:4,fio2:40},mask:{size:'L',tens:2}},{
    on:(k,v)=>{const n=ctx.s.n;if((k==='how'||k==='power')&&n.linked()&&!ctx.s.st){ctx.s.st=1;if(ctx.s.talked)ctx.mark('talk');if(okStart(n.set))ctx.mark('start');else if(n.set.ipap>15)ctx.log('患者「うっ、風が強い…！」','call')}
@@ -656,5 +692,5 @@ D.register({id:'nppv',name:'NPPV',progress,enter(app,sub){
   if(sub.startsWith('play-')){const sc=SCN.find(x=>x.id===sub.slice(5));if(sc){let r;const run=()=>{app.innerHTML='';r=D.runScenario(app,sc,{onExit:()=>{location.hash='#nppv'},onRetry:()=>{r.leave();run()}})};run();return{leave(){r&&r.leave()}}}}
   const tab=TABS.some(t=>t[0]===sub)?sub:'scenario',body=D.mod.frame(app,tab,M);
   if(tab==='lecture')D.mod.lectureView(body,LECTURE,'nppv');else if(tab==='free')return freeView(body);else D.mod.scenarioList(body,SCN,'nppv');return null}});
-D.nppv={E,SCN,LECTURE,build,ACT,okStart,vtOk};
+D.nppv={E,SCN,LECTURE,build,ACT,acts,okStart,vtOk,common,bandOk,slow,SPD,FREE};
 })();
