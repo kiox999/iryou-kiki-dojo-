@@ -191,6 +191,10 @@ document.head.appendChild(el(`<style>
 .nv-prep{padding:34px 18px;text-align:center}.nv-prep p{margin:0 0 12px;color:#dbe9f5;font-size:15px}
 .nv-prep .bar{height:8px;border-radius:9px;background:#c3d3e2;overflow:hidden;margin:12px auto 0;max-width:320px}.nv-prep .bar i{display:block;height:100%;background:#2f8f5a}
 @media(max-width:420px){.nv-body{padding:11px 10px 12px}.nv-ctl{gap:6px;margin-top:10px}.nv-bez{padding:6px}.nv-num b{font-size:22px}.nv-set b{font-size:20px}.nv-set>*{min-height:58px}.nv-cv{height:180px}.nv-knob{width:112px;height:112px}.nv-knob .cp{inset:29px}.nv-pwr{min-width:64px}}
+.nv-pick{display:grid;grid-template-columns:1fr 1fr;gap:26px 12px;margin:14px 0 18px}.nv-pick .q{grid-column:1/-1;margin:0;padding:11px 14px;border-radius:12px;background:#1d3f63;color:#fff;font-weight:700;font-size:18px;text-align:center}
+.nv-pick>div{position:relative;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;padding:14px 12px;border-radius:12px;border:2px solid var(--c);background:var(--panel)}.nv-pick .c1{--c:#2f8f5a}.nv-pick .c2{--c:#3b82d6}
+.nv-pick>div::before{content:"";position:absolute;top:-22px;left:50%;margin-left:-8px;border:8px solid transparent;border-top:14px solid var(--c)}.nv-pick small{font-size:13px;color:var(--mut);line-height:1.5}.nv-pick strong{font-size:21px;line-height:1.35;margin:4px 0}.nv-pick span{font-size:15px;line-height:1.7;text-align:left}
+@media(max-width:420px){.nv-pick{gap:26px 8px}.nv-pick>div{padding:12px 9px}.nv-pick strong{font-size:18px}.nv-pick span{font-size:14px}}
 .chap table+h3{margin-top:22px}.chap h3{margin-bottom:6px}
 .dcard .device-nppv{background:url("artwork/nppv.svg") center/contain no-repeat}
 </style>`));
@@ -454,8 +458,20 @@ const LECTURE=[
   <tr><td><b>回数</b></td><td>自発呼吸が出ないときに、装置が送るバックアップの回数</td></tr>
   <tr><td><b>FiO₂</b></td><td>SpO₂ を見て調整</td></tr></tbody></table>
   <h3>モード</h3><ul><li><b>S/T</b>：患者の呼吸に合わせ、来なければ時間で送る。急性期の基本。</li><li><b>T</b>：決めた回数で送る。</li><li><b>CPAP</b>：圧が一定。換気は助けない。心原性肺水腫ではこれでもよい。</li></ul>
-  <div class="key"><b>HFNC との違い</b>HFNC は換気をほとんど助けません。CO₂ がたまって pH が下がっているなら、NPPV を考えます。</div>`,
+  `,
  quiz:[{q:'PaCO₂ を下げたい。まず動かすのは？',o:['IPAP を上げる','EPAP を上げる','FiO₂ を上げる','CPAP にする'],a:0,ex:'IPAP と EPAP の差（PS）が増えると、1回換気量が増えて CO₂ が下がります。EPAP だけ上げると差が縮みます。'}]},
+{id:'n-pick',part:'基礎',try:'n6',title:'CO₂ で選ぶ：HFNC・CPAP・S/T',point:'まず <b>CO₂ が高いか</b>を見る。高ければ <b>NPPV の S/T</b>。<br>高くなければ HFNC か NPPV。<b>CPAP は換気を助けない</b>。',html:`
+  <div class="nv-pick"><p class="q">血液ガスで、CO₂ は高い？</p>
+   <div class="c1"><b>高くない（Ⅰ型）</b><small>PaCO₂ 45 mmHg 以下</small><strong>HFNC か NPPV</strong><span>肺炎なら HFNC から。心原性肺水腫なら CPAP。NPPV が使えないときは HFNC。</span></div>
+   <div class="c2"><b>高い（Ⅱ型）</b><small>PaCO₂ 45 mmHg を超え、pH 7.35 未満</small><strong>NPPV の S/T</strong><span>IPAP と EPAP の差で換気を助け、CO₂ を下げる。</span></div></div>
+  <h3>CPAP で CO₂ が下がらないわけ</h3><p>CPAP は、吸うときも吐くときも同じ圧です。肺胞を開いて酸素化は助けますが、吸う息を後押しする差（PS）がないので、1回換気量は増えません。</p>
+  <h3>この分け方に当てはまらないとき</h3><ul>
+  <li><b>心原性肺水腫</b>：CO₂ が少し高くても、まず CPAP でよい。下がらない、息苦しさが残るなら S/T へ。</li>
+  <li><b>CO₂ は高いが pH は正常</b>：ふだんから高い人かもしれない。前の値と比べ、急いで下げない。</li>
+  <li><b>途中で CO₂ が上がってきた</b>：Ⅰ型で始めても、疲れると換気が落ちる。HFNC や CPAP のまま粘らず、血液ガスを測り直す。</li></ul>
+  <p class="note">日本呼吸器学会「NPPV ガイドライン 改訂第2版」、ERS の HFNC ガイドライン（2022）によります。ERS は低酸素の呼吸不全では NPPV より HFNC を、COPD の高 CO₂ 性の呼吸不全では先に NPPV を試すことを、条件付きで勧めています。</p>`,
+ quiz:[{q:'COPD 増悪。pH 7.27、PaCO₂ 72。どれを選ぶ？',o:['HFNC 50 L/分','NPPV の S/T','NPPV の CPAP','リザーバー付きマスク'],a:1,ex:'CO₂ が高く pH が下がっているので、換気を助ける S/T です。HFNC と CPAP では換気の助けが足りません。'},
+  {q:'肺炎で SpO₂ 86%。PaCO₂ 34。嘔吐を繰り返している。どれを選ぶ？',o:['NPPV の S/T','NPPV の CPAP','HFNC','鼻カニュラ 2 L/分のまま待つ'],a:2,ex:'CO₂ は高くありません。吐いている人にマスクを当てると誤嚥の危険があるので、HFNC を選びます。悪くなれば挿管です。'}]},
 {id:'n-ind',part:'基礎',try:'n1',title:'適応と、使ってはいけないとき',point:'よい適応は <b>COPD 増悪</b>と<b>心原性肺水腫</b>。<br>意識障害はふつう適応外だが、<b>CO₂ ナルコーシスは例外</b>。挿管の準備をして試す。',html:`
   <div class="key"><b>COPD 増悪で始める目安</b>pH 7.35 以下で PaCO₂ 45 mmHg 以上、または呼吸補助筋を使う強い呼吸困難。pH 7.25 未満では成功率が下がるので、早めに始めます。</div>
   <h3>使えない</h3><ul><li>自発呼吸が止まっている（BVM と挿管へ）</li><li>顔の外傷や熱傷などで、マスクが当てられない</li></ul>
@@ -470,15 +486,18 @@ const LECTURE=[
   <ul><li>回路には<b>わざと息を逃がす穴（呼気ポート）</b>があります。ふさがないこと。</li><li>鼻の付け根は、始めるときから保護材を貼っておくと傷を防ぎやすくなります。</li></ul>
   <p class="note">このアプリの「患者リーク」は呼気ポートの分を除いた値で、40 L/分を目安にしています。表示のしかたと許容量は機種で違います。</p>`,
  quiz:[{q:'患者リークが 60 L/分。最初にすることは？',o:['マスクのずれとサイズを確かめる','ベルトを強く締める','IPAP を上げる','アラームを消して様子を見る'],a:0,ex:'ずれやサイズ違いのまま締めても漏れは止まらず、皮膚を傷つけます。圧を上げると漏れはもっと増えます。'}]},
-{id:'n-set',part:'設定',try:'n1',title:'始める設定と、上げ方',point:'S/T、<b>EPAP 4・IPAP 8〜10・回数 15</b> あたりから。<br>慣れたら IPAP を上げ、<b>1回換気量 6〜10 mL/kg</b> と呼吸数・PaCO₂ を見る。',html:`
-  <table class="stack"><thead><tr><th></th><th>日本呼吸器学会（COPD 増悪）</th><th>BTS/ICS 2016</th></tr></thead><tbody>
-  <tr><td><b>IPAP</b></td><td>8〜10 から</td><td>15 くらいから</td></tr><tr><td><b>EPAP</b></td><td>4</td><td>3 以上</td></tr>
-  <tr><td><b>上げ方</b></td><td>楽さ・PaCO₂・1回換気量・呼吸数を見て上げる</td><td>10〜30分で 20〜30 へ</td></tr>
-  <tr><td><b>SpO₂</b></td><td>90% を保つ</td><td>88〜92%</td></tr></tbody></table>
-  <p>バックアップ回数は 15 回/分前後から（日本呼吸器学会、急性期の一般的な設定）。開始の圧は資料で違います。共通しているのは、<b>始めた圧のままにしない</b>ことです。</p>
+{id:'n-set',part:'設定',try:'n1',title:'始める設定と、上げ方',point:'S/T、<b>EPAP 4・IPAP 8〜10・回数 15</b> から。FiO₂ は高めで始めても<b>すぐ下げる</b>。<br>IPAP は <b>1回換気量 6〜10 mL/kg・呼吸数 25 以下</b>をめざして上げる。',html:`
+  <h3>S/T（COPD 増悪のとき）</h3><table class="stack"><thead><tr><th></th><th>始める値</th><th>そのあと</th></tr></thead><tbody>
+  <tr><td><b>EPAP</b></td><td>4 cmH₂O</td><td>酸素化が足りなければ、10 くらいまで上げてよい（IPAP も一緒に）</td></tr>
+  <tr><td><b>IPAP</b></td><td>8〜10 cmH₂O</td><td>8〜15 で調節。耐えられれば 20 まで。めざすのは PaCO₂ の低下、呼吸数 25 以下、1回換気量 6〜10 mL/kg</td></tr>
+  <tr><td><b>FiO₂</b></td><td>高めから（100% で始めてもよい）</td><td>SpO₂ 90% 前後（88〜92%）になるよう、<b>すぐに下げる</b></td></tr>
+  <tr><td><b>回数</b></td><td>15 回/分</td><td>合わなければ、患者の呼吸数から 10〜20% 引いた値にしてみる</td></tr></tbody></table>
+  <p>BTS/ICS（2016）は IPAP 15 くらいから始め、10〜30分で 20〜30 まで上げます。始める圧は資料で違っても、<b>始めた圧のままにしない</b>のは同じです。</p>
+  <div class="key"><b>FiO₂ の下げ忘れに注意</b>COPD では、酸素が多すぎると CO₂ がたまりやすくなります。SpO₂ が 92% を超えたら、その場で下げます。</div>
+  <p class="note">CPAP の始め方は「CPAP と心不全」の章にあります。日本呼吸器学会「NPPV ガイドライン 改訂第2版」、BTS/ICS（2016）、則末泰博ほか「人工呼吸管理レジデントマニュアル」（医学書院）によります。FiO₂ を 100% で始めるかどうかは、施設の手順に合わせてください。</p>
   <h3>困ったら、どこを動かすか</h3><table class="stack"><thead><tr><th>困っていること</th><th>動かすもの</th></tr></thead><tbody>
   <tr><td>CO₂ が下がらない</td><td>漏れを直す → <b>IPAP を上げる</b></td></tr><tr><td>SpO₂ が低い</td><td>FiO₂ を上げる、EPAP を上げる（<b>IPAP も同じだけ</b>上げないと PS が減る）</td></tr>
-  <tr><td>吸おうとしても入ってこない</td><td>漏れを直す → EPAP を 4 → 6 → 8 と上げてみる</td></tr><tr><td>SpO₂ が 95% を超える</td><td>FiO₂ を下げる</td></tr></tbody></table>`,
+  <tr><td>吸おうとしても入ってこない</td><td>漏れを直す → EPAP を 4 → 6 → 8 と上げてみる</td></tr><tr><td>SpO₂ が目標を超える（COPD なら 92%）</td><td>FiO₂ を下げる</td></tr></tbody></table>`,
  quiz:[{q:'IPAP 10・EPAP 4 から、EPAP だけ 8 に上げた。1回換気量は？',o:['減る','増える','変わらない','酸素化も悪くなる'],a:0,ex:'PS が 6 から 2 に減ります。EPAP を上げるときは IPAP も一緒に上げます。'}]},
 {id:'n-narc',part:'実践',try:'n2',title:'BVM から NPPV へつなぐ',point:'まず<b>BVM で換気</b>。応援を呼び、挿管の準備をしながら NPPV を用意する。<br>胸が上がる量で、<b>吐ききれる速さ</b>で押す。',html:`
   <ol><li><b>BVM で補助する</b>：2人法で密着させ、弱い自発に合わせて押す。</li><li><b>人を呼ぶ</b>：マスクを押さえる人、押す人、NPPV を組む人。挿管できる医師と道具もそろえる。</li>
@@ -593,7 +612,7 @@ const SCN=[
  order:`<div class="rx">NPPV 開始　S/T　SpO₂ 88〜92%</div><p>設定は低めから。血液ガスは30分〜1時間後に再検</p>`,
  steps:[['talk','始める前に説明する'],['start','S/T で低めの圧から始める',2],['hand','手で当てて慣らしてから固定する'],['up','IPAP を上げ、1回換気量 330 mL 以上に',2],['o2','SpO₂ を 88〜92% に合わせる'],['meds','薬の治療も始める'],['abg','30分〜1時間で血液ガスを再検する',2],['goal','pH 7.35 以上、呼吸数 25 以下になる',2]],
  ev:[{t:3,msg:'患者「はぁ、はぁ…苦しい…」'}],
- tips:['まず「処置・評価」から声をかける。何をされるか分からないままマスクを当てると、外されてしまう。','ゲージで測ってサイズを選ぶ。設定は S/T、IPAP 8〜10、EPAP 4〜5、回数 15 くらいから。','「スタート」を押して「手で当てる」。20秒以上つき合ってから「ベルトで固定」。','低い圧のままでは CO₂ は下がらない。2 cmH₂O くらいずつ IPAP を上げ、1回換気量 6〜10 mL/kg を目標に。','SpO₂ が 92% を超えたら FiO₂ を下げる。速さを ×10 や ×30 にして30分待ち、血液ガスを測る。'],
+ tips:['まず「処置・評価」から声をかける。何をされるか分からないままマスクを当てると、外されてしまう。','ゲージで測ってサイズを選ぶ。設定は S/T、IPAP 8〜10、EPAP 4〜5、回数 15 くらいから。FiO₂ は高めで始めてもよいが、SpO₂ を見てすぐ下げる。','「スタート」を押して「手で当てる」。20秒以上つき合ってから「ベルトで固定」。','低い圧のままでは CO₂ は下がらない。2 cmH₂O くらいずつ IPAP を上げ、1回換気量 6〜10 mL/kg を目標に。','SpO₂ が 92% を超えたら FiO₂ を下げる。速さを ×10 や ×30 にして30分待ち、血液ガスを測る。'],
  acts:acts(['look','jcs','talk','meds','call','suc','cxr']),
  build:ctx=>build(ctx,{lung:'copd',co2:76,o2:.285,set:{ipap:12,epap:4,fio2:40},mask:{size:'L',tens:2}},{
    on:(k,v)=>{const n=ctx.s.n;if((k==='how'||k==='power')&&n.linked()&&!ctx.s.st){ctx.s.st=1;if(ctx.s.talked)ctx.mark('talk');if(okStart(n.set))ctx.mark('start');else if(n.set.ipap>15)ctx.log('患者「うっ、風が強い…！」','call')}

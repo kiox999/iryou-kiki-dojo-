@@ -27,7 +27,7 @@ const ADD=[
  order:`<div class="rx">CPAP を開始　SpO₂ 92〜96%</div><p>血圧を見て硝酸薬。1時間以内に見直し</p>`,
  steps:[['sit','上体を起こす'],['talk','始める前に説明する'],['cpap','CPAP モードで始める',2],['up','圧を 8〜10 cmH₂O に上げる',2],['gtn','血圧を確かめて硝酸薬を始める',2],['o2','FiO₂ を 50% 以下に下げ、SpO₂ 92〜96%',2],['abg','1時間以内に血液ガスを見直す'],['goal','呼吸数 25 以下になる',2]],
  ev:[{t:3,msg:'患者「寝かさないで…！ おぼれそう…」'}],
- tips:['まず上体を起こす。寝かせると、肺のうっ血がひどくなる。','装置のモードを CPAP に変える。FiO₂ は高めの 60〜100% から始め、上がってきたら下げる。','CPAP は 5 くらいから始め、慣れたら 8〜10 へ。肺胞が開き、心臓に戻る血液が減る。','NPPV と同時に薬も始める。収縮期血圧が高い肺水腫では、硝酸薬がよく効く。','SpO₂ が 96% を超えたら FiO₂ を下げる。30分ほどたったら血液ガスを測る。'],
+ tips:['まず上体を起こす。寝かせると、肺のうっ血がひどくなる。','装置のモードを CPAP に変える。FiO₂ は 100% から始め、SpO₂ が上がってきたら下げる。','CPAP は 4〜5 から始め、慣れたら 8〜10 へ。肺胞が開き、心臓に戻る血液が減る。','NPPV と同時に薬も始める。収縮期血圧が高い肺水腫では、硝酸薬がよく効く。','SpO₂ が 96% を超えたら FiO₂ を下げる。30分ほどたったら血液ガスを測る。'],
  acts:[ACT.look,ACT.talk,SIT,{l:'硝酸薬を始める',f:ctx=>{const p=ctx.patient;if(ctx.s.gtn){ctx.log('すでに投与中','info');return}if(p.sbp<110){ctx.log(`収縮期血圧 ${p.sbp}。いまは始めない`,'info');return}ctx.s.gtn=ctx.t||.1;ctx.log(`血圧 ${p.sbp}/${p.dbp} を確かめ、硝酸薬を始めた`)}},once('fur','フロセミドを静注する','フロセミドを静注した'),ACT.jcs,ACT.call],
  build:ctx=>{ctx.s.e=1;const b=build(ctx,{lung:'acpe',lungX:{shunt:.38,reg:39,rrx:17,pm0:14},dis:1,co2:39,o2:.8,fio2:.8,o2name:'リザーバー付きマスク 10 L/min',set:{mode:'ST',ipap:10,epap:4,rr:12,fio2:40},mask:{size:'M',tens:2},need:'S'},{pull:pull(ctx),abg:gasAt(ctx,900,4500),
    tick:dt=>{const n=N_(ctx),s=ctx.s,P=n.linked()?n.set.epap:0,tg=clamp(1-(P>=4?.12:0)-clamp((P-4)/5,0,1)*.3-(s.gtn?.36:0)-(s.fur?.1:0)-(s.sit?.08:0),0,1);
@@ -243,13 +243,16 @@ const FIG=`<svg class="fig" viewBox="0 0 560 190" role="img" aria-label="CPAPと
   <text x="148" y="178" font-size="15" text-anchor="middle" fill="var(--ink)">CPAP：いつも同じ圧</text><text x="432" y="178" font-size="15" text-anchor="middle" fill="var(--ink)">S/T：吸うときに圧を足す</text>
   <text x="148" y="50" font-size="13" text-anchor="middle" fill="var(--ink)">肺胞を開いておく</text><text x="432" y="30" font-size="13" text-anchor="middle" fill="var(--ink)">換気も助ける</text></svg>`;
 const CH=[
-{id:'n-cpap',part:'設定',try:'n5',title:'CPAP と心不全',point:'心原性肺水腫は<b>まず CPAP</b>。5 くらいから 8〜10 へ。<br>CO₂ がたまる・疲れてきたら <b>S/T</b>。ショックなら使わない。',html:`${FIG}
+{id:'n-cpap',part:'設定',try:'n5',title:'CPAP と心不全',point:'心原性肺水腫は<b>まず CPAP</b>。4〜5・FiO₂ 100% から始め、8〜10 へ。<br>CO₂ がたまる・疲れてきたら <b>S/T</b>。ショックなら使わない。',html:`${FIG}
   <h3>なぜ効く</h3><ul><li>水のたまった肺胞を開き、酸素化が良くなる</li><li>心臓に戻る血液が減り、うっ血が軽くなる</li><li>左心室が血液を押し出す負担が減る</li></ul>
-  <h3>始めるとき</h3><p>室内気で SpO₂ 90% 以下、または起坐呼吸などの強い息苦しさがあれば、すぐに始めます。圧は 5 cmH₂O くらいから、慣れたら 8〜10 へ。</p>
+  <h3>始めるとき</h3><p>室内気で SpO₂ 90% 以下、または起坐呼吸などの強い息苦しさがあれば、すぐに始めます。</p>
+  <table class="stack"><thead><tr><th></th><th>始める値</th><th>そのあと</th></tr></thead><tbody>
+  <tr><td><b>CPAP（EPAP）</b></td><td>4〜5 cmH₂O</td><td>酸素化と楽さを見ながら 8〜10 へ</td></tr>
+  <tr><td><b>FiO₂</b></td><td>100%</td><td>SpO₂ 90% 以上を保てるところまで下げる</td></tr></tbody></table>
   <h3>並行すること</h3><p>上体を起こす。血圧が高ければ硝酸薬、体液が多ければ利尿薬。心電図で心筋梗塞を探す。</p>
   <div class="key"><b>S/T に替えるとき</b>PaCO₂ が高い、息苦しさが残る、呼吸が浅く疲れてきた。EPAP は保って IPAP を上げます。</div>
   <div class="key"><b>使わないとき</b>ショック、心室頻拍・心室細動、意識消失。1時間で酸素化が良くならなければ、挿管を考えます。</div>
-  <p class="note">日本呼吸器学会「NPPV ガイドライン 改訂第2版」、ERS/ATS ガイドライン（2017）によります。開始の圧は一般的な目安です。</p>`,
+  <p class="note">日本呼吸器学会「NPPV ガイドライン 改訂第2版」、ERS/ATS ガイドライン（2017）、則末泰博ほか「人工呼吸管理レジデントマニュアル」（医学書院）によります。</p>`,
  quiz:[{q:'心不全で CPAP 8。SpO₂ 95% だが眠そうで、PaCO₂ 64、pH 7.23。次は？',o:['CPAP を 12 に上げる','S/T に替えて IPAP を上げる','FiO₂ を上げる','SpO₂ が良いので様子を見る'],a:1,ex:'CPAP は換気を助けません。圧の差（PS）をつくれる S/T に替えます。'},{q:'心不全で NPPV 中。血圧 76/44、手足が冷たい。どう考える？',o:['EPAP を上げる','輸液を急速に入れて続ける','IPAP だけ上げて続ける','ショックなので、挿管に切り替える'],a:3,ex:'ショックは NPPV の禁忌です。圧を下げ、昇圧薬を始め、挿管の準備をします。'}]},
 {id:'n-dis',part:'設定',try:'n8',title:'病気ごとの違い',point:'<b>肥満</b>は EPAP も IPAP も高め。<b>神経筋</b>は回数を多めに。<br><b>抜管後</b>は悪くなる前から。<b>低酸素の肺炎</b>は1時間で見極める。',html:`
   <table class="stack"><thead><tr><th>病気</th><th>設定と考え方</th></tr></thead><tbody>
