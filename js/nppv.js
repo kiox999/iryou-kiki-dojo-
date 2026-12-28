@@ -267,9 +267,24 @@ function renderPt(p,opt={}){
       +(m.how==='hand'?glove(x-38*k,y,1)+glove(x+38*k,y,-1):'')+air;
   }
 
-  function bvmSvg(){return `<path d="M180 118Q192 118 199 138L222 170Q230 190 216 206Q202 218 180 218Q158 218 144 206Q130 190 138 170L161 138Q168 118 180 118Z" fill="#cfe8f0" fill-opacity=".72" stroke="#91acb4" stroke-width="6"/>
-    <rect x="168" y="168" width="24" height="24" rx="6" fill="#e4ecef" stroke="#26304d" stroke-width="2"/>${glove(142,158,1)}${b.two?glove(218,158,-1):''}
-    <defs><linearGradient id="${pid}bag" x2="0" y2="1"><stop stop-color="#357586"/><stop offset=".29" stop-color="#94d7dd"/><stop offset=".65" stop-color="#519cae"/><stop offset="1" stop-color="#285e70"/></linearGradient></defs><g transform="translate(192 180) rotate(20)"><rect x="0" y="-9" width="22" height="18" fill="#d9e2e7" stroke="#365c69" stroke-width="2"/><g><path d="M22-12Q34-34 74-34Q112-34 122-10V10Q112 34 74 34Q34 34 22 12Z" fill="url(#${pid}bag)" stroke="#365c69" stroke-width="3"/><path d="M46-29Q42 0 46 29M70-33Q66 0 70 33M94-30Q91 0 94 30" stroke="#365c69" stroke-width="2" fill="none" opacity=".55"/>${b.on?`<animateTransform attributeName="transform" type="scale" values="1 1;1 .62;1 1;1 1" keyTimes="0;.18;.42;1" dur="${(60/({slow:8,mid:14,fast:30}[b.pace])).toFixed(2)}s" repeatCount="indefinite"/>`:''}</g></g>`}
+  function bvmSvg(){
+    const period=(60/({slow:8,mid:14,fast:30}[b.pace]||14)).toFixed(2);
+    return `<defs>
+        <image id="${pid}cushion" href="artwork/bvm-mask.webp" x="123" y="115" width="114" height="112"/>
+        <clipPath id="${pid}half"><rect x="122" y="114" width="58.4" height="114"/></clipPath>
+      </defs>
+      <use href="#${pid}cushion" clip-path="url(#${pid}half)"/>
+      <use href="#${pid}cushion" clip-path="url(#${pid}half)" transform="translate(360 0) scale(-1 1)"/>
+      ${glove(151,163,1)}${b.two?glove(209,163,-1):''}
+      <g transform="translate(180 182) rotate(39)">
+        <image href="artwork/bvm-mask.webp" x="-57" y="-67" width="114" height="112" clip-path="url(#${pid}valve)"/>
+        <defs><clipPath id="${pid}valve"><circle r="22"/><rect y="-11" width="46" height="22"/></clipPath></defs>
+        <g><animateTransform attributeName="transform" type="scale" values="1 1;1 .74;1 1;1 1" keyTimes="0;.18;.42;1" dur="${period}s" repeatCount="indefinite"/>
+          <path d="M144 40L188 40L206 145H144Z" fill="#73a8d9"/>
+          <image href="artwork/bvm-bag.webp" x="38" y="-61" width="256" height="128"/>
+        </g>
+      </g>`;
+  }
   const o2dev=()=>/リザーバー/.test(n.o2name)?`<path d="M180 121Q193 121 199 136L224 168Q231 182 219 200Q211 216 180 219Q149 216 141 200Q129 182 136 168L161 136Q167 121 180 121Z" fill="#b8e9ec" fill-opacity=".4" stroke="#26304d" stroke-width="3"/><path d="M156 226h48q9 34 0 70h-48q-9-34 0-70z" fill="#dff0e6" fill-opacity=".85" stroke="#26304d" stroke-width="2.6"/><path d="M172 214h16v12h-16z" fill="#cfe2ee" stroke="#26304d"/>`
     :`<g fill="none" stroke-linecap="round"><path d="M0 300C60 300 96 270 110 230C116 200 104 170 91 144Q108 132 130 150C150 166 160 160 172 158M269 144Q252 132 230 150C210 166 200 160 188 158" stroke="#315f58" stroke-width="5"/><path d="M0 300C60 300 96 270 110 230C116 200 104 170 91 144Q108 132 130 150C150 166 160 160 172 158M269 144Q252 132 230 150C210 166 200 160 188 158" stroke="#a1d5bd" stroke-width="3"/></g><rect x="168" y="157" width="24" height="9" rx="4" fill="#cfe9d8" stroke="#7fae8f"/>`;
   // 絵に出す様子：目、苦しさ、顔色、胸の上がり（1回換気量に合わせる）
