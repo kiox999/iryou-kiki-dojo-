@@ -232,27 +232,36 @@ function renderPt(p,opt={}){
   const VOM='<path d="M150 186Q180 172 210 186Q220 200 206 207Q180 217 154 207Q140 200 150 186Z" fill="#b4923f" opacity=".82"/>';
   function mask(){
     const k={S:.88,M:1,L:1.16}[m.size],x=180+m.shift*9,y=160+m.shift*5.4;
+    // 額の左右から頭頂部を回るフレーム。下側は耳の後ろに隠す。
+    const crown=`<defs><linearGradient id="${pid}frame" x2="0" y2="1">
+      <stop stop-color="#aab6bf"/><stop offset=".34" stop-color="#f7fcff"/><stop offset="1" stop-color="#b9c8d1"/>
+    </linearGradient></defs>`;
+    const ears=`<clipPath id="${pid}ears"><path d="M78 145H103L107 183Q90 191 78 163ZM282 145H257L253 183Q270 191 282 163Z"/></clipPath><use href="#${pid}pt" clip-path="url(#${pid}ears)"/>`;
     const band=(side)=>{
-      const a=x+side*42*k,b=x+side*55*k,top=y-84*k,bot=y+34*k;
-      const sag=(3-m.tens)*5,end=180+side*88;
-      const d=`M${a} ${top} Q${end-side*18} ${top+sag} ${end} 84 M${b} ${bot} Q${end-side*8} ${bot+sag} ${end} 171`;
-      return `<g fill="none"><path d="${d}" stroke="#201917" stroke-opacity=".34" stroke-width="18" transform="translate(0 2)"/>
-        <path d="${d}" stroke="#202d41" stroke-width="16"/><path d="${d}" stroke="#526780" stroke-width="13"/>
+      const a=x+side*45*k,b=x+side*59*k,top=y-84*k,bot=y+34*k;
+      const sag=(3-m.tens)*4,end=180+side*91;
+      const d=`M${a} ${top} Q${end-side*14} ${top+sag} ${end} 122 M${b} ${bot} C${end-side*10} ${bot+sag+6} ${end-side*7} 190 ${end-side*7} 161`;
+      const arch=`M${a} ${top+6} C${a+side*7} ${top-26} ${180+side*45} 17 ${180+side*18} -6 `;
+      return `<g fill="none">
+        <path d="${arch}" stroke="#23242a" stroke-width="19" opacity=".74"/>
+        <path d="${arch}" stroke="url(#${pid}frame)" stroke-width="17"/>
+        <path d="${arch}" stroke="#fff" stroke-opacity=".38" stroke-width="10"/><path d="${d}" stroke="#201917" stroke-opacity=".34" stroke-width="18" transform="translate(0 2)"/>
+        <path d="${d}" stroke="#14151b" stroke-width="16"/><path d="${d}" stroke="#3a3c43" stroke-width="13"/>
         <path d="${d}" stroke="#91a3b2" stroke-dasharray=".5 1.5" stroke-width="12" opacity=".45"/>
-        <path d="${d}" stroke="#36495d" stroke-width="9"/></g>`;
+        <path d="${d}" stroke="#272931" stroke-width="9"/></g>`;
     };
     const tube=`M${x} ${y+83*k} C${x} ${y+83*k+42} 136 303 72 346`;
     const q=n.pr&&n.linked()?n.pr.leak:0;
     const air=q>30?[-1,1].slice(0,q>55?2:1).map(s=>`<g transform="translate(${x+s*46*k} ${y-7*k}) scale(${s} 1)" stroke="#33caff" stroke-width="3" fill="none" stroke-linecap="round">
       <path d="M0 0q12 -16 24 -15M3 7q17 -11 29 -8"/><animate attributeName="opacity" values="1;.25;1" dur=".9s" repeatCount="indefinite"/></g>`).join(''):'';
-    return (m.how==='strap'?band(-1)+band(1):'')+`
+    return (m.how==='strap'?crown+band(-1)+band(1)+ears:'')+`
       <g fill="none"><path d="${tube}" stroke="#445566" stroke-width="24" opacity=".3" transform="translate(2 3)"/>
       <path d="${tube}" stroke="#758b9e" stroke-width="22"/><path d="${tube}" stroke="#c5d7df" stroke-width="22" stroke-dasharray="3 1.8"/>
       <path d="${tube}" stroke="white" opacity=".48" stroke-width="9" stroke-dasharray="2 2.8"/></g>
       ${n.vom?VOM:''}
       <g transform="translate(${x} ${y}) scale(${k}) translate(-180 -160)">
       ${m.pad?'<path d="M161 113Q180 101 199 113L196 131Q180 123 164 131Z" fill="#f7d9b1" stroke="#b98d62"/>':''}
-      <path d="M180 108C157 110 164 130 135 164Q104 222 180 222Q256 222 225 164C196 130 203 110 180 108Z" fill="#9dc6d9" fill-opacity=".19" stroke="#543220" stroke-width="7" stroke-opacity=".18"/>
+      <path d="M180 108C157 110 164 130 135 164Q104 222 180 222Q256 222 225 164C196 130 203 110 180 108Z" fill="#9dc6d9" fill-opacity=".09" stroke="#543220" stroke-width="7" stroke-opacity=".18"/>
       <image href="artwork/niv-mask.webp" x="112" y="60" width="136" height="184"/>
       <rect x="168" y="237" width="24" height="10" rx="2" fill="#93abba" stroke="#657d8f"/><path d="M170 240h20" stroke="#e7f0f3" stroke-width="2"/></g>`
       +(m.how==='hand'?glove(x-38*k,y,1)+glove(x+38*k,y,-1):'')+air;
