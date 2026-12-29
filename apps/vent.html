@@ -402,6 +402,13 @@ body.simv .bar{margin-bottom:6px}
  .log{height:340px;font-size:14px}.lr{grid-template-columns:40px 42px minmax(0,1fr);padding:6px 8px}
  .bar .ttl{font-size:17px;width:100%}
 }
+
+/* 指で押す画面：続けて押しても拡大しない、長押しで文字を選ばない、入力欄に触れても拡大しない */
+html:is([data-ui=tablet],[data-ui=phone]){-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html:is([data-ui=tablet],[data-ui=phone]) :where(button,a,select,label,.dev){touch-action:manipulation}
+html:is([data-ui=tablet],[data-ui=phone]) :is(button,.dev,.smon){user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html[data-ui=tablet] :is(select,textarea,input:not([type=range]):not([type=checkbox])){font-size:16px}
+html[data-ui=tablet] .mmute{min-height:38px;padding:2px 12px}html[data-ui=tablet] .frz{min-height:38px;min-width:52px}
 </style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
 <style>@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;font-weight:700}.stack td:empty{display:none}}</style>
 </head><body>

@@ -182,6 +182,9 @@ document.head.appendChild(el(`<style>
 .nv-ctl{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:12px;margin-top:14px;color:#26343c}
 .nv-ctl button{cursor:pointer}.nv-ctl button:disabled{opacity:.45}
 .nv-mute{width:54px;min-height:54px;border-radius:12px;border:1px solid #a88a1c;background:linear-gradient(#ffe27a,#efc233);color:#3b2f00;display:grid;place-items:center;padding:4px 0}.nv-mute svg{width:24px;height:24px}.nv-mute span{font-size:11px;font-weight:700}.nv-mute.on{box-shadow:inset 0 2px 5px #8a6d00}
+html[data-ui=tablet] .nv-cv{height:var(--cvh,216px)}html[data-ui=tablet] .nv-num{grid-template-columns:repeat(6,minmax(0,1fr))}html[data-ui=tablet] .nv-num small{font-size:11.5px}html[data-ui=tablet] .nv-num b{font-size:22px}html[data-ui=tablet] .nv-num i{font-size:10px;margin-left:2px}
+html[data-ui=tablet] .nv-body{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:16px;align-items:stretch;max-width:760px;margin:0 auto}
+html[data-ui=tablet] .nv-ctl{grid-template-columns:minmax(0,1fr);grid-template-rows:auto 1fr auto;justify-items:center;margin:0;width:142px}html[data-ui=tablet] .nv-knob{width:136px;height:136px}html[data-ui=tablet] .nv-knob .cp{inset:36px}html[data-ui=tablet] .nv-mute{width:84px;min-height:60px}
 .nv-kn{display:grid;justify-items:center;gap:4px}
 .nv-knob{position:relative;width:122px;height:122px;border-radius:50%;background:radial-gradient(circle at 35% 30%,#fbfcfb,#a9b2ac 72%);box-shadow:0 6px 12px -4px rgba(0,0,0,.5),inset 0 2px 3px #fff;touch-action:none;cursor:grab;user-select:none;-webkit-user-select:none;outline-offset:4px}
 .nv-knob:active{cursor:grabbing}.nv-knob.on{box-shadow:0 0 0 4px #f0a21c,0 6px 12px -4px rgba(0,0,0,.5)}

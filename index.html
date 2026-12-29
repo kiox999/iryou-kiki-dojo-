@@ -474,6 +474,43 @@ html[data-ui=tablet] .callt{top:66px;bottom:auto;transform:translate(-50%,-20px)
   html[data-ui=tablet] .play .c-more .btn{width:100%}
   html[data-ui=tablet] .play .b-snd{display:block}
 }
+/* 絵の右に操作を並べる形（js/core.js の fitHost が .side を付ける） */
+html[data-ui=tablet] .dev.side{display:grid;grid-template-columns:minmax(0,1fr) var(--cw,270px);gap:0 16px;align-items:start}
+html[data-ui=tablet] .dev.side>*{grid-column:2}
+html[data-ui=tablet] .dev.side>.dev-cap{grid-column:1/-1}
+html[data-ui=tablet] .dev.side>.dev-cap{grid-row:1}
+html[data-ui=tablet] .dev.side>:is(.devsvg,.nv-face,.xr-box){grid-column:1;align-self:center}
+html[data-ui=tablet] .dev.aln.side{position:relative}html[data-ui=tablet] .dev.aln.side>.a-wave{position:absolute;left:14px;margin:0;grid-area:auto}html[data-ui=tablet] .dev.aln.side>.devsvg{align-self:start}
+html[data-ui=tablet] .dev.side>.a-tr{margin-top:0}html[data-ui=tablet] .dev.side .chip{min-height:44px;padding:4px 13px}html[data-ui=tablet] .dev.side .ctl{gap:8px;margin-top:8px}html[data-ui=tablet] .dev.side>.nv-lab{margin-top:8px}
+html[data-ui=tablet] .dev.side>.nv-bvm{border-top:0;margin-top:0}
+html[data-ui=tablet] .a-cv{height:132px}
+html[data-ui=tablet] .play .play-dev{padding-bottom:0}
+/* 指で押す画面の共通：すばやく続けて押しても拡大しない、長押しで文字や絵を選ばない、入力欄に触れても画面が拡大しない */
+html:is([data-ui=tablet],[data-ui=phone]){-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html:is([data-ui=tablet],[data-ui=phone]) :where(button,a,select,label,.dev,.smon,.play-bar){touch-action:manipulation}
+html:is([data-ui=tablet],[data-ui=phone]) :is(.dev,.smon,.play-bar,.dchips,.tpnav,.mbar,.pacts,.btn){user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html:is([data-ui=tablet],[data-ui=phone]) :is(select,textarea,input){font-size:16px}
+html[data-ui=tablet] .smon .smh button{min-height:40px;padding:4px 9px;font-size:12px}
+html[data-ui=tablet] .dchips button{min-height:46px;padding:6px 18px;font-size:15px}
+html[data-ui=tablet] .spd button{min-height:46px;min-width:44px}
+html[data-ui=tablet] .chip{font-size:15px;padding:6px 14px}
+html[data-ui=tablet] .dev .ctl{gap:9px}
+/* フリー操作：機器を1台ずつ出し、見出しを小さくして機器を上に寄せる */
+html[data-ui=tablet] .dv[data-one]>.dchips{display:flex;gap:6px;overflow-x:auto;position:sticky;top:57px;z-index:4;background:var(--bg);padding:2px 0 8px;grid-column:1/-1}
+html[data-ui=tablet] .dv[data-one]>.devn:not(.cur){display:none}
+html[data-ui=tablet] .dv[data-one]>.devn{grid-column:1/-1}
+html[data-ui=tablet] .band:has(+.mbody>.free){padding-top:10px;display:flex;flex-wrap:wrap;align-items:center;gap:4px 24px}
+html[data-ui=tablet] .band:has(+.mbody>.free) .mhead .pill{display:none}html[data-ui=tablet] .band:has(+.mbody>.free) .mhead{margin:0}
+html[data-ui=tablet] .band:has(+.mbody>.free) .mhead h1{font-size:24px}
+html[data-ui=tablet] .band:has(+.mbody>.free) .tabs{margin:0;flex:1 1 auto}html[data-ui=tablet] .band:has(+.mbody>.free) .tabs a{padding:11px 14px;min-height:48px}
+html[data-ui=tablet] .mbody:has(>.free){padding-top:12px!important}
+@media(orientation:portrait){html[data-ui=tablet] body .free.free2{grid-template-columns:minmax(0,1fr)}html[data-ui=tablet] .free2>.dv{order:1}html[data-ui=tablet] .free2>.play-side{order:2;position:static;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:12px;align-items:start}html[data-ui=tablet] .free2>.play-side>.mon-slot{grid-row:1/span 6}}
+@media(orientation:landscape){html[data-ui=tablet] body .free.free2{grid-template-columns:minmax(0,1fr) 360px;grid-template-rows:auto 1fr;gap:12px 16px}html[data-ui=tablet] .free2>.freetop{grid-column:2;grid-row:1;margin:0}html[data-ui=tablet] .free2>.play-side{grid-column:2;grid-row:2;position:static}html[data-ui=tablet] .free2>.dv{grid-column:1;grid-row:1/span 2}}
+/* 段位・通しシナリオ：2台が並ぶ場面は横に並べる */
+html[data-ui=tablet] .cs-box .devs{grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr));gap:10px}
+html[data-ui=tablet] .cs-panel>.tray{grid-column:1/-1;display:flex;align-items:center;gap:14px;padding:8px 14px}html[data-ui=tablet] .cs-panel>.tray :is(h3,.abg-out){margin:0!important}html[data-ui=tablet] .cs-panel>.tray p{display:none}
+html[data-ui=tablet] .cs-tabs{gap:5px}html[data-ui=tablet] .cs-tabs button{padding:5px 11px;font-size:14px;gap:5px}
+html[data-ui=tablet] .free .freetop{padding:8px 14px}html[data-ui=tablet] .free .freetop h3{display:none}
 html[data-ui=tablet] .play .objs{flex:1 1 100%}
 html[data-ui=tablet] .play .c-t{white-space:nowrap}
 /* タブレット：フリー操作・講義・一覧 */
@@ -651,22 +688,22 @@ html[data-ui=phone] .instchip{font-size:12px;padding:2px 8px}
   <button class="snd" id="snd" type="button"></button>
 </header>
 <main id="app"></main>
-<script>window.DOJO_V="202612170151"</script>
-<script src="js/firebase-config.js?v=202612170151"></script>
+<script>window.DOJO_V="202612291000"</script>
+<script src="js/firebase-config.js?v=202612291000"></script>
 <script src="js/fb.js?v=202612250230"></script>
 <script>if(window.DOJO_FIREBASE&&window.DOJO_FIREBASE.apiKey)document.documentElement.classList.add("pub")</script>
-<script src="js/fbsync.js?v=202612170151"></script>
-<script src="js/core.js?v=202612290130"></script>
-<script src="js/sound.js?v=202612170151"></script>
+<script src="js/fbsync.js?v=202612291000"></script>
+<script src="js/core.js?v=202612291000"></script>
+<script src="js/sound.js?v=202612291000"></script>
 <script src="js/pump.js?v=equipment2"></script>
 <script src="js/oxygen.js?v=202612280400"></script>
-<script src="js/nppv.js?v=202612290310"></script>
+<script src="js/nppv.js?v=202612291000"></script>
 <script src="js/nppv2.js?v=202612290230"></script>
-<script src="js/xray.js?v=202612170151"></script>
+<script src="js/xray.js?v=202612291000"></script>
 <script src="js/drain.js?v=202612272125"></script>
-<script src="js/embed.js?v=202612170151"></script>
+<script src="js/embed.js?v=202612291000"></script>
 <script src="js/case.js?v=202612281030"></script>
-<script src="js/more.js?v=202612170151"></script>
+<script src="js/more.js?v=202612291000"></script>
 <script src="js/aline.js?v=202612272125"></script>
 <script src="js/dan.js?v=202612281030"></script>
 <script src="js/learn.js?v=202612290230"></script>

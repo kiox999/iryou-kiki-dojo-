@@ -1150,6 +1150,7 @@ function freeLayout(n){
   const side=$('.play-side',n),cards=$$(':scope>.card',side),cond=cards.find(c=>/練習の条件/.test(c.textContent));
   if(cond){cond.classList.add('stem','freetop');const h=$('h3',cond);if(h)h.textContent='フリー操作';n.prepend(cond)}
   n.classList.add('free2');
+  const dv=$('.dv',n);if(dv){D.freeChips(dv);D.fitHost(dv)}
 }
 function freeView(body){
   const sim=new D.Sim();let P,sp,ip,vs,vi,mon,logged={};

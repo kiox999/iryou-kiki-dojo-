@@ -1718,7 +1718,18 @@ html.embedded:not(.inset) .dsub{display:block;order:5;flex-basis:100%;margin:-4p
 html.embedded:not(.inset) nav.dtabs{order:6;flex-basis:100%;gap:6px;margin-top:8px;padding-bottom:0;border-bottom:1px solid var(--line)}
 html.embedded:not(.inset) nav.dtabs button{border-radius:10px 10px 0 0;min-height:44px;padding:10px 16px;font-size:15px;color:var(--mute);background:transparent}
 html.embedded:not(.inset) nav.dtabs button[aria-selected=true]{color:var(--ink);background:var(--case2);box-shadow:inset 0 -3px 0 #8ab6ff;font-weight:700}
-html.embedded[data-ui=tablet]:not(.inset) nav.dtabs button{min-height:52px;padding:13px 20px;font-size:16px}
+/* 指で押す画面：続けて押しても拡大しない、長押しで文字を選ばない、入力欄に触れても拡大しない */
+html:is([data-ui=tablet],[data-ui=phone]){-webkit-text-size-adjust:100%;-webkit-tap-highlight-color:transparent}
+html:is([data-ui=tablet],[data-ui=phone]) :where(button,a,select,label,.dev){touch-action:manipulation}
+html:is([data-ui=tablet],[data-ui=phone]) :is(button,.dev,.smon){user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+html[data-ui=tablet] :is(select,textarea,input:not([type=range]):not([type=checkbox])){font-size:16px}
+html[data-ui=tablet] .silb.nb{min-height:40px;padding:0 12px}
+/* タブレット：見出しとタブを1行にして、モニターと除細動器を上に寄せる */
+html.embedded[data-ui=tablet]:not(.inset) header.top{margin:0 0 10px;gap:4px 16px}
+html.embedded[data-ui=tablet]:not(.inset) header.top h1{font-size:22px}
+html.embedded[data-ui=tablet]:not(.inset) .dsub{display:none}
+html.embedded[data-ui=tablet]:not(.inset) nav.dtabs{order:1;flex:1 1 auto;margin:0;border:0}
+html.embedded[data-ui=tablet]:not(.inset) nav.dtabs button{min-height:48px;padding:10px 16px;font-size:16px}
 html.embedded[data-ui=phone]:not(.inset) header.top{gap:8px;margin:0 0 10px}
 html.embedded[data-ui=phone]:not(.inset) .vl-home{order:0}
 html.embedded[data-ui=phone]:not(.inset) header.top .sp{order:1}

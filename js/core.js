@@ -438,7 +438,7 @@ function runScenario(app,sc,{onExit,onRetry}){
   const monOpt=Object.assign({},sc.monitor||{},{sim});if(monOpt.abp==null&&sc.patient&&sc.patient.baseMap<65)monOpt.abp=true;
   const mon=monitor(patient,monOpt);if(!sc.noMonitor)$('.mon-slot',node).appendChild(mon.node);ctx.monitor=sc.noMonitor?null:mon;
   const built=sc.build(ctx);const devEl=$('.play-dev',node);built.nodes.forEach(x=>{x.classList.add('devn');devEl.appendChild(x)});(built.side||[]).forEach(x=>$('.side-x',node).appendChild(x));
-  actVis();let chips=devChips(devEl,built.nodes);
+  actVis();let chips=devChips(devEl,built.nodes);fitHost(devEl);
   // 場面が変わって使う機器が入れ替わるとき（段位の三段：酸素 → NPPV）
   ctx.setDevs=ns=>{$$('.dchips,.devn',devEl).forEach(x=>x.remove());ns.forEach(x=>{x.classList.add('devn');devEl.appendChild(x)});chips=devChips(devEl,ns)};
   let vtAcc=10;
@@ -539,6 +539,50 @@ function devChips(devEl,nodes){
   return{set,update(rdt){acc+=rdt||0;if(acc<.5)return;acc=0;$$('button',bar).forEach((b,j)=>{const a=!!nodes[j].querySelector(ALQ);b.classList.toggle('al',a)})}};
 }
 
+/* ---------- タブレット：機器を画面の枠に収める ----------
+   絵（.devsvg）が大きいと、操作ボタンが画面の外に出てスクロールが要る。
+   「絵の下に操作」と「絵の右に操作」のうち、絵を大きく見せられるほうを選び、絵の高さを枠に合わせる。
+   使っている途中で絵が大きくなったり小さくなったりしないよう、はみ出したときだけ計算し直す */
+function fitHost(host){
+  const on=()=>UI.tablet&&host.isConnected,play=host.matches('.play-dev');let raf=0,last='';const seen=new Set();
+  const room=()=>{if(play){const c=host.querySelector(':scope>.dchips');let y=c&&c.offsetParent?c.offsetHeight+4:0;const t=host.querySelector('.cs-tabs');if(t&&t.offsetParent){y+=t.offsetHeight+12;const tr=host.querySelector('.cs-panel:not([hidden])>.tray');if(tr)y+=Math.min(130,tr.offsetHeight)+10}return host.clientHeight-y-6}
+    const c=host.querySelector(':scope>.dchips');const cy=(c&&c.offsetParent?c.offsetHeight+4:0)+14;return innerHeight>innerWidth?innerHeight-57-cy-310:Math.max(420,innerHeight-(host.getBoundingClientRect().top+scrollY)-cy)};
+  const parts=d=>{const fig=d.querySelector(':scope>.devsvg,:scope>.nv-face,:scope>.xr-box');if(!fig)return null;const svg=fig.matches('.nv-face')?fig.querySelector('.devsvg'):fig;
+    const b=svg&&svg.viewBox&&svg.viewBox.baseVal;return{fig,svg,asp:b&&b.width?b.width/b.height:280/233}};
+  const size=(p,h)=>{if(p.fig.matches('.xr-box')){p.fig.style.width='min(100%,'+Math.round(h*p.asp)+'px)';p.fig.style.margin='0 auto'}else p.svg.style.maxHeight=Math.round(h)+'px'};
+  const wide=p=>p.fig.getBoundingClientRect().width;
+  function stack(d,p,H){d.classList.remove('side');d.style.gridTemplateRows=d.style.minHeight='';p.fig.style.gridRow='';size(p,200);
+    const h=Math.max(d.closest('.cs-panel')?112:150,H-(d.offsetHeight-p.fig.getBoundingClientRect().height));size(p,h);return{w:Math.min(wide(p),h*p.asp),over:Math.max(0,d.offsetHeight-H)}}
+  function side(d,p,H,r){const W=d.clientWidth-28,cw=Math.round(Math.max(230,W*r)),n=d.children.length,wv=d.querySelector(':scope>.a-wave');
+    d.classList.add('side');d.style.setProperty('--cw',cw+'px');d.style.gridTemplateRows=`auto repeat(${n},auto) 1fr`;p.fig.style.gridRow=`2/${n+3}`;size(p,120);
+    const cs=getComputedStyle(d),cap=d.querySelector(':scope>.dev-cap'),pad=parseFloat(cs.paddingTop)+parseFloat(cs.paddingBottom)+2,top=pad+(cap?cap.offsetHeight+4:0);
+    const h=Math.max(150,H-top-(wv?wv.offsetHeight+10:0));size(p,h);
+    if(wv){d.style.minHeight=H+'px';wv.style.width=W-cw-16+'px';wv.style.top=parseFloat(cs.paddingTop)+(cap?cap.offsetHeight+4:0)+Math.min(h,wide(p)/p.asp)+10+'px'}
+    return{r,w:Math.min(wide(p),h*p.asp),over:Math.max(0,d.offsetHeight-H)}}
+  /* はみ出しが少ないほうを先に、同じくらいなら絵が大きいほう */
+  const cost=a=>a.over+Math.max(0,230-a.w),better=(a,b)=>cost(a)<cost(b)-8||(cost(a)<=cost(b)+8&&a.w>b.w*1.04);
+  function fit(d,H){
+    if(d.matches('.nv')){d.style.setProperty('--cvh','200px');const x=H-d.offsetHeight;d.style.setProperty('--cvh',Math.round(clamp(200+x,104,280))+'px');return}
+    const p=parts(d);if(!p)return;const wv=d.matches('.aln');
+    let best=wv?null:stack(d,p,H);for(const r of [.36,.44,.52]){const b=side(d,p,H,r);if(!best||better(b,best))best=b}
+    if(best.r)side(d,p,H,best.r);else stack(d,p,H)}
+  const clear=d=>{d.classList.remove('side');d.style.gridTemplateRows=d.style.minHeight='';d.style.removeProperty('--cvh');delete d._fit;const p=parts(d);if(p){p.fig.style.gridRow=p.fig.style.width=p.fig.style.margin='';if(p.svg)p.svg.style.maxHeight=''}const w=d.querySelector(':scope>.a-wave');if(w)w.style.top=w.style.width=''};
+  function run(){raf=0;const ds=[...host.querySelectorAll('.dev')];
+    if(!on()){if(last){last='';ds.forEach(clear)}return}
+    const H=room(),y=host.scrollTop;last='1';ds.forEach(d=>{if(!d.offsetParent)return;const k=H+'x'+d.offsetWidth;if(d._fit===k&&d.offsetHeight<=H+3)return;if(d._fit===k&&d._h===d.offsetHeight)return;fit(d,H);d._fit=k;d._h=d.offsetHeight});if(host.scrollTop!==y)host.scrollTop=y}
+  const ask=()=>{if(!raf)raf=requestAnimationFrame(run)};
+  const ro=window.ResizeObserver?new ResizeObserver(ask):null;ro&&ro.observe(host);addEventListener('resize',ask);addEventListener('dojo:ui',ask);
+  const scan=()=>{host.querySelectorAll('.dev').forEach(d=>{if(!seen.has(d)){seen.add(d);ro&&ro.observe(d);ask()}})};scan();ask();
+  const iv=setInterval(()=>{if(!host.isConnected){clearInterval(iv);ro&&ro.disconnect();removeEventListener('resize',ask);removeEventListener('dojo:ui',ask);return}scan()},400);
+}
+/* フリー操作：タブレットでは機器を1台ずつ出す */
+function freeChips(dv){
+  let bar=null,cur=0;const make=()=>{const ns=[...dv.children].filter(x=>!x.matches('.dchips'));if(ns.length<2||dv.querySelector(':scope>.dchips'))return;
+    ns.forEach(x=>x.classList.add('devn'));bar=devChips(dv,ns);bar.set(Math.min(cur,ns.length-1));dv.querySelector(':scope>.dchips').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(b)cur=+b.dataset.i})};
+  new MutationObserver(make).observe(dv,{childList:true});make();
+  const iv=setInterval(()=>{if(!dv.isConnected){clearInterval(iv);return}bar&&bar.update(1)},500);
+}
+
 /* ---------- ルーター・モジュール登録 ---------- */
 const mods={};let current=null;
 function register(m){mods[m.id]=m}
@@ -602,5 +646,5 @@ function boot(){
   window.addEventListener('message',e=>{const d=e.data;if(d&&d.dojoNav==='home'&&e.source&&e.source!==window){if(location.hash==='#home')route();else location.hash='#home'}});
 }
 
-window.Dojo={audio:()=>actx,setVol,volGet,sndOn:()=>soundOn,tipsOf,UI,detectUI,setSound,mobileKit,sat,esc,$,$$,el,store,fmt,clamp,mmss,beep,toast,modal,keypad,Sim,Patient,monitor,runScenario,register,boot,K_NAD};
+window.Dojo={fitHost,freeChips,audio:()=>actx,setVol,volGet,sndOn:()=>soundOn,tipsOf,UI,detectUI,setSound,mobileKit,sat,esc,$,$$,el,store,fmt,clamp,mmss,beep,toast,modal,keypad,Sim,Patient,monitor,runScenario,register,boot,K_NAD};
 })();
